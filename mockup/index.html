@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flight Tracker for FR955: screen mock-up v1</title>
+<style>
+  @font-face { font-family: RCB; src: url(fonts/RobotoCondensed-Bold.ttf); }
+  @font-face { font-family: RCR; src: url(fonts/RobotoCondensed-Regular.ttf); }
+  @font-face { font-family: RBK; src: url(fonts/Roboto-Black.ttf); }
+  :root { --bg:#1b1d21; --card:#25282d; --ink:#e8e8e8; --mute:#9aa0a6; --line:#3a3e45; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system, system-ui, sans-serif; }
+  header { padding:24px 32px 8px; max-width:1400px; margin:auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:17px; margin:32px 0 12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  main { padding:0 32px 48px; max-width:1400px; margin:auto; }
+  .sub { color:var(--mute); }
+  .controls { margin:12px 0; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .controls button { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:5px 12px; cursor:pointer; }
+  .controls button.on { border-color:#00AAFF; color:#00AAFF; }
+  .grid { display:flex; flex-wrap:wrap; gap:20px; }
+  .card { background:var(--card); border-radius:10px; padding:14px; width:calc(var(--s) * 260px + 28px); }
+  .card svg { width:calc(var(--s) * 260px); height:calc(var(--s) * 260px); display:block; image-rendering:pixelated; }
+  .card h3 { font-size:14px; margin:10px 0 2px; }
+  .card p { margin:2px 0; font-size:13px; color:var(--mute); }
+  .card .keys { margin-top:6px; font-size:12.5px; }
+  .card .keys b { color:var(--ink); display:inline-block; min-width:74px; }
+  .fit { font-size:12px; margin-top:6px; }
+  .fit.ok { color:#55FF55; } .fit.bad { color:#FF5555; }
+  body.showfit text.over { outline:1px solid red; }
+  table { border-collapse:collapse; font-size:14px; }
+  td, th { border-bottom:1px solid var(--line); padding:6px 12px 6px 0; text-align:left; vertical-align:top; }
+  th { color:var(--mute); font-weight:600; }
+  .two { display:flex; gap:32px; flex-wrap:wrap; align-items:flex-start; }
+  code { background:#111; padding:1px 4px; border-radius:3px; }
+  ul { margin:6px 0; padding-left:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Flight Tracker for Forerunner 955: screen mock-up v1</h1>
+  <div class="sub">Every screen is a 260 × 260 SVG at device pixels. It uses only the 64-colour MIP palette (each channel 00/55/AA/FF) and the watch's own fonts
+  (Roboto Condensed Bold and Roboto Black, copied from the SDK) at the fr955 sizes. Example values: cruise FL370, cabin 6,800 ft, 480 kt, zone 22 min ahead.
+  Advisory ids and FIR codes are placeholders (CZIB-XXXX, FIR XXXX). They are not real advisories.</div>
+  <div class="controls">Zoom:
+    <button data-s="1">1× (device pixels)</button><button data-s="1.5">1.5×</button><button data-s="2" class="on">2×</button><button data-s="3">3×</button>
+    <span class="sub" style="margin-left:16px">Under each screen, a fit check measures every text box against the round edge (2 px margin).</span>
+  </div>
+</header>
+<main>
+
+<h2>Buttons and navigation</h2>
+<div class="two">
+  <svg viewBox="-130 -60 480 380" width="480" height="380" id="watchmap"></svg>
+  <div>
+    <table>
+      <tr><th>Button</th><th>Data pages</th><th>Alert showing</th><th>Setup screen</th></tr>
+      <tr><td><b>START</b> (top right)</td><td>Pause / resume recording. When paused: native Resume / Save / Discard menu</td><td>Dismiss (never pauses)</td><td>Start tracking + recording</td></tr>
+      <tr><td><b>BACK</b> (bottom right)</td><td>Lap marker (toast "Lap 3")</td><td><b>Dismiss</b></td><td>Exit app</td></tr>
+      <tr><td><b>UP</b> (middle left)</td><td>Previous page</td><td>Dismiss, then previous page</td><td>–</td></tr>
+      <tr><td><b>hold UP</b> (= MENU)</td><td>Menu: Download zones · Zone list · Alerts on/off · Save &amp; exit</td><td>–</td><td>Same menu</td></tr>
+      <tr><td><b>DOWN</b> (bottom left)</td><td>Next page (wraps)</td><td>Dismiss, then next page</td><td>–</td></tr>
+      <tr><td><b>LIGHT</b> (top left)</td><td colspan="3">Backlight: firmware only, not available to apps</td></tr>
+      <tr><td>Touch</td><td colspan="3">Swipe up/down = DOWN/UP, tap = START, swipe right = BACK. Works when touch is enabled, but the app never relies on it, because touch is usually locked during activities.</td></tr>
+    </table>
+    <p class="sub" style="margin-top:12px">Page order: <b>Main data → Next zone → Track → (Main data)</b>. An alert opens on top of whatever page is showing. After dismissal you return to the same page.
+    An alert closes by itself after 2 min, and the next-zone page keeps the information. Each alert vibrates once, in a single pulse (Forerunner devices don't support vibration patterns).</p>
+  </div>
+</div>
+
+<h2>Setup / download</h2>
+<div class="grid" id="g-setup"></div>
+<h2>Data pages</h2>
+<div class="grid" id="g-pages"></div>
+<h2>Alerts</h2>
+<div class="grid" id="g-alerts"></div>
+
+<h2>Notes</h2>
+<ul class="sub">
+  <li>Main numbers use <code>FONT_NUMBER_HOT</code> (49 px digits) for altitude and <code>FONT_NUMBER_MILD</code> for speed and track. Labels use <code>FONT_XTINY</code> (13 px digits), the smallest font used.</li>
+  <li>Colours: white = measured value, grey = label or secondary unit, orange <span style="color:#FFAA00">■</span> = advisory or restricted area, or an estimated value; blue <span style="color:#00AAFF">■</span> = phase and "left area". No red anywhere, and no words like "danger".</li>
+  <li>When the GPS fix is lost, all position-derived values turn orange and the top line reads "NO GPS · EST". Cabin altitude stays white, because it comes from the barometer.</li>
+  <li>Restricted, prohibited and danger areas (OpenAIP) use the same alert and next-zone layout. For example: "Restricted area XX-R 12 · SFC–FL250 · OpenAIP". They alert only when the aircraft's GPS altitude is inside the band ± the margin.</li>
+  <li>Units: ft / kt are primary, with m and km/h as secondary lines. A setting will swap them.</li>
+</ul>
+</main>
+
+<script>
+const C = { W:'#FFFFFF', G:'#AAAAAA', D:'#555555', K:'#000000', B:'#00AAFF', O:'#FFAA00', Y:'#FFFF55', GR:'#55FF55' };
+const F = { // em sizes in px for fr955 (pt × 200 ppi / 72)
+  xt:'700 17.8px RCB', ti:'700 24.6px RCB', sm:'700 27.4px RCB', md:'700 32.9px RCB',
+  lg:'700 34.2px RCB', nm:'700 39.7px RCB', nmed:'700 45.2px RCB', nh:'900 67.1px RBK' };
+
+function t(x, y, f, fill, s, anchor='middle', extra='') {
+  return `<text x="${x}" y="${y}" style="font:${F[f]}" fill="${fill}" text-anchor="${anchor}" ${extra}>${s}</text>`;
+}
+// button hint arc on the bezel edge: angle in degrees (0 = 3 o'clock, clockwise)
+const BTN = { start:-48, back:44, up:180, down:136 };
+function hint(btn, col=C.W) {
+  const a = BTN[btn], r = 127, d = 9, rad = x => x*Math.PI/180;
+  const p = q => [130 + r*Math.cos(rad(q)), 130 + r*Math.sin(rad(q))].map(v=>v.toFixed(1)).join(' ');
+  return `<path d="M ${p(a-d)} A ${r} ${r} 0 0 1 ${p(a+d)}" stroke="${col}" stroke-width="5" fill="none" class="hint"/>`;
+}
+function bars(x, yb, n, col=C.W) {
+  let s = '';
+  for (let i = 0; i < 4; i++) {
+    const h = 6 + i*3;
+    s += `<rect x="${x + i*8}" y="${yb - h}" width="5" height="${h}" fill="${i < n ? col : C.D}"/>`;
+  }
+  return s;
+}
+function band(col, label) {
+  return `<rect x="0" y="0" width="260" height="64" fill="${col}"/>` + t(130, 50, 'xt', C.K, label);
+}
+function screen(body) {
+  return `<svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+    <defs><clipPath id="c"><circle cx="130" cy="130" r="130"/></clipPath></defs>
+    <rect width="260" height="260" fill="#2a2a2a"/>
+    <g clip-path="url(#c)"><rect width="260" height="260" fill="#000"/>${body}</g>
+    <circle cx="130" cy="130" r="129.5" fill="none" stroke="#444" stroke-width="1"/>
+  </svg>`;
+}
+
+// ---------- screens ----------
+const S = [];
+const add = (grid, title, desc, keys, body) => S.push({grid, title, desc, keys, body});
+
+// SETUP
+add('g-setup', 'Setup: ready', 'Shown on launch. The route and zone count come from the downloaded pack.',
+  [['START','start tracking'],['hold UP','menu (Download zones)'],['BACK','exit app']],
+  t(130,42,'xt',C.G,'FLIGHT TRACKER') +
+  t(130,82,'md',C.W,'EGLL – VHHH') +
+  t(130,106,'xt',C.G,'9,640 km great circle') +
+  t(130,144,'ti',C.W,'14 zones loaded') +
+  t(130,166,'xt',C.G,'Data 2026-12-04') +
+  t(124,200,'ti',C.W,'GPS','end') + bars(132,198,3) +
+  t(130,234,'xt',C.W,'START to begin') + hint('start', C.GR));
+
+add('g-setup', 'Setup: downloading', 'After choosing Menu › Download zones. The request goes through the phone, which must be connected.',
+  [['BACK','cancel download']],
+  t(130,42,'xt',C.G,'FLIGHT TRACKER') +
+  t(130,82,'md',C.W,'EGLL – VHHH') +
+  t(130,134,'ti',C.W,'Downloading zones') +
+  `<g>${[0,1,2,3,4].map(i=>`<circle cx="${102+i*14}" cy="158" r="4" fill="${i<3?C.B:C.D}"/>`).join('')}</g>` +
+  t(130,192,'xt',C.G,'via phone · 28 KB') +
+  t(130,234,'xt',C.W,'BACK to cancel') + hint('back'));
+
+add('g-setup', 'Setup: no pack / error', 'The app still works without a pack: tracking only, alerts off.',
+  [['START','start tracking only'],['hold UP','menu (retry)']],
+  t(130,42,'xt',C.G,'FLIGHT TRACKER') +
+  t(130,84,'ti',C.O,'No zone pack') +
+  t(130,108,'xt',C.W,'Tracking only, alerts off') +
+  t(130,142,'xt',C.G,'Download failed:') +
+  t(130,162,'xt',C.G,'phone not connected (-104)') +
+  t(124,200,'ti',C.W,'GPS','end') + bars(132,198,1) +
+  t(130,234,'xt',C.W,'START to begin') + hint('start', C.GR));
+
+add('g-setup', 'Menu (hold UP)', 'Native Menu2 list. Save & exit stops and saves the FIT activity.',
+  [['UP/DOWN','move'],['START','choose'],['BACK','close']],
+  t(130,48,'xt',C.G,'MENU') +
+  `<line x1="20" y1="96" x2="240" y2="96" stroke="${C.D}"/><line x1="20" y1="164" x2="240" y2="164" stroke="${C.D}"/>` +
+  t(130,84,'ti',C.G,'Resume') +
+  t(130,132,'md',C.W,'Download zones') +
+  t(130,154,'xt',C.G,'Last: 2026-12-04 · 14') +
+  t(130,198,'ti',C.G,'Zone list') +
+  t(130,228,'xt',C.G,'Alerts: on'));
+
+// DATA PAGES
+const mainPage = (est) => {
+  const v = est ? C.O : C.W;
+  return (est ? t(130,34,'xt',C.O,'NO GPS · EST') : t(124,34,'xt',C.B,'CRUISE','end') + bars(132,33,3)) +
+  t(130,58,'xt',C.G, est ? 'LAST GPS ALT · FT' : 'GPS ALT · FT') +
+  t(130,112,'nh',v,'37,000') +
+  t(130,136,'ti',C.G,'11,278 m') +
+  `<line x1="34" y1="148" x2="226" y2="148" stroke="${C.D}"/><line x1="130" y1="156" x2="130" y2="212" stroke="${C.D}"/>` +
+  t(84,166,'xt',C.G, est?'GS · EST':'GS · KT') + t(176,166,'xt',C.G, est?'TRK · EST':'TRACK') +
+  t(84,198,'nm',v,'480') + t(176,198,'nm',v,'087°') +
+  t(84,216,'xt',C.G,'889 km/h') + t(176,216,'xt',C.G, est?'fix 2:14 ago':'true') +
+  `<text x="130" y="240" style="font:${F.xt}" text-anchor="middle" fill="${C.G}">CABIN <tspan fill="${C.W}">6,800 ft</tspan></text>`;
+};
+add('g-pages', 'Main data', 'GPS altitude (Position.Info.altitude) in ft and m, ground speed, true track, cabin altitude (barometer), phase, fix bars (4 = good).',
+  [['DOWN','next zone'],['UP','track'],['START','pause'],['BACK','lap']], mainPage(false));
+add('g-pages', 'Main data: GPS lost', 'Dead reckoning from the last track and speed. All position values turn orange and are marked EST.',
+  [['DOWN','next zone'],['UP','track']], mainPage(true));
+
+add('g-pages', 'Next zone: outside', 'Nearest zone that the current track will enter, within the look-ahead window.',
+  [['DOWN','track'],['UP','main']],
+  t(130,36,'xt',C.G,'NEXT ZONE · 1 of 3') +
+  t(130,68,'ti',C.O,'EASA CZIB-XXXX') +
+  t(130,90,'xt',C.W,'FIR XXXX · all levels') +
+  t(118,152,'nh',C.W,'22') + t(156,152,'ti',C.W,'min','start') +
+  t(130,176,'xt',C.G,'TO ENTRY · 176 km') +
+  t(130,206,'ti',C.W,'Outside') +
+  t(130,238,'xt',C.G,'Data 2026-12-04'));
+
+add('g-pages', 'Next zone: inside', 'While inside a zone, this page shows the time to exit along the current track.',
+  [['DOWN','track'],['UP','main']],
+  t(130,36,'xt',C.G,'CURRENT ZONE') +
+  `<rect x="82" y="46" width="96" height="30" rx="4" fill="${C.O}"/>` + t(130,69,'ti',C.K,'INSIDE') +
+  t(130,104,'ti',C.O,'EASA CZIB-XXXX') +
+  t(130,126,'xt',C.W,'FIR XXXX · all levels') +
+  t(118,186,'nh',C.W,'14') + t(156,186,'ti',C.W,'min','start') +
+  t(130,208,'xt',C.G,'TO EXIT · 112 km') +
+  t(130,238,'xt',C.G,'Data 2026-12-04'));
+
+add('g-pages', 'Next zone: none / no pack', 'Shown when no zone lies ahead on the track, or when no pack is loaded.',
+  [['DOWN','track'],['UP','main']],
+  t(130,36,'xt',C.G,'NEXT ZONE') +
+  t(130,112,'ti',C.W,'None ahead') +
+  t(130,136,'xt',C.G,'on current track (next 2 h)') +
+  t(130,180,'xt',C.G,'14 zones in pack') +
+  t(130,238,'xt',C.G,'Data 2026-12-04'));
+
+// TRACK
+const route = 'M 34 168 Q 128 104 226 132';
+add('g-pages', 'Track view', 'North up, scaled to fit the whole route. Dashed = planned great circle, solid = flown, orange = zones.',
+  [['DOWN','main'],['UP','next zone']],
+  t(130,36,'xt',C.G,'TO VHHH') +
+  t(130,60,'ti',C.W,'6:12 · 5,410 km') +
+  `<defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${C.O}" stroke-width="1.5"/></pattern></defs>` +
+  `<path d="M 150 112 L 186 104 L 196 140 L 170 162 L 146 150 Z" fill="url(#h)" stroke="${C.O}" stroke-width="2"/>` +
+  `<path d="M 78 196 L 100 192 L 104 210 L 82 214 Z" fill="none" stroke="${C.O}" stroke-width="2"/>` +
+  `<path d="${route}" stroke="${C.G}" stroke-width="2" stroke-dasharray="5 4" fill="none"/>` +
+  `<path d="M 34 168 Q 72 140 112 134" stroke="${C.W}" stroke-width="3" fill="none"/>` +
+  `<circle cx="34" cy="168" r="4" fill="${C.G}"/><circle cx="226" cy="132" r="4" fill="${C.G}"/>` +
+  `<g transform="translate(114 133) rotate(87)"><path d="M 0 -10 L 7 7 L 0 3 L -7 7 Z" fill="${C.W}" stroke="#000" stroke-width="1"/></g>` +
+  t(28,190,'xt',C.G,'EGLL','start') + t(240,160,'xt',C.G,'VHHH','end') +
+  `<line x1="96" y1="222" x2="136" y2="222" stroke="${C.W}" stroke-width="2"/><line x1="96" y1="217" x2="96" y2="227" stroke="${C.W}" stroke-width="2"/><line x1="136" y1="217" x2="136" y2="227" stroke="${C.W}" stroke-width="2"/>` +
+  t(142,228,'xt',C.G,'1000 km','start') +
+  t(130,250,'xt',C.G,'N ↑'));
+
+// ALERTS
+const alertCommon = (rest) => rest + hint('back');
+add('g-alerts', 'Alert: 30 min', 'One vibration pulse. Wording is factual and always shows the data date.',
+  [['BACK','dismiss'],['START','dismiss']],
+  alertCommon(band(C.O,'ADVISORY AREA AHEAD') +
+  t(116,132,'nh',C.W,'30') + t(154,132,'ti',C.W,'min','start') +
+  t(130,162,'ti',C.O,'EASA CZIB-XXXX') +
+  t(130,184,'xt',C.W,'FIR XXXX · all levels') +
+  t(130,204,'xt',C.G,'about 240 km ahead') +
+  t(130,226,'xt',C.G,'Data 2026-12-04')));
+
+add('g-alerts', 'Alert: 10 min', 'Same layout as the 30-min alert. The thresholds can be changed in settings.',
+  [['BACK','dismiss'],['START','dismiss']],
+  alertCommon(band(C.O,'ADVISORY AREA AHEAD') +
+  t(116,132,'nh',C.W,'10') + t(154,132,'ti',C.W,'min','start') +
+  t(130,162,'ti',C.O,'EASA CZIB-XXXX') +
+  t(130,184,'xt',C.W,'FIR XXXX · all levels') +
+  t(130,204,'xt',C.G,'about 80 km ahead') +
+  t(130,226,'xt',C.G,'Data 2026-12-04')));
+
+add('g-alerts', 'Alert: entry', 'Text: "Entering area covered by EASA advisory CZIB-XXXX (data from 2026-12-04)".',
+  [['BACK','dismiss'],['START','dismiss']],
+  alertCommon(band(C.O,'ENTERING AREA') +
+  t(130,96,'ti',C.W,'Area covered by') +
+  t(130,122,'ti',C.W,'EASA advisory') +
+  t(130,156,'md',C.O,'CZIB-XXXX') +
+  t(130,180,'xt',C.W,'FIR XXXX · all levels') +
+  t(130,202,'xt',C.G,'Exit in about 48 min') +
+  t(130,224,'xt',C.G,'Data from 2026-12-04')));
+
+add('g-alerts', 'Alert: exit', 'Exit fires only after the aircraft is 2 km past the boundary (hysteresis), so it doesn\'t flicker.',
+  [['BACK','dismiss'],['START','dismiss']],
+  alertCommon(band(C.B,'LEFT AREA') +
+  t(130,96,'ti',C.W,'Left area covered') +
+  t(130,122,'ti',C.W,'by EASA advisory') +
+  t(130,156,'md',C.B,'CZIB-XXXX') +
+  t(130,184,'xt',C.G,'Inside for 1 h 12 min') +
+  t(130,208,'xt',C.G,'Data from 2026-12-04')));
+
+add('g-alerts', 'Alert: GPS lost (estimate)', 'Fires after 30 s without a 2-D/3-D fix. When the fix returns, a toast says "GPS restored".',
+  [['BACK','dismiss'],['START','dismiss']],
+  alertCommon(band(C.G,'GPS SIGNAL LOST') +
+  t(130,98,'ti',C.W,'Position is now') +
+  t(130,124,'ti',C.O,'an estimate') +
+  t(130,154,'xt',C.W,'from 087° at 480 kt') +
+  t(130,176,'xt',C.G,'last fix 0:45 ago') +
+  t(130,198,'xt',C.G,'Window seat helps') +
+  t(130,220,'xt',C.G,'Alerts use the estimate')));
+
+// ---------- render ----------
+for (const s of S) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = screen(s.body) +
+    `<h3>${s.title}</h3><p>${s.desc}</p>` +
+    `<div class="keys">${s.keys.map(k=>`<div><b>${k[0]}</b>${k[1]}</div>`).join('')}</div><div class="fit"></div>`;
+  document.getElementById(s.grid).appendChild(card);
+}
+
+// watch button map
+(function(){
+  const w = document.getElementById('watchmap');
+  const btn = (x,y,lbl,sub,anchor) =>
+    `<rect x="${x-6}" y="${y-18}" width="12" height="36" rx="4" fill="#666"/>` +
+    `<text x="${anchor==='start'?x+16:x-16}" y="${y-2}" fill="#e8e8e8" font-size="15" font-weight="700" text-anchor="${anchor}" font-family="system-ui">${lbl}</text>` +
+    `<text x="${anchor==='start'?x+16:x-16}" y="${y+15}" fill="#9aa0a6" font-size="12" text-anchor="${anchor}" font-family="system-ui">${sub}</text>`;
+  const at = (deg, r=150) => [130 + r*Math.cos(deg*Math.PI/180), 130 + r*Math.sin(deg*Math.PI/180)];
+  const [sx,sy]=at(-48), [bx,by]=at(44), [ux,uy]=at(180), [dx,dy]=at(136), [lx,ly]=at(-132);
+  w.innerHTML = `<circle cx="130" cy="130" r="150" fill="#333"/><circle cx="130" cy="130" r="130" fill="#000"/>` +
+    `<text x="130" y="135" fill="#777" font-size="14" text-anchor="middle" font-family="system-ui">FR955 (face-on)</text>` +
+    btn(sx,sy,'START','onSelect','start') + btn(bx,by,'BACK','onBack · LAP','start') +
+    btn(ux,uy,'UP','prev · hold = MENU','end') + btn(dx,dy,'DOWN','next page','end') + btn(lx,ly,'LIGHT','system only','end');
+})();
+
+// fit check: every text box must stay 2 px inside the round edge
+function fitCheck() {
+  document.querySelectorAll('.card').forEach(card => {
+    const bad = [];
+    card.querySelectorAll('svg text').forEach(tx => {
+      const b = tx.getBBox();
+      // use the glyph box without the empty part of the line box: trim 18% of height top and bottom
+      const y0 = b.y + b.height*0.18, y1 = b.y + b.height*0.82;
+      const corners = [[b.x,y0],[b.x+b.width,y0],[b.x,y1],[b.x+b.width,y1]];
+      const out = corners.some(([x,y]) => Math.hypot(x-130, y-130) > 128);
+      tx.classList.toggle('over', out);
+      if (out) bad.push(tx.textContent);
+    });
+    const f = card.querySelector('.fit');
+    f.className = 'fit ' + (bad.length ? 'bad' : 'ok');
+    f.textContent = bad.length ? '✗ Clipped by round edge: ' + bad.join(' | ') : '✓ All text inside the round edge';
+  });
+  document.body.classList.add('showfit');
+}
+document.fonts.ready.then(fitCheck);
+
+document.querySelectorAll('.controls button').forEach(b => b.onclick = () => {
+  document.documentElement.style.setProperty('--s', b.dataset.s);
+  document.querySelectorAll('.controls button').forEach(x => x.classList.toggle('on', x === b));
+});
+document.documentElement.style.setProperty('--s', 2);
+</script>
+</body>
+</html>

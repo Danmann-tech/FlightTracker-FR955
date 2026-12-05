@@ -1,0 +1,59 @@
+# Connect IQ facts for `fr955` (checked 2026-12-05)
+
+Sources: the installed SDK `connectiq-sdk-mac-9.3.0-2026-10-20` (device files
+`Devices/fr955/compiler.json` and `simulator.json`) and the API docs at
+developer.garmin.com/connect-iq/api-docs. Nothing here is from memory.
+
+## Device
+| Item | Value | Source |
+|---|---|---|
+| Display | 260 × 260 round, MIP, 64 colours (ARGB2222: each channel 00/55/AA/FF) | compiler.json |
+| API level | 5.2 | compiler.json, compatible-devices page |
+| Memory, watch app | 786,432 B (768 KB) | compiler.json `appTypes` |
+| Memory, background | 65,536 B | compiler.json |
+| App storage | 10,485,760 B total; **32 KB per Storage value** | simulator.json; Storage docs |
+| Touch | yes (tap = onSelect, swipes = next/prev/back), but usually locked during activities | simulator.json |
+| GNSS options | GPS L1/L5, Galileo L1/L5, GLONASS, BeiDou L1/L5, SatIQ | simulator.json |
+| Accelerometer | up to 100 Hz | simulator.json |
+| Pressure history | 180 samples, 120 s interval | simulator.json |
+
+### Buttons (simulator.json `keys`)
+| Physical button | Position | Behaviour delegate |
+|---|---|---|
+| START/STOP | top right | `onSelect` |
+| BACK/LAP | bottom right | `onBack` |
+| UP | middle left | `onPreviousPage`; **hold** = `onMenu` |
+| DOWN | bottom left | `onNextPage` |
+| LIGHT | top left | system only, not given to apps |
+
+### Font heights (ww font set, px)
+xtiny 21 (digits 13) · tiny 29 (18) · large 40 (25) · numberHot 79 (49).
+Em sizes (size pt × 200 ppi / 72): xtiny 17.8 · tiny 24.6 · small 27.4 · medium 32.9 ·
+large 34.2 · numberMild 39.7 · numberMedium 45.2 · numberHot 67.1 · numberThaiHot 78.0.
+Fonts: Roboto Condensed Bold (text), Roboto Black (numberHot/ThaiHot).
+
+## APIs we will use
+| Need | API | Notes |
+|---|---|---|
+| GPS altitude | `Position.Info.altitude` | "Elevation is obtained from the GPS." GPS-only. **Not** `Activity.Info.altitude` ("Barometer or GPS") or `Sensor.Info.altitude`. |
+| Fix quality | `Position.Info.accuracy` | `QUALITY_NOT_AVAILABLE 0 / LAST_KNOWN 1 / POOR 2 (2-D) / USABLE 3 / GOOD 4` |
+| Speed, track | `Position.Info.speed` (m/s), `.heading` (rad, true) | |
+| Position | `Position.Info.position` | The system itself dead-reckons "using the last known heading and last known speed" when GPS is lost, so we must use `accuracy` to mark estimates. |
+| GNSS mode | `Position.enableLocationEvents({:acquisitionType=>LOCATION_CONTINUOUS, :configuration=>CONFIGURATION_GPS, :mode=>POSITIONING_MODE_AVIATION}, cb)` | check with `Position.hasConfigurationSupport()`; `POSITIONING_MODE_AVIATION` is "for aviation use-cases that require support for higher altitudes" — try it, fall back to NORMAL. |
+| Cabin pressure | `Activity.Info.rawAmbientPressure` (Pa, raw sensor) | Not `Sensor.Info.pressure`, which is sea-level calibrated. Convert with ISA. |
+| Accelerometer | `Sensor.registerSensorDataListener` (`:period` ≤ 4 s, `:sampleRate` Hz) | optional, off by default (battery) |
+| Download | `Communications.makeWebRequest`, `HTTP_RESPONSE_CONTENT_TYPE_JSON` | Permission `Communications`; HTTPS; errors -402 too large, -403 out of memory, -104 no phone |
+| Store pack | `Application.Storage` | 32 KB per value → one key per zone/chunk |
+| Settings | `Application.Properties` + settings XML | |
+| Recording | `ActivityRecording.createSession({:sport=>Activity.SPORT_FLYING, :name=>...})` | Permission `Fit`; SPORT_FLYING since 3.0.10 |
+| Developer fields | `session.createField()` | Permission `FitContributor`; **strings not allowed in RECORD messages**; 256 bytes per message per app |
+| Alert | `Attention.vibrate([VibeProfile])` | "Forerunner devices do not support vibration patterns" (a single pulse is fine) |
+| Toast | `WatchUi.showToast` | API 3.4.0+ |
+| Tests | `Toybox.Test`, `(:test)` functions | |
+
+## Findings that change the spec
+1. **FIT logging interval can't be set by the app.** The docs say data is written once per second or with Smart Recording, depending on the device setting. The 1–5 s setting can only control how often the app updates its developer fields and runs alert checks. GPS keeps running at 1 Hz either way.
+2. **Zone id in RECORD messages must be a number.** Strings are not allowed there. We record a zone index (UINT16) per record, plus a string id list in the SESSION message.
+3. **Storage values are capped at 32 KB**, so the pack is stored as one key per zone (or chunk).
+4. **OpenAIP has no bbox filter.** The tool fetches by country (the countries under the corridor) and filters on the client.
+5. **Phone settings and sideloading:** Connect IQ app settings in Garmin Connect work for apps installed from the store (including private beta). A sideloaded `.prg` can't be configured from the phone. See the open question in the plan.
