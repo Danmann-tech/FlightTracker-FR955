@@ -16,7 +16,7 @@ flight-tracker/
 │       ├── Geo.mc                  great circle, ray casting, look-ahead (no allocation in hot path)
 │       ├── Alerts.mc               state machine, hysteresis, vibration
 │       ├── Recorder.mc             ActivityRecording + FitContributor fields
-│       ├── views/                  Setup, Main, NextZone, Track, Alert, delegates
+│       ├── views/                  Setup, Main, NextZone, Track, Map (optional, MapView), Alert, delegates
 │       └── test/                   (:test) geometry + alert tests
 ├── tools/
 │   ├── zonepack/                   Python package (build pack, tests, advisories.example.yaml)

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Flight Tracker for FR955: screen mock-up v1</title>
+<title>Flight Tracker for FR955: screen mock-up v2</title>
 <style>
   @font-face { font-family: RCB; src: url(fonts/RobotoCondensed-Bold.ttf); }
   @font-face { font-family: RCR; src: url(fonts/RobotoCondensed-Regular.ttf); }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <header>
-  <h1>Flight Tracker for Forerunner 955: screen mock-up v1</h1>
+  <h1>Flight Tracker for Forerunner 955: screen mock-up v2</h1>
   <div class="sub">Every screen is a 260 × 260 SVG at device pixels. It uses only the 64-colour MIP palette (each channel 00/55/AA/FF) and the watch's own fonts
   (Roboto Condensed Bold and Roboto Black, copied from the SDK) at the fr955 sizes. Example values: cruise FL370, cabin 6,800 ft, 480 kt, zone 22 min ahead.
   Advisory ids and FIR codes are placeholders (CZIB-XXXX, FIR XXXX). They are not real advisories.</div>
@@ -63,7 +63,7 @@
       <tr><td><b>LIGHT</b> (top left)</td><td colspan="3">Backlight: firmware only, not available to apps</td></tr>
       <tr><td>Touch</td><td colspan="3">Swipe up/down = DOWN/UP, tap = START, swipe right = BACK. Works when touch is enabled, but the app never relies on it, because touch is usually locked during activities.</td></tr>
     </table>
-    <p class="sub" style="margin-top:12px">Page order: <b>Main data → Next zone → Track → (Main data)</b>. An alert opens on top of whatever page is showing. After dismissal you return to the same page.
+    <p class="sub" style="margin-top:12px">Page order: <b>Main data → Next zone → Track → (Map, only if the "Map page" setting is on) → Main data</b>. An alert opens on top of whatever page is showing. After dismissal you return to the same page.
     An alert closes by itself after 2 min, and the next-zone page keeps the information. Each alert vibrates once, in a single pulse (Forerunner devices don't support vibration patterns).</p>
   </div>
 </div>
@@ -81,6 +81,7 @@
   <li>Colours: white = measured value, grey = label or secondary unit, orange <span style="color:#FFAA00">■</span> = advisory or restricted area, or an estimated value; blue <span style="color:#00AAFF">■</span> = phase and "left area". No red anywhere, and no words like "danger".</li>
   <li>When the GPS fix is lost, all position-derived values turn orange and the top line reads "NO GPS · EST". Cabin altitude stays white, because it comes from the barometer.</li>
   <li>Restricted, prohibited and danger areas (OpenAIP) use the same alert and next-zone layout. For example: "Restricted area XX-R 12 · SFC–FL250 · OpenAIP". They alert only when the aircraft's GPS altitude is inside the band ± the margin.</li>
+  <li>Map page (optional): the zones are drawn as outlines only, because the map API has lines but no filled areas. Two things still need checking in the simulator while building: whether text can be drawn over the map, and which buttons the map takes over when you pan or zoom. If text can't go over the map, the time and distance line moves to the track view only.</li>
   <li>Units: ft / kt are primary, with m and km/h as secondary lines. A setting will swap them.</li>
 </ul>
 </main>
@@ -214,7 +215,7 @@ add('g-pages', 'Next zone: none / no pack', 'Shown when no zone lies ahead on th
 // TRACK
 const route = 'M 34 168 Q 128 104 226 132';
 add('g-pages', 'Track view', 'North up, scaled to fit the whole route. Dashed = planned great circle, solid = flown, orange = zones.',
-  [['DOWN','main'],['UP','next zone']],
+  [['DOWN','main (or map, if on)'],['UP','next zone']],
   t(130,36,'xt',C.G,'TO VHHH') +
   t(130,60,'ti',C.W,'6:12 · 5,410 km') +
   `<defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${C.O}" stroke-width="1.5"/></pattern></defs>` +
@@ -228,6 +229,30 @@ add('g-pages', 'Track view', 'North up, scaled to fit the whole route. Dashed = 
   `<line x1="96" y1="222" x2="136" y2="222" stroke="${C.W}" stroke-width="2"/><line x1="96" y1="217" x2="96" y2="227" stroke="${C.W}" stroke-width="2"/><line x1="136" y1="217" x2="136" y2="227" stroke="${C.W}" stroke-width="2"/>` +
   t(142,228,'xt',C.G,'1000 km','start') +
   t(130,250,'xt',C.G,'N ↑'));
+
+
+// OPTIONAL MAP PAGE (setting "Map page", off by default). Background is illustrative only:
+// the real one is the watch's own map (WatchUi.MapView), whose look the app cannot control.
+const mapBase = (withMap) => (withMap ?
+  `<rect width="260" height="260" fill="#000055"/>` +
+  `<path d="M 0 150 C 30 140 50 160 70 175 C 90 190 70 230 110 260 L 0 260 Z" fill="#555555" stroke="${C.G}" stroke-width="1"/>` +
+  `<path d="M 95 0 C 110 40 140 60 150 95 C 160 125 200 120 215 150 C 230 175 260 170 260 170 L 260 0 Z" fill="#555555" stroke="${C.G}" stroke-width="1"/>` +
+  `<path d="M 150 95 L 172 60 L 200 40" stroke="${C.G}" stroke-width="1" stroke-dasharray="3 3" fill="none"/>` +
+  `<path d="M 215 150 L 205 110" stroke="${C.G}" stroke-width="1" stroke-dasharray="3 3" fill="none"/>`
+  : '') +
+  `<path d="M 150 112 L 186 104 L 196 140 L 170 162 L 146 150 Z" fill="none" stroke="${C.O}" stroke-width="3"/>` +
+  `<path d="M 78 196 L 100 192 L 104 210 L 82 214 Z" fill="none" stroke="${C.O}" stroke-width="3"/>` +
+  `<path d="${route}" stroke="${C.W}" stroke-width="2" stroke-dasharray="5 4" fill="none"/>` +
+  `<path d="M 34 168 Q 72 140 112 134" stroke="${C.B}" stroke-width="4" fill="none"/>` +
+  `<circle cx="34" cy="168" r="5" fill="${C.W}"/><circle cx="226" cy="132" r="5" fill="${C.W}"/>` +
+  `<g transform="translate(114 133) rotate(87)"><path d="M 0 -10 L 7 7 L 0 3 L -7 7 Z" fill="${C.W}" stroke="#000" stroke-width="1"/></g>` +
+  `<rect x="50" y="14" width="160" height="56" fill="#000"/>` +
+  t(130,38,'xt',C.G,'MAP · TO VHHH') + t(130,62,'ti',C.W,'6:12 · 5,410 km') +
+  (withMap ? '' : t(130,236,'xt',C.G,'No map data here'));
+add('g-pages', 'Map (optional): with map data', 'Off by default; turn it on with the "Map page" setting. The watch\'s own map (MapView) is drawn underneath, with the route, flown path, zone outlines and end points on top. The background here only shows the idea: the real look comes from the watch\'s map.',
+  [['DOWN','main'],['UP','track']], mapBase(true));
+add('g-pages', 'Map (optional): no map data', 'Where no map region is installed on the watch (most oceans and other continents), only the lines are shown. That is why the drawn track view stays the default.',
+  [['DOWN','main'],['UP','track']], mapBase(false));
 
 // ALERTS
 const alertCommon = (rest) => rest + hint('back');
