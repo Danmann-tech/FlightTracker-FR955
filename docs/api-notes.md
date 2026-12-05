@@ -57,3 +57,11 @@ Fonts: Roboto Condensed Bold (text), Roboto Black (numberHot/ThaiHot).
 3. **Storage values are capped at 32 KB**, so the pack is stored as one key per zone (or chunk).
 4. **OpenAIP has no bbox filter.** The tool fetches by country (the countries under the corridor) and filters on the client.
 5. **Phone settings and sideloading:** Connect IQ app settings in Garmin Connect work for apps installed from the store (including private beta). A sideloaded `.prg` can't be configured from the phone. See the open question in the plan.
+
+## Learned in the simulator (stage 4)
+- `MapView`: the visible area must be set (`setMapVisibleArea`) before the view is first shown,
+  otherwise it fails with "Map visible area top left is not set". Done in the constructor.
+- `ActivityRecording.createSession` with `Activity.SPORT_FLYING` plus 5 RECORD and 2 SESSION
+  developer fields starts and records without errors on fr955.
+- Still to check by eye: whether several `setPolyline` calls all show (zones + route + flown path)
+  and whether the header drawn over the map stays visible.

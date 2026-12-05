@@ -5,33 +5,49 @@ import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
-// Stage 3: navigation and screens with demo data. Tracking (stage 4),
-// zone download (stage 5) and alert logic (stage 6) plug in here.
+// Stage 4: real GPS, cabin altitude, phase and FIT recording. The route and
+// zones are still demo data until the zone pack download (stage 5); alert
+// logic comes in stage 6.
 class FlightApp extends Application.AppBase {
     var state as FlightState = new FlightState();
+    var tracker as Tracker;
+    var cabin as Cabin;
+    var recorder as Recorder = new Recorder();
+    var accel as AccelDetector?;
     var page as Number = 0;
     var tracking as Boolean = false;
     var alertsOn as Boolean = true;
     var units as Number = 0;
-    var projVersion as Number = 0;  // bump when route or zones change (track view cache)
+    var intervalS as Number = 1;
+    var mapPage as Boolean = false;
+    var accelOn as Boolean = false;
+    var projVersion as Number = 0;  // bump when route or zones change (view caches)
     hidden var _views as Array<WatchUi.View> = [] as Array<WatchUi.View>;
-    hidden var _refresh as Timer.Timer?;
+    hidden var _tick as Timer.Timer?;
     hidden var _demoDownload as Timer.Timer?;
 
     function initialize() {
         AppBase.initialize();
+        tracker = new Tracker(state);
+        cabin = new Cabin(state);
     }
 
     function onStart(params as Dictionary?) as Void {
         loadSettings();
-        state.fillDemo();
+        state.fillDemoPack();
         state.origin = readString("origin", state.origin);
         state.dest = readString("dest", state.dest);
-        _views = [new MainView(), new NextZoneView(), new TrackView()] as Array<WatchUi.View>;
+        buildPages();
+        // GPS and barometer run from launch so the setup screen shows the fix.
+        tracker.start();
+        _tick = new Timer.Timer();
+        _tick.start(method(:onTick), 1000, true);
     }
 
     function onStop(params as Dictionary?) as Void {
-        if (_refresh != null) { _refresh.stop(); }
+        if (_tick != null) { _tick.stop(); }
+        tracker.stop();
+        if (accel != null) { (accel as AccelDetector).stop(); }
     }
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
@@ -41,7 +57,10 @@ class FlightApp extends Application.AppBase {
     }
 
     function onSettingsChanged() as Void {
+        var hadMap = mapPage;
         loadSettings();
+        if (hadMap != mapPage) { buildPages(); }
+        updateAccel();
         WatchUi.requestUpdate();
     }
 
@@ -50,9 +69,40 @@ class FlightApp extends Application.AppBase {
         return (v instanceof String && !v.equals("")) ? v.toUpper() : dflt;
     }
 
+    hidden function readNumber(key as String, dflt as Number) as Number {
+        var v = Properties.getValue(key);
+        return (v instanceof Number) ? v : dflt;
+    }
+
+    hidden function readBool(key as String, dflt as Boolean) as Boolean {
+        var v = Properties.getValue(key);
+        return (v instanceof Boolean) ? v : dflt;
+    }
+
     hidden function loadSettings() as Void {
-        var u = Properties.getValue("units");
-        units = (u instanceof Number) ? u : 0;
+        units = readNumber("units", 0);
+        intervalS = readNumber("intervalS", 1);
+        if (intervalS < 1) { intervalS = 1; }
+        if (intervalS > 5) { intervalS = 5; }
+        mapPage = readBool("mapPage", false);
+        accelOn = readBool("accelDetect", false);
+    }
+
+    hidden function buildPages() as Void {
+        _views = [new MainView(), new NextZoneView(), new TrackView()] as Array<WatchUi.View>;
+        if (mapPage && (WatchUi has :MapView)) {
+            _views.add(new MapPageView());
+        }
+        if (page >= _views.size()) { page = 0; }
+    }
+
+    hidden function updateAccel() as Void {
+        if (accelOn && tracking) {
+            if (accel == null) { accel = new AccelDetector(self); }
+            (accel as AccelDetector).start();
+        } else if (accel != null) {
+            (accel as AccelDetector).stop();
+        }
     }
 
     function pageCount() as Number {
@@ -65,24 +115,30 @@ class FlightApp extends Application.AppBase {
         WatchUi.switchToView(_views[page], new PageDelegate(page), transition);
     }
 
+    // 1 Hz: sensors, recording, redraw.
+    function onTick() as Void {
+        tracker.tick(tracking && !state.paused);
+        cabin.tick();
+        recorder.update(state, 0, intervalS);
+        WatchUi.requestUpdate();
+    }
+
     function startTracking() as Void {
         tracking = true;
         state.recording = true;
-        _refresh = new Timer.Timer();
-        _refresh.start(method(:onRefresh), 1000, true);
+        recorder.start();
+        updateAccel();
         showPage(0, WatchUi.SLIDE_LEFT);
-    }
-
-    function onRefresh() as Void {
-        WatchUi.requestUpdate();
     }
 
     function setPaused(p as Boolean) as Void {
         state.paused = p;
+        if (p) { recorder.pause(); } else { recorder.start(); }
     }
 
     function lap() as Void {
         state.lapCount++;
+        recorder.lap();
         WatchUi.showToast("Lap " + state.lapCount, null);
     }
 
@@ -109,12 +165,13 @@ class FlightApp extends Application.AppBase {
     }
 
     function saveAndExit() as Void {
-        // Stage 4: session.stop(); session.save();
+        recorder.setSummary("", state.packDate);  // zone ids filled in by stage 6
+        recorder.save();
         System.exit();
     }
 
     function discardAndExit() as Void {
-        // Stage 4: session.stop(); session.discard();
+        recorder.discard();
         System.exit();
     }
 }

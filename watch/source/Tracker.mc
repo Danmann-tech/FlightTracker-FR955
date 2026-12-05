@@ -1,0 +1,154 @@
+import Toybox.Lang;
+import Toybox.Math;
+import Toybox.Position;
+import Toybox.System;
+import Toybox.WatchUi;
+
+// GPS tracking: position, GPS-only altitude (Position.Info.altitude), ground
+// speed, true track, distance flown, and dead reckoning when the fix is lost.
+class Tracker {
+    const EST_AFTER_S = 5;         // mark values as estimates after this long without a fix
+    const LOST_ALERT_AFTER_S = 30; // GPS-lost alert
+    const MAX_KMH = 2200.0;        // ignore position jumps faster than this
+    const TRACK_POINTS_MAX = 1200; // flown-path points kept for the track view
+
+    hidden var _s as FlightState;
+    hidden var _hasFix as Boolean = false;
+    hidden var _fixLat as Double = 0.0d;
+    hidden var _fixLon as Double = 0.0d;
+    hidden var _fixMs as Number = 0;
+    hidden var _lostAlerted as Boolean = false;
+    hidden var _wasEstimated as Boolean = false;
+    hidden var _trackEveryS as Number = 60;
+    hidden var _lastTrackMs as Number = 0;
+    var flownKm as Double = 0.0d;
+    var config as String = "default";
+
+    function initialize(s as FlightState) {
+        _s = s;
+    }
+
+    // GPS only (not multi-band) by default for battery; aviation mode if the
+    // device accepts it ("support for higher altitudes"), otherwise normal.
+    function start() as Void {
+        var opts = {:acquisitionType => Position.LOCATION_CONTINUOUS} as Dictionary;
+        if ((Position has :hasConfigurationSupport) && Position.hasConfigurationSupport(Position.CONFIGURATION_GPS)) {
+            opts[:configuration] = Position.CONFIGURATION_GPS;
+            config = "GPS";
+        }
+        if (Position has :POSITIONING_MODE_AVIATION) {
+            opts[:mode] = Position.POSITIONING_MODE_AVIATION;
+            try {
+                Position.enableLocationEvents(opts, method(:onPosition));
+                config += "+aviation";
+                return;
+            } catch (e) {
+                opts.remove(:mode);
+            }
+        }
+        Position.enableLocationEvents(opts, method(:onPosition));
+    }
+
+    function stop() as Void {
+        Position.enableLocationEvents(Position.LOCATION_DISABLE, null);
+    }
+
+    function onPosition(info as Position.Info) as Void {
+        var q = info.accuracy;
+        _s.fixQuality = q;
+        var loc = info.position;
+        if (q < Position.QUALITY_POOR || loc == null) {
+            return;  // LAST_KNOWN / NOT_AVAILABLE: the system's own estimate; we do our own
+        }
+        var deg = loc.toDegrees();
+        var lat = deg[0].toDouble();
+        var lon = deg[1].toDouble();
+        var now = System.getTimer();
+        if (_hasFix) {
+            var d = Geo.distanceKm(_fixLat, _fixLon, lat, lon);
+            var dt = (now - _fixMs) / 1000.0d;
+            if (dt > 0 && d / dt * 3600.0d < MAX_KMH) {
+                flownKm += d;
+            }
+        }
+        _fixLat = lat;
+        _fixLon = lon;
+        _fixMs = now;
+        _hasFix = true;
+
+        _s.posLat = lat.toFloat();
+        _s.posLon = lon.toFloat();
+        if (info.speed != null) { _s.gsMps = info.speed as Float; }
+        if (info.heading != null) {
+            var h = Math.toDegrees(info.heading as Float);
+            _s.trackDeg = (h < 0 ? h + 360.0 : h).toFloat();
+        }
+        // Altitude only from a 3-D fix (QUALITY_USABLE or better).
+        if (q >= Position.QUALITY_USABLE && info.altitude != null) {
+            _s.gpsAltM = info.altitude as Float;
+            _s.hasAlt = true;
+        }
+        _s.estimated = false;
+        _s.secsSinceFix = 0;
+        if (_wasEstimated) {
+            _wasEstimated = false;
+            _lostAlerted = false;
+            WatchUi.showToast("GPS restored", null);
+        }
+        addTrackPoint(now);
+    }
+
+    hidden function addTrackPoint(now as Number) as Void {
+        if (_lastTrackMs != 0 && now - _lastTrackMs < _trackEveryS * 1000) { return; }
+        _lastTrackMs = now;
+        var f = _s.flownPts;
+        if (f.size() >= TRACK_POINTS_MAX * 2) {
+            // Full: keep every other point and halve the sampling rate.
+            var thin = [] as Array<Float>;
+            for (var i = 0; i < f.size(); i += 4) {
+                thin.add(f[i]);
+                thin.add(f[i + 1]);
+            }
+            _s.flownPts = thin;
+            _trackEveryS *= 2;
+            f = thin;
+        }
+        f.add(_s.posLat);
+        f.add(_s.posLon);
+    }
+
+    // Called once a second by the app.
+    function tick(tracking as Boolean) as Void {
+        if (!_hasFix) { return; }
+        var secs = (System.getTimer() - _fixMs) / 1000;
+        _s.secsSinceFix = secs;
+        if (secs >= EST_AFTER_S) {
+            var p = deadReckon(_fixLat, _fixLon, _s.trackDeg, _s.gsMps, secs);
+            _s.posLat = p[0].toFloat();
+            _s.posLon = p[1].toFloat();
+            _s.estimated = true;
+            _wasEstimated = true;
+            if (tracking && secs >= LOST_ALERT_AFTER_S && !_lostAlerted) {
+                _lostAlerted = true;
+                var a = new AlertInfo(ALERT_GPS_LOST);
+                a.trackDeg = _s.trackDeg.toNumber();
+                a.gsKt = (_s.gsMps * Geo.KT_PER_MPS).toNumber();
+                a.lastFixS = secs;
+                showAlert(a);
+            }
+        }
+        updateRouteProgress();
+    }
+
+    function updateRouteProgress() as Void {
+        if (!_s.hasDest) { return; }
+        var d = Geo.distanceKm(_s.posLat, _s.posLon, _s.destLat, _s.destLon);
+        _s.distLeftKm = d.toFloat();
+        _s.timeLeftS = _s.gsMps > 25.0 ? (d * 1000.0d / _s.gsMps).toNumber() : 0;
+    }
+}
+
+// Position after flying secs at a constant true track and ground speed.
+function deadReckon(lat as Numeric, lon as Numeric, trackDeg as Numeric, gsMps as Numeric, secs as Numeric) as Array<Double> {
+    return Geo.destination(lat, lon, trackDeg, gsMps.toDouble() * secs.toDouble() / 1000.0d);
+}

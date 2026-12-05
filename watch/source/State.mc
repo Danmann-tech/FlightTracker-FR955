@@ -36,6 +36,9 @@ class FlightState {
     var origin as String = "----";
     var dest as String = "----";
     var routeKm as Float = 0.0;
+    var hasDest as Boolean = false;
+    var destLat as Float = 0.0;
+    var destLon as Float = 0.0;
     var distLeftKm as Float = 0.0;
     var timeLeftS as Number = 0;
     // Flat [lat, lon, lat, lon, ...] in degrees. Longitudes are unwrapped (see pack format).
@@ -70,24 +73,28 @@ class FlightState {
     function initialize() {
     }
 
-    // Values from the approved mock-up.
-    function fillDemo() as Void {
+    // Tracking values from the approved mock-up (debug screens only).
+    function fillDemoTracking() as Void {
         gpsAltM = 11278.0; hasAlt = true;
         gsMps = 480.0 * 0.514444;
         trackDeg = 87.0;
         fixQuality = 3;
         cabinFt = 6800.0; hasCabin = true;
         phase = PHASE_CRUISE;
-
-        origin = "EGLL"; dest = "VHHH";
-        routeKm = 9640.0;
         distLeftKm = 5410.0;
         timeLeftS = 6 * 3600 + 12 * 60;
+        flownPts = [51.48, -0.46, 55.46, 12.49, 57.81, 27.69, 58.17, 44.06, 57.4, 51.0] as Array<Float>;
+        posLat = 57.4; posLon = 51.0;
+    }
+
+    // Route and zones from the mock-up, until the zone pack is loaded (stage 5).
+    function fillDemoPack() as Void {
+        origin = "EGLL"; dest = "VHHH";
+        routeKm = 9640.0;
+        hasDest = true; destLat = 22.31; destLon = 113.92;
         routePts = [51.48, -0.46, 55.46, 12.49, 57.81, 27.69, 58.17, 44.06, 56.46, 59.82,
                     52.97, 73.58, 48.16, 84.95, 42.43, 94.2, 36.09, 101.83, 29.33, 108.29,
                     22.31, 113.92] as Array<Float>;
-        flownPts = [51.48, -0.46, 55.46, 12.49, 57.81, 27.69, 58.17, 44.06, 57.4, 51.0] as Array<Float>;
-        posLat = 57.4; posLon = 51.0;
 
         hasPack = true;
         packDate = "2026-12-04";

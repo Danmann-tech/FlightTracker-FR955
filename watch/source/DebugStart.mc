@@ -10,6 +10,7 @@ const DEBUG_SCREEN = 0;
 function debugInitialView(app as FlightApp) as [WatchUi.Views, WatchUi.InputDelegates]? {
     var s = app.state;
     System.println("debug screen " + DEBUG_SCREEN);
+    if (DEBUG_SCREEN != 0) { s.fillDemoTracking(); }
     switch (DEBUG_SCREEN) {
         case 1: return [new MainView(), new PageDelegate(0)];
         case 2: s.estimated = true; s.secsSinceFix = 134; return [new MainView(), new PageDelegate(0)];
@@ -22,6 +23,8 @@ function debugInitialView(app as FlightApp) as [WatchUi.Views, WatchUi.InputDele
         case 9: return [new AlertView(demoAlert(ALERT_GPS_LOST, 0, 0)), new AlertDelegate()];
         case 10: s.downloading = true; return [new SetupView(), new SetupDelegate()];
         case 11: s.nzValid = false; return [new NextZoneView(), new PageDelegate(1)];
+        case 13: return [new MapPageView(), new PageDelegate(3)];
+        case 14: app.tracking = true; app.recorder.start(); System.println("recording " + app.recorder.isRecording()); return [new MainView(), new PageDelegate(0)];
         case 12: s.hasPack = false; s.lastError = "Phone not connected (-104)"; s.fixQuality = 2; return [new SetupView(), new SetupDelegate()];
     }
     return null;
