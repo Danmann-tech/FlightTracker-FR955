@@ -27,7 +27,7 @@ cd tools/zonepack
 .venv/bin/zonepack publish --site-dir ../../../flight-packs --base-url https://<you>.github.io/flight-packs
 cd ../../../flight-packs && git add -A && git commit -m "pack" && git push
 ```
-`publish` prints the pack URL. The random part is kept in
+`publish` copies the index `pack.json` and its parts, and prints the URL of the index. The random part is kept in
 `tools/zonepack/.zonepack-token`, so the URL stays the same from trip to trip and
 you only enter it in the app settings once. Delete that file to get a new URL.
 

@@ -52,7 +52,8 @@ class FlightState {
     var packDate as String = "";
     var zoneCount as Number = 0;
     var packBytes as Number = 0;
-    var zonePolys as Array<Array<Float> > = [] as Array<Array<Float> >;
+    // Zone outlines in 1/1000 degree (integers, as in the pack), flat [lat, lon, ...].
+    var zonePolys as Array<Array<Number> > = [] as Array<Array<Number> >;
     var lastError as String = "";
     var downloading as Boolean = false;
 
@@ -87,7 +88,7 @@ class FlightState {
         posLat = 57.4; posLon = 51.0;
     }
 
-    // Route and zones from the mock-up, until the zone pack is loaded (stage 5).
+    // Route and zones from the mock-up, for debug screens when no pack is stored.
     function fillDemoPack() as Void {
         origin = "EGLL"; dest = "VHHH";
         routeKm = 9640.0;
@@ -101,9 +102,9 @@ class FlightState {
         zoneCount = 14;
         packBytes = 28 * 1024;
         zonePolys = [
-            [59.5, 54.0, 59.0, 61.0, 55.0, 62.0, 54.0, 57.0, 55.5, 53.5] as Array<Float>,
-            [46.0, 30.0, 45.5, 36.0, 42.5, 36.5, 43.0, 30.5] as Array<Float>
-        ] as Array<Array<Float> >;
+            [59500, 54000, 59000, 61000, 55000, 62000, 54000, 57000, 55500, 53500] as Array<Number>,
+            [46000, 30000, 45500, 36000, 42500, 36500, 43000, 30500] as Array<Number>
+        ] as Array<Array<Number> >;
 
         nzValid = true;
         nzInside = false;

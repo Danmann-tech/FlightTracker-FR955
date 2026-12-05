@@ -33,13 +33,16 @@ python3 -m venv .venv
    The tool prints warnings (example entries, FIRs it can't find, advisories not reviewed for more than 7 days)
    and a size report. The default budget is 30,000 bytes. If the zones don't fit, the simplification
    tolerance goes up step by step, to 50 km at most.
+   The output is `pack.json` (a small index) plus `pack-1.json`, `pack-2.json` and so on, each at most
+   8 KB. The watch rejects single responses above about 15 KB, so it downloads the parts one by one.
 4. **Publish** (see `docs/hosting.md`), then put the printed URL in the app settings.
 
 ## Options worth knowing
 | Option | Default | |
 |---|---|---|
 | `--width-km` | 300 | corridor width (150 km each side) |
-| `--budget` | 30000 | pack size limit in bytes |
+| `--budget` | 30000 | pack size limit in bytes (all parts) |
+| `--part-bytes` | 8000 | max size of one downloaded part |
 | `--countries DE PL …` | world | fetch OpenAIP for these countries only |
 | `--fir-file` | VATSpy | use your own FIR GeoJSON (`properties.id` = FIR id) |
 | `--no-openaip` | | advisories only |

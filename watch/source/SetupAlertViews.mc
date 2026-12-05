@@ -37,7 +37,8 @@ class SetupView extends WatchUi.View {
                 dc.setColor(i < lit ? Ui.B : Ui.D, Graphics.COLOR_TRANSPARENT);
                 dc.fillCircle(102 + i * 14, 158, 4);
             }
-            Ui.center(dc, 192, Graphics.FONT_XTINY, Ui.G, "via phone");
+            var pr = getApp().pack.progress;
+            Ui.center(dc, 192, Graphics.FONT_XTINY, Ui.G, pr.equals("") ? "via phone" : "via phone · " + pr);
             Ui.center(dc, 234, Graphics.FONT_XTINY, Ui.W, "BACK to cancel");
             Ui.hint(dc, Ui.BTN_BACK, Ui.W);
             return;

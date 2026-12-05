@@ -202,6 +202,22 @@ def test_parse_point():
 
 # ---------- publish ----------
 
+def test_publish_copies_index_and_parts(tmp_path):
+    packf = tmp_path / "pack.json"
+    packf.write_text('{"v":1,"parts":["pack-1.json","pack-2.json"]}')
+    (tmp_path / "pack-1.json").write_text('{"part":1}')
+    (tmp_path / "pack-2.json").write_text('{"part":2}')
+    site, tok = tmp_path / "site", tmp_path / ".tok"
+    url = pub.publish(packf, site, "https://u.github.io/r", tok)
+    t = tok.read_text().strip()
+    assert url.endswith(f"/{t}/pack.json")
+    assert sorted(p.name for p in (site / t).iterdir()) == ["pack-1.json", "pack-2.json", "pack.json"]
+    # Republishing a smaller pack removes parts that are no longer listed.
+    packf.write_text('{"v":1,"parts":["pack-1.json"]}')
+    pub.publish(packf, site, "https://u.github.io/r", tok)
+    assert sorted(p.name for p in (site / t).iterdir()) == ["pack-1.json", "pack.json"]
+
+
 def test_publish_uses_stable_random_path(tmp_path):
     packf = tmp_path / "pack.json"
     packf.write_text('{"v":1}')

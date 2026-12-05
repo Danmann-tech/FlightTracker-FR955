@@ -65,3 +65,13 @@ Fonts: Roboto Condensed Bold (text), Roboto Black (numberHot/ThaiHot).
   developer fields starts and records without errors on fr955.
 - Still to check by eye: whether several `setPolyline` calls all show (zones + route + flown path)
   and whether the header drawn over the map stays visible.
+
+## Learned in the simulator (stage 5)
+- **Response size limit:** `makeWebRequest` with a JSON response failed with -402
+  ("serialized response was too large") for an 18.6 KB pack; 14.5 KB worked. The limit applies
+  to the parsed and serialized response, not the file size, and may be lower through a real phone.
+  So packs are published as an index plus parts of at most 8 KB (`--part-bytes`).
+- A 25.7 KB pack (40 zones, ~1,700 vertices) loads in 4 parts; app memory afterwards is
+  85 KB of 768 KB.
+- The simulator enforces HTTPS like the watch (-1001) unless "Use Device HTTPS Requirements"
+  is unticked. Debug builds may use `http://localhost`/`127.0.0.1`; release builds require `https://`.

@@ -76,6 +76,7 @@ def build(
     tol_km: float = 1.0,
     max_tol_km: float = 50.0,
     conservative: bool = True,
+    part_bytes: int = pk.PART_BYTES,
     attribution: Sequence[str] = (),
     today: dt.date | None = None,
 ) -> BuildResult:
@@ -103,14 +104,16 @@ def build(
     pack_route = geo.route_line(route_points, PACK_ROUTE_STEP_KM)
     p, rep = pk.fit_to_budget(advisories.reviewed.isoformat(), origin.upper(), dest.upper(),
                               pack_route, kept, budget_bytes, tol_km=tol_km,
-                              max_tol_km=max_tol_km, conservative=conservative)
+                              max_tol_km=max_tol_km, conservative=conservative,
+                              part_bytes=part_bytes)
     p["built"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
     p["src"] = list(attribution)
     rep.total_bytes = len(pk.dumps(p).encode())
     if rep.total_bytes > budget_bytes:  # attribution pushed it over: tighten once more
         p2, rep = pk.fit_to_budget(p["date"], p["route"]["o"], p["route"]["d"], pack_route, kept,
                                    budget_bytes - len(pk.dumps({"built": p["built"], "src": p["src"]})),
-                                   tol_km=rep.tolerance_km, max_tol_km=max_tol_km, conservative=conservative)
+                                   tol_km=rep.tolerance_km, max_tol_km=max_tol_km, conservative=conservative,
+                                   part_bytes=part_bytes)
         p2["built"], p2["src"] = p["built"], p["src"]
         p = p2
         rep.total_bytes = len(pk.dumps(p).encode())

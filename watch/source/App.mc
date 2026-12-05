@@ -13,6 +13,7 @@ class FlightApp extends Application.AppBase {
     var tracker as Tracker;
     var cabin as Cabin;
     var recorder as Recorder = new Recorder();
+    var pack as ZonePack = new ZonePack();
     var accel as AccelDetector?;
     var page as Number = 0;
     var tracking as Boolean = false;
@@ -24,7 +25,6 @@ class FlightApp extends Application.AppBase {
     var projVersion as Number = 0;  // bump when route or zones change (view caches)
     hidden var _views as Array<WatchUi.View> = [] as Array<WatchUi.View>;
     hidden var _tick as Timer.Timer?;
-    hidden var _demoDownload as Timer.Timer?;
 
     function initialize() {
         AppBase.initialize();
@@ -34,9 +34,12 @@ class FlightApp extends Application.AppBase {
 
     function onStart(params as Dictionary?) as Void {
         loadSettings();
-        state.fillDemoPack();
         state.origin = readString("origin", state.origin);
         state.dest = readString("dest", state.dest);
+        if (pack.load()) {
+            applyPack();
+            System.println("stored pack " + pack.date + ": " + pack.ids.size() + " zones, " + pack.origin + "-" + pack.dest);
+        }
         buildPages();
         // GPS and barometer run from launch so the setup screen shows the fix.
         tracker.start();
@@ -142,30 +145,77 @@ class FlightApp extends Application.AppBase {
         WatchUi.showToast("Lap " + state.lapCount, null);
     }
 
-    function startDownload() as Void {
-        // Stage 5 replaces this with Communications.makeWebRequest.
-        state.downloading = true;
-        if (!tracking) {
-            WatchUi.requestUpdate();
-        }
-        _demoDownload = new Timer.Timer();
-        _demoDownload.start(method(:onDemoDownloadDone), 3000, false);
+    // ------------------------------------------------ zone pack
+    function packUrl() as String {
+        var dbg = debugPackUrl();
+        if (!dbg.equals("")) { return dbg; }
+        var v = Properties.getValue("packUrl");
+        return (v instanceof String) ? v : "";
     }
 
-    function onDemoDownloadDone() as Void {
-        state.downloading = false;
+    function startDownload() as Void {
+        state.downloading = true;
+        state.lastError = "";
         WatchUi.requestUpdate();
-        WatchUi.showToast("14 zones loaded", null);
+        pack.download(packUrl(), method(:onDownloaded));
+    }
+
+    function onDownloaded(ok as Boolean, msg as String) as Void {
+        state.downloading = false;
+        var st = System.getSystemStats();
+        System.println("download " + (ok ? "ok" : "failed") + ": " + msg + " | memory used " + st.usedMemory + " of " + st.totalMemory);
+        if (ok) {
+            applyPack();
+            var setO = readString("origin", "");
+            var setD = readString("dest", "");
+            if ((!setO.equals("") && !setO.equals(pack.origin)) || (!setD.equals("") && !setD.equals(pack.dest))) {
+                msg = "Pack is " + pack.origin + "–" + pack.dest + ", settings say " + setO + "–" + setD;
+            }
+        } else {
+            state.lastError = msg;
+        }
+        WatchUi.showToast(msg, null);
+        WatchUi.requestUpdate();
     }
 
     function cancelDownload() as Void {
-        if (_demoDownload != null) { _demoDownload.stop(); }
+        pack.cancel();
         state.downloading = false;
         WatchUi.requestUpdate();
     }
 
+    // Copy the loaded pack into what the screens use. The pack's route wins
+    // over the origin/destination settings.
+    function applyPack() as Void {
+        var s = state;
+        s.hasPack = pack.loaded;
+        s.packDate = pack.date;
+        s.zoneCount = pack.ids.size();
+        s.origin = pack.origin;
+        s.dest = pack.dest;
+        var r = pack.route;
+        var pts = new [r.size()] as Array<Float>;
+        var km = 0.0d;
+        for (var i = 0; i < r.size(); i++) { pts[i] = r[i] / 1000.0; }
+        for (var i = 2; i + 1 < r.size(); i += 2) {
+            km += Geo.distanceKm(pts[i - 2], pts[i - 1], pts[i], pts[i + 1]);
+        }
+        s.routePts = pts;
+        s.routeKm = km.toFloat();
+        if (pts.size() >= 2) {
+            s.hasDest = true;
+            s.destLat = pts[pts.size() - 2];
+            s.destLon = Geo.normLon(pts[pts.size() - 1].toDouble()).toFloat();
+        }
+        var polys = [] as Array<Array<Number> >;
+        for (var i = 0; i < pack.zones.size(); i++) { polys.add(pack.zones[i].pts); }
+        s.zonePolys = polys;
+        s.nzValid = false;   // next-zone search comes in stage 6
+        projVersion++;
+    }
+
     function saveAndExit() as Void {
-        recorder.setSummary("", state.packDate);  // zone ids filled in by stage 6
+        recorder.setSummary(pack.idList(), state.packDate);
         recorder.save();
         System.exit();
     }

@@ -168,7 +168,7 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (id == :download) {
             app.startDownload();
         } else if (id == :zones) {
-            WatchUi.showToast("Zone list: stage 5", null);
+            pushZoneList();
         } else if (id == :save) {
             app.saveAndExit();
         } else if (id == :demo30) {
@@ -189,6 +189,31 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             app.state.nzMinutes = app.state.nzInside ? 14 : 22;
             app.state.nzKm = app.state.nzInside ? 112 : 176;
         }
+    }
+}
+
+// Read-only list of the zones in the pack (one entry per id).
+function pushZoneList() as Void {
+    var pk = getApp().pack;
+    if (!pk.loaded || pk.zones.size() == 0) {
+        WatchUi.showToast(pk.loaded ? "Pack has no zones" : "No zone pack", null);
+        return;
+    }
+    var m = new WatchUi.Menu2({:title => "Zones · " + pk.date});
+    var seen = [] as Array<String>;
+    for (var i = 0; i < pk.zones.size(); i++) {
+        var z = pk.zones[i];
+        if (seen.indexOf(z.id) >= 0) { continue; }
+        seen.add(z.id);
+        var label = z.type == ZONE_ADVISORY ? z.source + " " + z.id : z.name;
+        m.addItem(new WatchUi.MenuItem(label, z.name + " · " + z.band(), i, {}));
+    }
+    WatchUi.pushView(m, new ZoneListDelegate(), WatchUi.SLIDE_UP);
+}
+
+class ZoneListDelegate extends WatchUi.Menu2InputDelegate {
+    function initialize() { Menu2InputDelegate.initialize(); }
+    function onSelect(item as WatchUi.MenuItem) as Void {
     }
 }
 

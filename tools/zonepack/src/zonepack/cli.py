@@ -32,15 +32,22 @@ def _cmd_build(a: argparse.Namespace) -> int:
                     firs=firs, fir_lookup=src.lookup_fir, other_zones=other,
                     width_km=a.width_km, budget_bytes=a.budget, tol_km=a.tol_km,
                     max_tol_km=a.max_tol_km, conservative=not a.no_conservative,
-                    attribution=attribution)
-    Path(a.out).write_text(pk.dumps(res.pack), encoding="utf-8")
+                    part_bytes=a.part_bytes, attribution=attribution)
+    out = Path(a.out)
+    for old in out.parent.glob(out.stem + "-*.json"):
+        old.unlink()
+    index, parts = pk.split(res.pack, out.stem, a.part_bytes)
+    out.write_text(pk.dumps(index), encoding="utf-8")
+    for name, part in parts:
+        (out.parent / name).write_text(pk.dumps(part), encoding="utf-8")
     for w in res.warnings:
         print(f"WARNING: {w}", file=sys.stderr)
     for n in res.notes:
         print(f"note: {n}")
     print()
     print(res.report.text(a.budget))
-    print(f"\nWrote {a.out}")
+    print(f"\nWrote {a.out} (index, {len(pk.dumps(index))} bytes) and {len(parts)} part(s): "
+          + ", ".join(f"{n} {len(pk.dumps(p))} B" for n, p in parts))
     return 0
 
 
@@ -64,7 +71,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--fir-file", help="local FIR GeoJSON instead of VATSpy")
     b.add_argument("--no-openaip", action="store_true", help="skip restricted/prohibited/danger areas")
     b.add_argument("--countries", nargs="*", help="limit OpenAIP to these ISO country codes")
-    b.add_argument("--budget", type=int, default=30_000, help="max pack size in bytes (default 30000)")
+    b.add_argument("--budget", type=int, default=30_000, help="max pack size in bytes, all parts (default 30000)")
+    b.add_argument("--part-bytes", type=int, default=pk.PART_BYTES,
+                   help=f"max size of one downloaded part (default {pk.PART_BYTES})")
     b.add_argument("--tol-km", type=float, default=1.0, help="starting simplification tolerance")
     b.add_argument("--max-tol-km", type=float, default=50.0)
     b.add_argument("--no-conservative", action="store_true",

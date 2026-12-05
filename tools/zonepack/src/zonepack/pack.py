@@ -17,6 +17,16 @@ route and therefore possibly outside ±180000):
 t: C = conflict-zone advisory, R = restricted, P = prohibited, D = danger.
 f/c: floor/ceiling in feet; fr/cr: reference 0 = GND, 1 = MSL, 2 = STD (flight level).
 A zone clipped into several pieces appears once per piece with the same id.
+
+Published form (what the watch downloads): the watch rejects responses above
+roughly 15 KB (measured in the simulator: 14.5 KB worked, 18.6 KB gave -402),
+so the pack is split into an index file and parts of at most PART_BYTES:
+
+  pack.json    {"v": 1, "date": ..., "built": ..., "src": [...], "route": {...},
+                "nz": <zone entries>, "parts": ["pack-1.json", "pack-2.json"]}
+  pack-1.json  {"v": 1, "part": 1, "zones": [...]}
+
+Part names are relative to the index URL.
 """
 from __future__ import annotations
 
@@ -31,6 +41,7 @@ from .geo import EARTH_RADIUS_KM, LatLon, unwrap_lons
 SCALE = 1000  # 1/1000 degree ≈ 111 m in latitude
 ROUNDING_KM = 0.5 / SCALE * math.pi * EARTH_RADIUS_KM / 180.0 * math.sqrt(2)
 STORAGE_VALUE_LIMIT = 32 * 1024  # Application.Storage limit per value on the watch
+PART_BYTES = 8000                # max size of one downloaded part (about half the measured limit)
 
 REF_GND, REF_MSL, REF_STD = 0, 1, 2
 UNLIMITED_FT = 99999
@@ -153,14 +164,16 @@ def fit_to_budget(
     max_tol_km: float = 50.0,
     step: float = 1.5,
     conservative: bool = True,
+    part_bytes: int = PART_BYTES,
 ) -> tuple[dict, SizeReport]:
-    """Raise the tolerance until the pack fits in max_bytes (and every zone
-    entry fits one Storage value). Raises BudgetError if it can't."""
+    """Raise the tolerance until the pack fits in max_bytes and every zone
+    entry fits one part (and one Storage value). Raises BudgetError if it can't."""
     tol = tol_km
+    zone_limit = min(STORAGE_VALUE_LIMIT, part_bytes - PART_OVERHEAD)
     while True:
         pack = build_pack(data_date, origin, dest, route, zones, tol, conservative)
         rep = size_report(pack, tol)
-        if rep.total_bytes <= max_bytes and rep.largest_zone_bytes <= STORAGE_VALUE_LIMIT:
+        if rep.total_bytes <= max_bytes and rep.largest_zone_bytes <= zone_limit:
             return pack, rep
         if tol >= max_tol_km:
             raise BudgetError(
@@ -168,3 +181,30 @@ def fit_to_budget(
                 f"(budget {max_bytes:,}). Narrow the corridor or drop zones."
             )
         tol = min(max_tol_km, tol * step)
+
+
+PART_OVERHEAD = len(dumps({"v": 1, "part": 999, "zones": []}))
+
+
+def split(pack: dict, stem: str = "pack", part_bytes: int = PART_BYTES) -> tuple[dict, list[tuple[str, dict]]]:
+    """Index + parts for publishing. Zones keep their order; each part's JSON
+    is at most part_bytes. Returns (index, [(file name, part), ...])."""
+    parts: list[list[dict]] = []
+    cur: list[dict] = []
+    size = PART_OVERHEAD
+    for z in pack["zones"]:
+        zb = len(dumps(z).encode()) + 1  # + comma
+        if zb + PART_OVERHEAD > part_bytes:
+            raise BudgetError(f"zone {z['id']} is {zb} bytes, more than one part ({part_bytes})")
+        if cur and size + zb > part_bytes:
+            parts.append(cur)
+            cur, size = [], PART_OVERHEAD
+        cur.append(z)
+        size += zb
+    if cur:
+        parts.append(cur)
+    named = [(f"{stem}-{i + 1}.json", {"v": 1, "part": i + 1, "zones": p}) for i, p in enumerate(parts)]
+    index = {k: v for k, v in pack.items() if k != "zones"}
+    index["nz"] = len(pack["zones"])
+    index["parts"] = [n for n, _ in named]
+    return index, named

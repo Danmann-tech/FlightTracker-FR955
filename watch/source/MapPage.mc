@@ -52,7 +52,10 @@ class MapPageView extends WatchUi.MapView {
         }
         setMapVisibleArea(loc(maxLat + 1, minLon - 1), loc(minLat - 1, maxLon + 1));
         for (var z = 0; z < s.zonePolys.size(); z++) {
-            setPolyline(line(s.zonePolys[z], Ui.O, 3, true));
+            var zp = s.zonePolys[z];
+            var deg = new [zp.size()] as Array<Float>;
+            for (var i = 0; i < zp.size(); i++) { deg[i] = zp[i] / 1000.0; }
+            setPolyline(line(deg, Ui.O, 3, true));
         }
         setPolyline(line(r, Graphics.COLOR_WHITE, 2, false));
         setPolyline(line(s.flownPts, Ui.B, 4, false));

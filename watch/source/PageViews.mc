@@ -152,6 +152,7 @@ class TrackView extends WatchUi.View {
     function initialize() { View.initialize(); }
 
     hidden function project(lat as Float, lon as Float) as Array<Number> {
+        lon = Geo.nearLon(lon, _lon0).toFloat();  // pack longitudes are unwrapped
         return [(130 + (lon - _lon0) * _cos * _scale).toNumber(),
                 ((BOX_T + BOX_B) / 2 - (lat - _lat0) * _scale).toNumber()] as Array<Number>;
     }
@@ -187,7 +188,7 @@ class TrackView extends WatchUi.View {
             var zp = s.zonePolys[z];
             var out = new [zp.size()] as Array<Number>;
             for (var i = 0; i < zp.size(); i += 2) {
-                var p = project(zp[i], zp[i + 1]);
+                var p = project(zp[i] / 1000.0, Geo.nearLon(zp[i + 1] / 1000.0, _lon0).toFloat());
                 out[i] = p[0];
                 out[i + 1] = p[1];
             }

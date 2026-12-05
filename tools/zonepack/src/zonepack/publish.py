@@ -1,6 +1,7 @@
 """Copy a pack into a static-site folder under an unlisted random path."""
 from __future__ import annotations
 
+import json
 import secrets
 from pathlib import Path
 
@@ -20,14 +21,21 @@ def token(path: str | Path = TOKEN_FILE) -> str:
 
 def publish(pack_file: str | Path, site_dir: str | Path, base_url: str,
             token_file: str | Path = TOKEN_FILE) -> str:
-    """Write <site>/<token>/pack.json (+ .nojekyll, robots.txt). Returns the URL."""
+    """Write <site>/<token>/pack.json and its parts (+ .nojekyll, robots.txt).
+    Returns the index URL."""
     site = Path(site_dir)
     t = token(token_file)
-    dest = site / t / "pack.json"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(Path(pack_file).read_bytes())
+    src = Path(pack_file)
+    folder = site / t
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob("*.json"):
+        old.unlink()
+    index = json.loads(src.read_text(encoding="utf-8"))
+    for name in index.get("parts", []):
+        (folder / name).write_bytes((src.parent / name).read_bytes())
+    (folder / src.name).write_bytes(src.read_bytes())
     (site / ".nojekyll").touch()
     (site / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     if not (site / "index.html").exists():
         (site / "index.html").write_text("<!DOCTYPE html><title>.</title>\n")
-    return base_url.rstrip("/") + f"/{t}/pack.json"
+    return base_url.rstrip("/") + f"/{t}/{src.name}"

@@ -218,3 +218,33 @@ def test_fit_to_budget_raises_when_impossible():
     zs = _zones_along(route, 12, 800)
     with pytest.raises(pk.BudgetError):
         pk.fit_to_budget("2026-12-04", "EGLL", "VHHH", route, zs, 500, max_tol_km=5)
+
+
+def test_split_into_parts_respects_size_and_order():
+    route = geo.route_line([EGLL, VHHH], step_km=100)
+    zs = _zones_along(route, 12, 200)
+    pack, _ = pk.fit_to_budget("2026-12-04", "EGLL", "VHHH", route, zs, 60_000, tol_km=0.2, part_bytes=2500)
+    index, parts = pk.split(pack, "pack", part_bytes=2500)
+    assert "zones" not in index and index["nz"] == len(pack["zones"])
+    assert index["parts"] == [n for n, _ in parts] and len(parts) > 1
+    assert index["parts"][0] == "pack-1.json"
+    for _, p in parts:
+        assert len(pk.dumps(p).encode()) <= 2500
+    rejoined = [z for _, p in parts for z in p["zones"]]
+    assert rejoined == pack["zones"]
+    assert [p["part"] for _, p in parts] == list(range(1, len(parts) + 1))
+
+
+def test_split_rejects_zone_bigger_than_a_part():
+    route = geo.route_line([EGLL, VHHH], step_km=100)
+    pack = pk.build_pack("2026-12-04", "EGLL", "VHHH", route, _zones_along(route, 1, 800), 0.05)
+    with pytest.raises(pk.BudgetError):
+        pk.split(pack, "pack", part_bytes=500)
+
+
+def test_fit_to_budget_keeps_each_zone_within_a_part():
+    route = geo.route_line([EGLL, VHHH], step_km=100)
+    zs = _zones_along(route, 2, 2000)
+    pack, rep = pk.fit_to_budget("2026-12-04", "EGLL", "VHHH", route, zs, 100_000, tol_km=0.01, part_bytes=1500)
+    assert rep.largest_zone_bytes <= 1500 - pk.PART_OVERHEAD
+    pk.split(pack, "pack", part_bytes=1500)  # must not raise
