@@ -1,0 +1,287 @@
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.Math;
+import Toybox.WatchUi;
+
+function phaseName(p as Phase) as String {
+    switch (p) {
+        case PHASE_CLIMB: return "CLIMB";
+        case PHASE_CRUISE: return "CRUISE";
+        case PHASE_DESCENT: return "DESCENT";
+    }
+    return "GROUND";
+}
+
+function fixBars(q as Number) as Number {
+    return q >= 2 ? q : 0;  // QUALITY_POOR=2 .. QUALITY_GOOD=4; LAST_KNOWN/NOT_AVAILABLE show none
+}
+
+function metricUnits() as Boolean {
+    return getApp().units == 1;
+}
+
+// ---------------------------------------------------------------- Main data
+class MainView extends WatchUi.View {
+    function initialize() { View.initialize(); }
+
+    function onUpdate(dc as Dc) as Void {
+        var s = getApp().state;
+        var v = s.estimated ? Ui.O : Ui.W;
+        var metric = metricUnits();
+        Ui.clear(dc);
+
+        if (s.estimated) {
+            Ui.center(dc, 34, Graphics.FONT_XTINY, Ui.O, "NO GPS · EST");
+        } else {
+            Ui.text(dc, 124, 34, Graphics.FONT_XTINY, Ui.B, phaseName(s.phase), Graphics.TEXT_JUSTIFY_RIGHT);
+            Ui.bars(dc, 132, 33, fixBars(s.fixQuality), Ui.W);
+        }
+
+        var ft = (s.gpsAltM * 3.28084).toNumber();
+        var m = s.gpsAltM.toNumber();
+        var label = (s.estimated ? "LAST GPS ALT · " : "GPS ALT · ") + (metric ? "M" : "FT");
+        Ui.center(dc, 58, Graphics.FONT_XTINY, Ui.G, label);
+        Ui.center(dc, 112, Graphics.FONT_NUMBER_HOT, v, s.hasAlt ? Ui.thousands(metric ? m : ft) : "---");
+        Ui.center(dc, 136, Graphics.FONT_TINY, Ui.G, s.hasAlt ? (metric ? Ui.thousands(ft) + " ft" : Ui.thousands(m) + " m") : "");
+
+        dc.setColor(Ui.D, Graphics.COLOR_TRANSPARENT);
+        dc.drawLine(34, 148, 226, 148);
+        dc.drawLine(130, 156, 130, 212);
+
+        var kt = (s.gsMps / 0.514444).toNumber();
+        var kmh = (s.gsMps * 3.6).toNumber();
+        Ui.text(dc, 84, 166, Graphics.FONT_XTINY, Ui.G, s.estimated ? "GS · EST" : (metric ? "GS · KM/H" : "GS · KT"), Graphics.TEXT_JUSTIFY_CENTER);
+        Ui.text(dc, 176, 166, Graphics.FONT_XTINY, Ui.G, s.estimated ? "TRK · EST" : "TRACK", Graphics.TEXT_JUSTIFY_CENTER);
+        Ui.text(dc, 84, 198, Graphics.FONT_NUMBER_MILD, v, (metric ? kmh : kt).toString(), Graphics.TEXT_JUSTIFY_CENTER);
+        var trk = s.trackDeg.toNumber().format("%03d");
+        Ui.text(dc, 176, 198, Graphics.FONT_NUMBER_MILD, v, trk, Graphics.TEXT_JUSTIFY_CENTER);
+        var w = dc.getTextWidthInPixels(trk, Graphics.FONT_NUMBER_MILD);
+        Ui.degree(dc, 176 + w / 2 + 8, 198 - Graphics.getFontAscent(Graphics.FONT_NUMBER_MILD) + 10, v);
+        Ui.text(dc, 84, 216, Graphics.FONT_XTINY, Ui.G, metric ? kt.toString() + " kt" : kmh.toString() + " km/h", Graphics.TEXT_JUSTIFY_CENTER);
+        Ui.text(dc, 176, 216, Graphics.FONT_XTINY, Ui.G,
+                s.estimated ? "fix " + Ui.hhmm(s.secsSinceFix * 60) + " ago" : "true", Graphics.TEXT_JUSTIFY_CENTER);
+
+        // "CABIN 6,800 ft" with the value in white.
+        var cab = s.hasCabin ? (metric ? Ui.thousands((s.cabinFt / 3.28084).toNumber()) + " m" : Ui.thousands(s.cabinFt.toNumber()) + " ft") : "---";
+        var lab = "CABIN ";
+        var lw = dc.getTextWidthInPixels(lab, Graphics.FONT_XTINY);
+        var x0 = 130 - (lw + dc.getTextWidthInPixels(cab, Graphics.FONT_XTINY)) / 2;
+        Ui.text(dc, x0, 240, Graphics.FONT_XTINY, Ui.G, lab, Graphics.TEXT_JUSTIFY_LEFT);
+        Ui.text(dc, x0 + lw, 240, Graphics.FONT_XTINY, Ui.W, cab, Graphics.TEXT_JUSTIFY_LEFT);
+    }
+}
+
+// ---------------------------------------------------------------- Next zone
+function zoneTitle(s as FlightState) as String {
+    switch (s.nzType) {
+        case ZONE_RESTRICTED: return "Restricted area";
+        case ZONE_PROHIBITED: return "Prohibited area";
+        case ZONE_DANGER: return "Danger area";
+    }
+    return s.nzSource + " " + s.nzId;
+}
+
+// Big number + small "min", centred together.
+function drawMinutes(dc as Dc, y as Number, minutes as Number) as Void {
+    var n = minutes.toString();
+    var wn = dc.getTextWidthInPixels(n, Graphics.FONT_NUMBER_HOT);
+    var wm = dc.getTextWidthInPixels("min", Graphics.FONT_TINY);
+    var x0 = 130 - (wn + 4 + wm) / 2;
+    Ui.text(dc, x0, y, Graphics.FONT_NUMBER_HOT, Ui.W, n, Graphics.TEXT_JUSTIFY_LEFT);
+    Ui.text(dc, x0 + wn + 4, y, Graphics.FONT_TINY, Ui.W, "min", Graphics.TEXT_JUSTIFY_LEFT);
+}
+
+class NextZoneView extends WatchUi.View {
+    function initialize() { View.initialize(); }
+
+    function onUpdate(dc as Dc) as Void {
+        var s = getApp().state;
+        Ui.clear(dc);
+        var date = s.hasPack ? "Data " + s.packDate : "";
+
+        if (!s.nzValid) {
+            Ui.center(dc, 36, Graphics.FONT_XTINY, Ui.G, "NEXT ZONE");
+            Ui.center(dc, 112, Graphics.FONT_TINY, Ui.W, s.hasPack ? "None ahead" : "No zone pack");
+            Ui.center(dc, 136, Graphics.FONT_XTINY, Ui.G, s.hasPack ? "on current track (next 2 h)" : "Tracking only, alerts off");
+            if (s.hasPack) {
+                Ui.center(dc, 180, Graphics.FONT_XTINY, Ui.G, s.zoneCount + " zones in pack");
+            }
+            Ui.center(dc, 238, Graphics.FONT_XTINY, Ui.G, date);
+            return;
+        }
+
+        var line2 = s.nzName + " · " + s.nzBand;
+        if (s.nzInside) {
+            Ui.center(dc, 36, Graphics.FONT_XTINY, Ui.G, "CURRENT ZONE");
+            dc.setColor(Ui.O, Graphics.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(82, 46, 96, 30, 4);
+            Ui.center(dc, 69, Graphics.FONT_TINY, Ui.K, "INSIDE");
+            Ui.center(dc, 104, Graphics.FONT_TINY, Ui.O, zoneTitle(s));
+            Ui.center(dc, 126, Graphics.FONT_XTINY, Ui.W, line2);
+            drawMinutes(dc, 186, s.nzMinutes);
+            Ui.center(dc, 208, Graphics.FONT_XTINY, Ui.G, "TO EXIT · " + Ui.thousands(s.nzKm) + " km");
+        } else {
+            Ui.center(dc, 36, Graphics.FONT_XTINY, Ui.G, "NEXT ZONE · " + s.nzIndex + " of " + s.nzOnRoute);
+            Ui.center(dc, 68, Graphics.FONT_TINY, Ui.O, zoneTitle(s));
+            Ui.center(dc, 90, Graphics.FONT_XTINY, Ui.W, line2);
+            drawMinutes(dc, 152, s.nzMinutes);
+            Ui.center(dc, 176, Graphics.FONT_XTINY, Ui.G, "TO ENTRY · " + Ui.thousands(s.nzKm) + " km");
+            Ui.center(dc, 206, Graphics.FONT_TINY, Ui.W, s.nzInBand ? "Outside" : "Outside band");
+        }
+        Ui.center(dc, 238, Graphics.FONT_XTINY, Ui.G, date);
+    }
+}
+
+// ---------------------------------------------------------------- Track view
+// North-up, route scaled to fit. Screen coordinates are cached and only
+// recomputed when the route or zones change (projVersion).
+class TrackView extends WatchUi.View {
+    hidden const BOX_L = 28;
+    hidden const BOX_R = 232;
+    hidden const BOX_T = 76;
+    hidden const BOX_B = 210;
+
+    hidden var _version as Number = -1;
+    hidden var _scale as Float = 1.0;   // px per degree of latitude
+    hidden var _cos as Float = 1.0;
+    hidden var _lat0 as Float = 0.0;
+    hidden var _lon0 as Float = 0.0;
+    hidden var _route as Array<Number> = [] as Array<Number>;
+    hidden var _zones as Array<Array<Number> > = [] as Array<Array<Number> >;
+
+    function initialize() { View.initialize(); }
+
+    hidden function project(lat as Float, lon as Float) as Array<Number> {
+        return [(130 + (lon - _lon0) * _cos * _scale).toNumber(),
+                ((BOX_T + BOX_B) / 2 - (lat - _lat0) * _scale).toNumber()] as Array<Number>;
+    }
+
+    hidden function rebuild(s as FlightState) as Void {
+        var r = s.routePts;
+        var n = r.size();
+        if (n < 4) { _route = [] as Array<Number>; return; }
+        var minLat = 90.0, maxLat = -90.0, minLon = 1000.0, maxLon = -1000.0;
+        for (var i = 0; i < n; i += 2) {
+            if (r[i] < minLat) { minLat = r[i]; }
+            if (r[i] > maxLat) { maxLat = r[i]; }
+            if (r[i + 1] < minLon) { minLon = r[i + 1]; }
+            if (r[i + 1] > maxLon) { maxLon = r[i + 1]; }
+        }
+        _lat0 = (minLat + maxLat) / 2;
+        _lon0 = (minLon + maxLon) / 2;
+        _cos = Math.cos(Math.toRadians(_lat0)).toFloat();
+        var dx = (maxLon - minLon) * _cos;
+        var dy = maxLat - minLat;
+        var sx = dx > 0 ? (BOX_R - BOX_L) / dx : 1000.0;
+        var sy = dy > 0 ? (BOX_B - BOX_T) / dy : 1000.0;
+        _scale = (sx < sy ? sx : sy).toFloat();
+
+        _route = new [n] as Array<Number>;
+        for (var i = 0; i < n; i += 2) {
+            var p = project(r[i], r[i + 1]);
+            _route[i] = p[0];
+            _route[i + 1] = p[1];
+        }
+        _zones = [] as Array<Array<Number> >;
+        for (var z = 0; z < s.zonePolys.size(); z++) {
+            var zp = s.zonePolys[z];
+            var out = new [zp.size()] as Array<Number>;
+            for (var i = 0; i < zp.size(); i += 2) {
+                var p = project(zp[i], zp[i + 1]);
+                out[i] = p[0];
+                out[i + 1] = p[1];
+            }
+            _zones.add(out);
+        }
+        _version = getApp().projVersion;
+    }
+
+    hidden function dashed(dc as Dc, x0 as Number, y0 as Number, x1 as Number, y1 as Number) as Void {
+        var dx = x1 - x0;
+        var dy = y1 - y0;
+        var len = Math.sqrt(dx * dx + dy * dy);
+        var steps = (len / 9).toNumber();
+        for (var k = 0; k < steps; k++) {
+            var a = k * 9.0 / len;
+            var b = (k * 9.0 + 5.0) / len;
+            dc.drawLine(x0 + dx * a, y0 + dy * a, x0 + dx * b, y0 + dy * b);
+        }
+    }
+
+    function onUpdate(dc as Dc) as Void {
+        var s = getApp().state;
+        Ui.clear(dc);
+        dc.setAntiAlias(true);
+        Ui.center(dc, 36, Graphics.FONT_XTINY, Ui.G, "TO " + s.dest);
+        Ui.center(dc, 60, Graphics.FONT_TINY, s.estimated ? Ui.O : Ui.W,
+                  Ui.hhmm(s.timeLeftS) + " · " + Ui.thousands(s.distLeftKm.toNumber()) + " km");
+        if (_version != getApp().projVersion) { rebuild(s); }
+        var n = _route.size();
+        if (n < 4) {
+            Ui.center(dc, 140, Graphics.FONT_XTINY, Ui.G, "No route");
+            return;
+        }
+
+        // Zones
+        dc.setColor(Ui.O, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        for (var z = 0; z < _zones.size(); z++) {
+            var p = _zones[z];
+            var m = p.size();
+            for (var i = 0; i < m; i += 2) {
+                var j = (i + 2) % m;
+                dc.drawLine(p[i], p[i + 1], p[j], p[j + 1]);
+            }
+        }
+        // Planned route, dashed
+        dc.setColor(Ui.G, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i + 3 < n; i += 2) {
+            dashed(dc, _route[i], _route[i + 1], _route[i + 2], _route[i + 3]);
+        }
+        // Flown path, solid
+        var f = s.flownPts;
+        dc.setColor(s.estimated ? Ui.O : Ui.W, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(3);
+        var px = 0;
+        var py = 0;
+        for (var i = 0; i + 1 < f.size(); i += 2) {
+            var p = project(f[i], f[i + 1]);
+            if (i > 0) { dc.drawLine(px, py, p[0], p[1]); }
+            px = p[0];
+            py = p[1];
+        }
+        dc.setPenWidth(1);
+        // End points and labels
+        dc.setColor(Ui.G, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(_route[0], _route[1], 4);
+        dc.fillCircle(_route[n - 2], _route[n - 1], 4);
+        Ui.text(dc, _route[0] - 6, _route[1] + 22, Graphics.FONT_XTINY, Ui.G, s.origin, Graphics.TEXT_JUSTIFY_LEFT);
+        Ui.text(dc, _route[n - 2] + 6, _route[n - 1] + 22, Graphics.FONT_XTINY, Ui.G, s.dest, Graphics.TEXT_JUSTIFY_RIGHT);
+        // Aircraft
+        var pos = project(s.posLat, s.posLon);
+        Ui.plane(dc, pos[0], pos[1], s.trackDeg, s.estimated ? Ui.O : Ui.W);
+
+        // Scale bar: pick a round distance that is 25–60 px long.
+        var kmPerPx = 111.32 / _scale;
+        var nice = [100, 200, 500, 1000, 2000, 5000];
+        var km = nice[nice.size() - 1];
+        for (var i = 0; i < nice.size(); i++) {
+            var barPx = nice[i] / kmPerPx;
+            if (barPx >= 25 && barPx <= 60) { km = nice[i]; break; }
+        }
+        var len = (km / kmPerPx).toNumber();
+        var x0 = 116 - len / 2;
+        dc.setColor(Ui.W, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawLine(x0, 222, x0 + len, 222);
+        dc.drawLine(x0, 217, x0, 227);
+        dc.drawLine(x0 + len, 217, x0 + len, 227);
+        dc.setPenWidth(1);
+        Ui.text(dc, x0 + len + 6, 228, Graphics.FONT_XTINY, Ui.G, km + " km", Graphics.TEXT_JUSTIFY_LEFT);
+        // North arrow
+        Ui.text(dc, 126, 250, Graphics.FONT_XTINY, Ui.G, "N", Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.setColor(Ui.G, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[136, 235], [131, 244], [141, 244]]);
+        dc.fillRectangle(135, 243, 3, 7);
+    }
+}

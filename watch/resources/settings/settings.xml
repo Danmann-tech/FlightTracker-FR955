@@ -1,0 +1,41 @@
+<settings>
+    <setting propertyKey="@Properties.origin" title="@Strings.SetOrigin">
+        <settingConfig type="alphaNumeric" maxLength="4"/>
+    </setting>
+    <setting propertyKey="@Properties.dest" title="@Strings.SetDest">
+        <settingConfig type="alphaNumeric" maxLength="4"/>
+    </setting>
+    <setting propertyKey="@Properties.packUrl" title="@Strings.SetPackUrl">
+        <settingConfig type="url"/>
+    </setting>
+    <setting propertyKey="@Properties.units" title="@Strings.SetUnits">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.UnitsAviation</listEntry>
+            <listEntry value="1">@Strings.UnitsMetric</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.warn1Min" title="@Strings.SetWarn1">
+        <settingConfig type="numeric" min="0" max="120"/>
+    </setting>
+    <setting propertyKey="@Properties.warn2Min" title="@Strings.SetWarn2">
+        <settingConfig type="numeric" min="0" max="120"/>
+    </setting>
+    <setting propertyKey="@Properties.alertEntry" title="@Strings.SetAlertEntry">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.alertExit" title="@Strings.SetAlertExit">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.altMarginFt" title="@Strings.SetAltMargin">
+        <settingConfig type="numeric" min="0" max="3000"/>
+    </setting>
+    <setting propertyKey="@Properties.intervalS" title="@Strings.SetInterval">
+        <settingConfig type="numeric" min="1" max="5"/>
+    </setting>
+    <setting propertyKey="@Properties.mapPage" title="@Strings.SetMapPage">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.accelDetect" title="@Strings.SetAccel">
+        <settingConfig type="boolean"/>
+    </setting>
+</settings>

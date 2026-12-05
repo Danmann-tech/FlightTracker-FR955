@@ -1,0 +1,235 @@
+import Toybox.Attention;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.WatchUi;
+
+// Buttons (fr955): START = onSelect, BACK = onBack, UP = onPreviousPage,
+// hold UP = onMenu, DOWN = onNextPage. Touch maps to the same calls.
+
+class SetupDelegate extends WatchUi.BehaviorDelegate {
+    function initialize() { BehaviorDelegate.initialize(); }
+
+    function onSelect() as Boolean {
+        if (getApp().state.downloading) { return true; }
+        getApp().startTracking();
+        return true;
+    }
+
+    function onBack() as Boolean {
+        var s = getApp().state;
+        if (s.downloading) {
+            getApp().cancelDownload();
+            return true;
+        }
+        return false;  // exits the app
+    }
+
+    function onMenu() as Boolean {
+        pushMainMenu();
+        return true;
+    }
+}
+
+class PageDelegate extends WatchUi.BehaviorDelegate {
+    hidden var _page as Number;
+
+    function initialize(page as Number) {
+        BehaviorDelegate.initialize();
+        _page = page;
+    }
+
+    function onNextPage() as Boolean {
+        getApp().showPage(_page + 1, WatchUi.SLIDE_UP);
+        return true;
+    }
+
+    function onPreviousPage() as Boolean {
+        getApp().showPage(_page - 1, WatchUi.SLIDE_DOWN);
+        return true;
+    }
+
+    // START: pause, then show Resume / Save / Discard.
+    function onSelect() as Boolean {
+        getApp().setPaused(true);
+        pushPauseMenu();
+        return true;
+    }
+
+    // BACK: lap marker. Never exits while tracking.
+    function onBack() as Boolean {
+        getApp().lap();
+        return true;
+    }
+
+    function onMenu() as Boolean {
+        pushMainMenu();
+        return true;
+    }
+}
+
+class AlertDelegate extends WatchUi.BehaviorDelegate {
+    function initialize() { BehaviorDelegate.initialize(); }
+
+    function onBack() as Boolean {
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        return true;
+    }
+
+    // START only dismisses; it never pauses while an alert is showing.
+    function onSelect() as Boolean {
+        return onBack();
+    }
+
+    function onNextPage() as Boolean {
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        getApp().showPage(getApp().page + 1, WatchUi.SLIDE_UP);
+        return true;
+    }
+
+    function onPreviousPage() as Boolean {
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        getApp().showPage(getApp().page - 1, WatchUi.SLIDE_DOWN);
+        return true;
+    }
+
+    function onMenu() as Boolean {
+        return true;
+    }
+}
+
+// One alert = one vibration pulse (Forerunners can't play patterns).
+function showAlert(a as AlertInfo) as Void {
+    if (Attention has :vibrate) {
+        Attention.vibrate([new Attention.VibeProfile(100, 800)]);
+    }
+    WatchUi.pushView(new AlertView(a), new AlertDelegate(), WatchUi.SLIDE_IMMEDIATE);
+}
+
+// ---------------------------------------------------------------- Menus
+function pushMainMenu() as Void {
+    var s = getApp().state;
+    var m = new WatchUi.Menu2({:title => "Menu"});
+    if (getApp().tracking) {
+        m.addItem(new WatchUi.MenuItem("Resume", null, :resume, {}));
+    }
+    m.addItem(new WatchUi.MenuItem("Download zones",
+        s.hasPack ? "Last: " + s.packDate + " · " + s.zoneCount : "No pack yet", :download, {}));
+    m.addItem(new WatchUi.MenuItem("Zone list", null, :zones, {}));
+    m.addItem(new WatchUi.ToggleMenuItem("Alerts", {:enabled => "On", :disabled => "Off"},
+        :alerts, getApp().alertsOn, {}));
+    addDebugItems(m);
+    if (getApp().tracking) {
+        m.addItem(new WatchUi.MenuItem("Save & exit", null, :save, {}));
+    }
+    WatchUi.pushView(m, new MainMenuDelegate(), WatchUi.SLIDE_UP);
+}
+
+(:debug)
+function addDebugItems(m as WatchUi.Menu2) as Void {
+    m.addItem(new WatchUi.MenuItem("Demo: alert 30 min", null, :demo30, {}));
+    m.addItem(new WatchUi.MenuItem("Demo: alert 10 min", null, :demo10, {}));
+    m.addItem(new WatchUi.MenuItem("Demo: entry", null, :demoEntry, {}));
+    m.addItem(new WatchUi.MenuItem("Demo: exit", null, :demoExit, {}));
+    m.addItem(new WatchUi.MenuItem("Demo: GPS lost", null, :demoGps, {}));
+    m.addItem(new WatchUi.MenuItem("Demo: toggle GPS est.", null, :demoEst, {}));
+    m.addItem(new WatchUi.MenuItem("Demo: toggle inside", null, :demoInside, {}));
+}
+
+(:release)
+function addDebugItems(m as WatchUi.Menu2) as Void {
+}
+
+function demoAlert(kind as AlertKind, minutes as Number, km as Number) as AlertInfo {
+    var a = new AlertInfo(kind);
+    a.source = "EASA";
+    a.id = "CZIB-XXXX";
+    a.name = "FIR XXXX";
+    a.band = "all levels";
+    a.minutes = minutes;
+    a.km = km;
+    a.dataDate = getApp().state.packDate;
+    a.trackDeg = 87;
+    a.gsKt = 480;
+    a.lastFixS = 45;
+    return a;
+}
+
+class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
+    function initialize() { Menu2InputDelegate.initialize(); }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = item.getId();
+        var app = getApp();
+        if (id == :alerts) {
+            app.alertsOn = (item as WatchUi.ToggleMenuItem).isEnabled();
+            return;
+        }
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+        if (id == :download) {
+            app.startDownload();
+        } else if (id == :zones) {
+            WatchUi.showToast("Zone list: stage 5", null);
+        } else if (id == :save) {
+            app.saveAndExit();
+        } else if (id == :demo30) {
+            showAlert(demoAlert(ALERT_AHEAD, 30, 240));
+        } else if (id == :demo10) {
+            showAlert(demoAlert(ALERT_AHEAD, 10, 80));
+        } else if (id == :demoEntry) {
+            showAlert(demoAlert(ALERT_ENTRY, 48, 0));
+        } else if (id == :demoExit) {
+            showAlert(demoAlert(ALERT_EXIT, 72, 0));
+        } else if (id == :demoGps) {
+            showAlert(demoAlert(ALERT_GPS_LOST, 0, 0));
+        } else if (id == :demoEst) {
+            app.state.estimated = !app.state.estimated;
+            app.state.secsSinceFix = 134;
+        } else if (id == :demoInside) {
+            app.state.nzInside = !app.state.nzInside;
+            app.state.nzMinutes = app.state.nzInside ? 14 : 22;
+            app.state.nzKm = app.state.nzInside ? 112 : 176;
+        }
+    }
+}
+
+function pushPauseMenu() as Void {
+    var m = new WatchUi.Menu2({:title => "Paused"});
+    m.addItem(new WatchUi.MenuItem("Resume", null, :resume, {}));
+    m.addItem(new WatchUi.MenuItem("Save", null, :save, {}));
+    m.addItem(new WatchUi.MenuItem("Discard", null, :discard, {}));
+    WatchUi.pushView(m, new PauseMenuDelegate(), WatchUi.SLIDE_UP);
+}
+
+class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
+    function initialize() { Menu2InputDelegate.initialize(); }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = item.getId();
+        if (id == :resume) {
+            getApp().setPaused(false);
+            WatchUi.popView(WatchUi.SLIDE_DOWN);
+        } else if (id == :save) {
+            getApp().saveAndExit();
+        } else if (id == :discard) {
+            WatchUi.pushView(new WatchUi.Confirmation("Discard activity?"),
+                             new DiscardDelegate(), WatchUi.SLIDE_IMMEDIATE);
+        }
+    }
+
+    // BACK on the pause menu = resume.
+    function onBack() as Void {
+        getApp().setPaused(false);
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+    }
+}
+
+class DiscardDelegate extends WatchUi.ConfirmationDelegate {
+    function initialize() { ConfirmationDelegate.initialize(); }
+
+    function onResponse(response as WatchUi.Confirm) as Boolean {
+        if (response == WatchUi.CONFIRM_YES) {
+            getApp().discardAndExit();
+        }
+        return true;
+    }
+}

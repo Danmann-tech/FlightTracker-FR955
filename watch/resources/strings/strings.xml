@@ -1,0 +1,17 @@
+<strings>
+    <string id="AppName">Flight Tracker</string>
+    <string id="SetOrigin">Origin (ICAO)</string>
+    <string id="SetDest">Destination (ICAO)</string>
+    <string id="SetPackUrl">Zone pack URL (https)</string>
+    <string id="SetUnits">Primary units</string>
+    <string id="UnitsAviation">ft / kt</string>
+    <string id="UnitsMetric">m / km/h</string>
+    <string id="SetWarn1">First warning (min ahead, 0 = off)</string>
+    <string id="SetWarn2">Second warning (min ahead, 0 = off)</string>
+    <string id="SetAlertEntry">Alert on entry</string>
+    <string id="SetAlertExit">Alert on exit</string>
+    <string id="SetAltMargin">Altitude band margin (ft)</string>
+    <string id="SetInterval">Update interval (s)</string>
+    <string id="SetMapPage">Map page (watch maps)</string>
+    <string id="SetAccel">Detect takeoff/touchdown (accelerometer, uses battery)</string>
+</strings>

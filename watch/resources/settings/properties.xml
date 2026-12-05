@@ -1,0 +1,14 @@
+<properties>
+    <property id="origin" type="string">EGLL</property>
+    <property id="dest" type="string">VHHH</property>
+    <property id="packUrl" type="string"></property>
+    <property id="units" type="number">0</property>
+    <property id="warn1Min" type="number">30</property>
+    <property id="warn2Min" type="number">10</property>
+    <property id="alertEntry" type="boolean">true</property>
+    <property id="alertExit" type="boolean">true</property>
+    <property id="altMarginFt" type="number">500</property>
+    <property id="intervalS" type="number">1</property>
+    <property id="mapPage" type="boolean">false</property>
+    <property id="accelDetect" type="boolean">false</property>
+</properties>
