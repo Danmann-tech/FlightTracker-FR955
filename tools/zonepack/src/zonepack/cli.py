@@ -1,0 +1,94 @@
+"""Command line: `zonepack build ...` and `zonepack publish ...`."""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+from . import advisories as adv
+from . import build as bld
+from . import pack as pk
+from . import publish as pub
+from . import sources as src
+
+
+def _cmd_build(a: argparse.Namespace) -> int:
+    cache = src.Cache(a.cache_dir, max_age_days=a.max_age_days, refresh=a.refresh)
+    via = a.via or []
+    idents = [a.origin, a.dest] + [v for v in via if not re.match(r"\s*-?\d", v)]
+    airports = src.airports(idents, cache)
+    points = [airports[a.origin.upper()]] + [bld.parse_point(v, airports) for v in via] + [airports[a.dest.upper()]]
+
+    af = adv.load(a.advisories)
+    firs = src.load_firs(cache, a.fir_file)
+    attribution = [src.ATTRIBUTION["ourairports"], src.ATTRIBUTION["vatspy"] if not a.fir_file else "FIR boundaries: local file"]
+    other: list[pk.Zone] = []
+    if not a.no_openaip:
+        other = src.fetch_openaip(cache, countries=a.countries or ())
+        attribution.append(src.ATTRIBUTION["openaip"])
+
+    res = bld.build(origin=a.origin, dest=a.dest, route_points=points, advisories=af,
+                    firs=firs, fir_lookup=src.lookup_fir, other_zones=other,
+                    width_km=a.width_km, budget_bytes=a.budget, tol_km=a.tol_km,
+                    max_tol_km=a.max_tol_km, conservative=not a.no_conservative,
+                    attribution=attribution)
+    Path(a.out).write_text(pk.dumps(res.pack), encoding="utf-8")
+    for w in res.warnings:
+        print(f"WARNING: {w}", file=sys.stderr)
+    for n in res.notes:
+        print(f"note: {n}")
+    print()
+    print(res.report.text(a.budget))
+    print(f"\nWrote {a.out}")
+    return 0
+
+
+def _cmd_publish(a: argparse.Namespace) -> int:
+    url = pub.publish(a.pack, a.site_dir, a.base_url, a.token_file)
+    print(f"Copied to {a.site_dir}. After you push it, the pack URL is:\n  {url}")
+    print("Put this URL in the app's settings in Garmin Connect.")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="zonepack", description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    b = sub.add_parser("build", help="build a pack for a route")
+    b.add_argument("--origin", required=True, help="origin ICAO, e.g. EGLL")
+    b.add_argument("--dest", required=True, help="destination ICAO, e.g. VHHH")
+    b.add_argument("--via", action="append", help="waypoint: ICAO or lat,lon (repeatable, in order)")
+    b.add_argument("--width-km", type=float, default=300.0, help="corridor width (default 300)")
+    b.add_argument("--advisories", default="advisories.yaml")
+    b.add_argument("--fir-file", help="local FIR GeoJSON instead of VATSpy")
+    b.add_argument("--no-openaip", action="store_true", help="skip restricted/prohibited/danger areas")
+    b.add_argument("--countries", nargs="*", help="limit OpenAIP to these ISO country codes")
+    b.add_argument("--budget", type=int, default=30_000, help="max pack size in bytes (default 30000)")
+    b.add_argument("--tol-km", type=float, default=1.0, help="starting simplification tolerance")
+    b.add_argument("--max-tol-km", type=float, default=50.0)
+    b.add_argument("--no-conservative", action="store_true",
+                   help="don't grow simplified zones outwards (alerts may come slightly late)")
+    b.add_argument("--out", default="pack.json")
+    b.add_argument("--cache-dir", default=".cache")
+    b.add_argument("--max-age-days", type=float, default=7.0)
+    b.add_argument("--refresh", action="store_true", help="ignore cached downloads")
+    b.set_defaults(func=_cmd_build)
+
+    u = sub.add_parser("publish", help="copy a pack into a GitHub Pages folder")
+    u.add_argument("--pack", default="pack.json")
+    u.add_argument("--site-dir", required=True)
+    u.add_argument("--base-url", required=True, help="e.g. https://<user>.github.io/<repo>")
+    u.add_argument("--token-file", default=pub.TOKEN_FILE)
+    u.set_defaults(func=_cmd_publish)
+
+    a = p.parse_args(argv)
+    try:
+        return a.func(a)
+    except (adv.AdvisoryError, src.SourceError, pk.BudgetError, KeyError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

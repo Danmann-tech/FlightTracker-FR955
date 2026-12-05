@@ -4,3 +4,7 @@ __pycache__/
 *.iq
 bin/
 .venv/
+.cache/
+.zonepack-token
+pack.json
+*.egg-info/

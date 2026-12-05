@@ -1,0 +1,50 @@
+# ============================================================================
+#  EXAMPLE ONLY: these are NOT real advisories.
+#
+#  Copy this file to advisories.yaml and fill it in from the official sources
+#  before EVERY trip:
+#    EASA Conflict Zone Information Bulletins:
+#      https://www.easa.europa.eu/en/domains/air-operations/czibs
+#    FAA flight prohibitions / SFARs / KICZ NOTAMs:
+#      https://www.faa.gov/air_traffic/publications/us_restrictions
+#
+#  Entries whose status is "example" (or whose id starts with EXAMPLE) are
+#  built into the pack with source "EXAMPLE", and the tool prints a warning.
+#  The FIR codes below are real VATSpy ids. They were picked only to make a
+#  test route cross a zone, and say nothing about any current advisory.
+# ============================================================================
+
+# Date you last checked the official sources. The watch shows this as "Data".
+reviewed: 2026-12-04
+
+advisories:
+  - id: EXAMPLE-EASA-1          # e.g. CZIB-2026-01R2
+    issuer: EASA                # EASA | FAA | OTHER
+    firs: [ORBB]                # FIR ids as in VATSpy Boundaries.geojson
+    floor: all                  # all | SFC | FL260 | 5000ft
+    ceiling: all                # all | FL460 | UNL
+    status: example             # active | withdrawn | expired | example
+    issued: 2026-01-15
+    revised: 2026-11-20         # optional
+    source_url: https://www.easa.europa.eu/en/domains/air-operations/czibs
+    description: Example entry for testing. Not a real advisory.
+
+  - id: EXAMPLE-FAA-1           # e.g. SFAR 117 / KICZ A0001/26
+    issuer: FAA
+    firs: [OIIX]
+    floor: SFC
+    ceiling: FL260
+    status: example
+    issued: 2026-03-01
+    source_url: https://www.faa.gov/air_traffic/publications/us_restrictions
+    description: Example entry for testing (altitude band below FL260). Not a real advisory.
+
+  - id: EXAMPLE-WITHDRAWN
+    issuer: EASA
+    firs: [HLLL]
+    floor: all
+    ceiling: all
+    status: withdrawn           # not included in the pack
+    issued: 2025-06-01
+    source_url: https://www.easa.europa.eu/en/domains/air-operations/czibs
+    description: Example of an entry that is ignored because it was withdrawn.

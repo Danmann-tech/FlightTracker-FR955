@@ -40,3 +40,15 @@ Coordinates are integers in 1/1000° (≈110 m, finer than the simplification to
 as flat `[lat,lon,lat,lon,…]` arrays to keep JSON parsing light on the watch.
 Size budget: ≤ 30 KB JSON and ≤ ~2,500 vertices in total, measured in the simulator in stage 5.
 If one response is too large (`-402`/`-403`), the pack is split into an index and parts.
+
+## Decisions (2026-12-05)
+- Mock-up v2 approved, including the button layout: START never pauses while an alert is showing, BACK = lap.
+- Track view (drawn) is the default page; the map page (MapView) is an option, off by default.
+- Install: **private beta on the Connect IQ store**, so origin, destination and pack URL are
+  phone settings in Garmin Connect. The pack also carries its route, and the watch warns if
+  the two don't match.
+- Hosting: **GitHub Pages under a long random path** (unlisted, but not secret).
+- FIR polygons: **VATSpy `Boundaries.geojson`** (CC BY-SA 4.0, community-maintained). The tool
+  reports every FIR in `advisories.yaml` that it can't find.
+- OpenAIP: **personal, non-commercial use** (CC BY-NC 4.0). The attribution goes in the pack and the README.
+  The API key is read from the `OPENAIP_API_KEY` environment variable.
