@@ -1,6 +1,27 @@
 # Known limitations
 
-To be completed in stage 7. So far:
+## Not possible on the watch (found while building)
+- **No attitude indicator:** the watch's motion sensors measure your wrist, not the aircraft, and in
+  a coordinated turn they read "level" anyway.
+- **FIT logging interval:** apps can't set it. The watch writes records every second or with Smart
+  Recording (its own setting). The 1–5 s setting only controls how often the app's own fields update.
+- **Text in per-second FIT records:** not allowed, so the zone is recorded as a number. The id list is
+  in the session summary.
+- **Vibration patterns:** Forerunners play single pulses only. Each alert is one pulse.
+- **One download ≤ ~15 KB:** larger responses fail (-402). Packs are split into parts of ≤ 8 KB.
+- **Settings from the phone** need a store install (a private beta counts). A sideloaded app runs with its defaults.
+
+## GPS, altitude and cabin
+- **GPS needs a window seat.** Expect weak fixes and dropouts. Altitude is used only from a 3-D fix.
+- **GPS altitude is geometric.** Flight levels are pressure altitudes, so they differ by up to
+  several hundred feet (hence the band margin).
+- **Cabin altitude is the cabin's pressure altitude** (ISA), not the aircraft's altitude.
+  The flight phase comes from its trend, which needs about 30 s to change. Phases are guesses
+  when the cabin pressure barely changes on short or low flights.
+- **Dead reckoning** keeps the last track and ground speed. A turn during a GPS gap is not followed.
+  In the replay, a 12-minute gap on a straight leg gave the error reported in `report.md`.
+- **Takeoff/touchdown detection** (off by default) uses fixed accelerometer thresholds that
+  haven't been tuned on a real flight. Your own arm movement can trigger it.
 
 ## Alerts
 - **Look-ahead follows the current track** as a great circle for up to 2 hours. It does not
@@ -33,3 +54,24 @@ To be completed in stage 7. So far:
 - **SpO₂** comes from the watch's own Pulse Ox history: it shows only when Pulse Ox is on in the
   watch's settings, and it's at most 2 hours old. Heart rate is the watch's optical sensor.
 - **Cities passed** counts cities that were the nearest one within 100 km.
+
+## Data
+- **Advisories are only as good as your `advisories.yaml`.** Update it from the official EASA/FAA
+  pages before every trip; the watch shows the date you entered as "Data".
+- **FIR outlines come from VATSpy** (community-maintained, not official). The tool reports FIRs it
+  can't find.
+- **Restricted, prohibited and danger areas** come from OpenAIP and are not official either, and they
+  don't include activation times or NOTAMs.
+- **Cities and landmarks** come from Natural Earth at the 1:10m scale: "major" means a population of at
+  least 250,000 or a capital. Rivers are points every 75 km. Names are Latin-1, ≤ 16 characters.
+
+## Not yet verified on a real watch
+- **Downloads** were tested in the simulator over localhost only. The phone path (Garmin Connect as
+  proxy, BLE) may have a lower size limit. If it does, use a smaller `--part-bytes`.
+- **Screens** were checked by layout in the mock-up and run without errors in the simulator, but
+  they haven't been looked at on the device. Watch for missing characters and text near the edge.
+- **Map page** (optional): it's not verified whether several outlines and the header drawn over the
+  map show as intended.
+- **Heart rate, SpO₂, barometer and battery drain** need the real sensors. The simulator provides none of them.
+- **The replay test flight is synthetic.** Run the replay with your own Flightradar24/FlightAware
+  export (see `watch/README.md`).

@@ -65,9 +65,13 @@ class Tracker {
             return;  // LAST_KNOWN / NOT_AVAILABLE: the system's own estimate; we do our own
         }
         var deg = loc.toDegrees();
-        var lat = deg[0].toDouble();
-        var lon = deg[1].toDouble();
-        var now = System.getTimer();
+        ingest(deg[0].toDouble(), deg[1].toDouble(), info.speed, info.heading, info.altitude, q);
+    }
+
+    // One GPS fix (from the GPS, or from a debug replay). headingRad true, altM GPS.
+    function ingest(lat as Double, lon as Double, speed as Float?, headingRad as Float?, altM as Float?, q as Number) as Void {
+        _s.fixQuality = q;
+        var now = getApp().clockMs();
         if (_hasFix) {
             var d = Geo.distanceKm(_fixLat, _fixLon, lat, lon);
             var dt = (now - _fixMs) / 1000.0d;
@@ -82,14 +86,14 @@ class Tracker {
 
         _s.posLat = lat.toFloat();
         _s.posLon = lon.toFloat();
-        if (info.speed != null) { _s.gsMps = info.speed as Float; }
-        if (info.heading != null) {
-            var h = Math.toDegrees(info.heading as Float);
+        if (speed != null) { _s.gsMps = speed; }
+        if (headingRad != null) {
+            var h = Math.toDegrees(headingRad);
             _s.trackDeg = (h < 0 ? h + 360.0 : h).toFloat();
         }
         // Altitude only from a 3-D fix (QUALITY_USABLE or better).
-        if (q >= Position.QUALITY_USABLE && info.altitude != null) {
-            _s.gpsAltM = info.altitude as Float;
+        if (q >= Position.QUALITY_USABLE && altM != null) {
+            _s.gpsAltM = altM;
             _s.hasAlt = true;
         }
         _s.estimated = false;
@@ -98,6 +102,7 @@ class Tracker {
             _wasEstimated = false;
             _lostAlerted = false;
             WatchUi.showToast("GPS restored", null);
+            debugLog("GPS restored");
         }
         addTrackPoint(now);
     }
@@ -124,7 +129,7 @@ class Tracker {
     // Called once a second by the app.
     function tick(tracking as Boolean) as Void {
         if (!_hasFix) { return; }
-        var secs = (System.getTimer() - _fixMs) / 1000;
+        var secs = (getApp().clockMs() - _fixMs) / 1000;
         _s.secsSinceFix = secs;
         if (secs >= EST_AFTER_S) {
             var p = deadReckon(_fixLat, _fixLon, _s.trackDeg, _s.gsMps, secs);

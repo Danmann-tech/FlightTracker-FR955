@@ -48,6 +48,7 @@ function debugInitialView(app as FlightApp) as [WatchUi.Views, WatchUi.InputDele
         case 21: s.fillDemoExtras(); return [new ProgressView(), new PageDelegate(7)];
         case 22: s.fillDemoExtras(); return [new YouView(), new PageDelegate(8)];
         case 23: s.fillDemoExtras(); return [new SummaryView(), new SummaryDelegate()];
+        case 24: startReplay(app); return [new NextZoneView(), new PageDelegate(1)];
         case 12: s.hasPack = false; s.lastError = "Phone not connected (-104)"; s.fixQuality = 2; return [new SetupView(), new SetupDelegate()];
     }
     return null;
@@ -117,11 +118,24 @@ class DebugFlight {
     }
 }
 
+const DEBUG_TIMING = false;   // print how long the place and sun searches take
+
 (:debug)
 function debugTiming(what as String, ms as Number) as Void {
-    System.println("timing " + what + " " + ms + " ms");
+    if (DEBUG_TIMING) { System.println("timing " + what + " " + ms + " ms"); }
 }
 
 (:release)
 function debugTiming(what as String, ms as Number) as Void {
+}
+
+// Debug log line with the (replay) clock: "[mmm:ss] text".
+(:debug)
+function debugLog(text as String) as Void {
+    var t = getApp().replayMs >= 0 ? getApp().replayMs / 1000 : System.getTimer() / 1000;
+    System.println("[" + (t / 60).format("%3d") + ":" + (t % 60).format("%02d") + "] " + text);
+}
+
+(:release)
+function debugLog(text as String) as Void {
 }

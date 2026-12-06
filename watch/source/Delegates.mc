@@ -99,6 +99,7 @@ class AlertDelegate extends WatchUi.BehaviorDelegate {
 
 // One alert = one vibration pulse (Forerunners can't play patterns).
 function showAlert(a as AlertInfo) as Void {
+    debugLog("ALERT " + ["ahead", "entry", "exit", "gps-lost"][a.kind as Number] + " " + a.id + " min=" + a.minutes);
     if (Attention has :vibrate) {
         Attention.vibrate([new Attention.VibeProfile(100, 800)]);
     }

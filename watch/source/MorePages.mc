@@ -122,7 +122,7 @@ class PositionView extends WatchUi.View {
 
 // ---------------------------------------------------------------- local time
 function localInfo(offMin as Number, extraS as Number) as Gregorian.Info {
-    var m = new Time.Moment(Time.now().value() + extraS + offMin * 60);
+    var m = new Time.Moment(getApp().epochS() + extraS + offMin * 60);
     return Gregorian.utcInfo(m, Time.FORMAT_MEDIUM);
 }
 

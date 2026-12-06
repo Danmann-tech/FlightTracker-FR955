@@ -1,0 +1,5 @@
+# Debug replay build: monkeyc -f "monkey.jungle;replay.jungle" ...
+# Adds the replay track (resources-replay/replay.json, from tools/adsb2gpx
+# convert --replay) and the Replay class.
+base.resourcePath = $(base.resourcePath);resources-replay
+base.excludeAnnotations = noreplay

@@ -1,3 +1,5 @@
 project.manifest = manifest.xml
 base.sourcePath = source
 base.resourcePath = resources
+# Replay code is only in builds made with replay.jungle.
+base.excludeAnnotations = replay

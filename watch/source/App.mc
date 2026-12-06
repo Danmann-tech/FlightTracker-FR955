@@ -29,6 +29,9 @@ class FlightApp extends Application.AppBase {
     hidden var _seenCities as Array<String> = [] as Array<String>;
     hidden var _seenCountries as Array<String> = [] as Array<String>;
     hidden var _seenZones as Array<String> = [] as Array<String>;
+    // Replay clock (debug replays only): -1 = real time.
+    var replayMs as Number = -1;
+    var replayEpoch as Number = -1;
     var accel as AccelDetector?;
     var page as Number = 0;
     var tracking as Boolean = false;
@@ -157,7 +160,22 @@ class FlightApp extends Application.AppBase {
     }
 
     // 1 Hz: sensors, recording, redraw.
+    // Milliseconds for timing (like System.getTimer) and UTC epoch seconds;
+    // a replay drives both.
+    function clockMs() as Number {
+        return replayMs >= 0 ? replayMs : System.getTimer();
+    }
+
+    function epochS() as Number {
+        return replayEpoch >= 0 ? replayEpoch : Time.now().value();
+    }
+
     function onTick() as Void {
+        if (replayMs >= 0) { return; }   // the replay calls tickOnce() itself
+        tickOnce();
+    }
+
+    function tickOnce() as Void {
         tracker.tick(tracking && !state.paused);
         cabin.tick();
         var zoneIndex = 0;
@@ -165,7 +183,7 @@ class FlightApp extends Application.AppBase {
             engine.enabled = alertsOn;
             var s = state;
             var events = engine.update(s.posLat, s.posLon, s.trackDeg, s.gsMps,
-                                       s.gpsAltM * Geo.FT_PER_M, s.hasAlt, System.getTimer() / 1000);
+                                       s.gpsAltM * Geo.FT_PER_M, s.hasAlt, clockMs() / 1000);
             for (var i = 0; i < events.size(); i++) {
                 showAlert(events[i]);
                 if (events[i].kind == ALERT_ENTRY && _seenZones.indexOf(events[i].id) < 0) {
@@ -186,7 +204,7 @@ class FlightApp extends Application.AppBase {
     // statistics. The heavier ones run on different ticks (watchdog).
     hidden function updateExtras() as Void {
         var s = state;
-        var now = Time.now().value();
+        var now = epochS();
         battery.sample(now, System.getSystemStats().battery);
         s.batteryPct = battery.percent;
         s.batteryHours = battery.hoursLeft;
@@ -294,10 +312,15 @@ class FlightApp extends Application.AppBase {
         s.nzInBand = e.nextInBand;
     }
 
+    // Debug replays: start the statistics on the replay clock without a FIT session.
+    function startReplayClock() as Void {
+        _startS = epochS();
+    }
+
     function startTracking() as Void {
         tracking = true;
         state.recording = true;
-        _startS = Time.now().value();
+        _startS = epochS();
         recorder.start();
         updateAccel();
         showPage(0, WatchUi.SLIDE_LEFT);
