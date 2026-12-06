@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Flight Tracker for FR955: screen mock-up v4</title>
+<title>Flight Tracker for FR955: screen mock-up v5</title>
 <style>
   @font-face { font-family: RCB; src: url(fonts/RobotoCondensed-Bold.ttf); }
   @font-face { font-family: RCR; src: url(fonts/RobotoCondensed-Regular.ttf); }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <header>
-  <h1>Flight Tracker for Forerunner 955: screen mock-up v4</h1>
+  <h1>Flight Tracker for Forerunner 955: screen mock-up v5</h1>
   <div class="sub">Every screen is a 260 × 260 SVG at device pixels. It uses only the 64-colour MIP palette (each channel 00/55/AA/FF) and the watch's own fonts
   (Roboto Condensed Bold and Roboto Black, copied from the SDK) at the fr955 sizes. Example values: cruise FL370, cabin 6,800 ft, 480 kt, zone 22 min ahead.
   Advisory ids and FIR codes are placeholders (CZIB-XXXX, FIR XXXX). They are not real advisories.</div>
@@ -63,7 +63,7 @@
       <tr><td><b>LIGHT</b> (top left)</td><td colspan="3">Backlight: firmware only, not available to apps</td></tr>
       <tr><td>Touch</td><td colspan="3">Swipe up/down = DOWN/UP, tap = START, swipe right = BACK. Works when touch is enabled, but the app never relies on it, because touch is usually locked during activities.</td></tr>
     </table>
-    <p class="sub" style="margin-top:12px">Page order: <b>Main data → Next zone → Track → Cities → Position → (Map, only if the "Map page" setting is on) → Main data</b>. An alert opens on top of whatever page is showing. After dismissal you return to the same page.
+    <p class="sub" style="margin-top:12px">Page order: <b>Main data → Next zone → Track → Cities → Landmarks → Position → Local time → Progress → You → (Map, only if the "Map page" setting is on) → Main data</b>. A setting turns pages you don't use off. An alert opens on top of whatever page is showing. After dismissal you return to the same page.
     An alert closes by itself after 2 min, and the next-zone page keeps the information. Each alert vibrates once, in a single pulse (Forerunner devices don't support vibration patterns).</p>
   </div>
 </div>
@@ -84,6 +84,21 @@
   <p>Example values are real: around 57.40°N 51.00°E, track 087°, 480 kt.</p>
 </div>
 <div class="grid" id="g-v3"></div>
+
+<h2>New in v5</h2>
+<div class="sub" style="max-width:900px;margin-bottom:14px">
+  <ul>
+    <li><b>Window side:</b> LEFT/RIGHT on the cities and landmarks lists (from the bearing relative to your track). Long names are shortened to fit.</li>
+    <li><b>Landmarks:</b> mountains, lakes, rivers and regions near the route, same list format. Proposed source: Natural Earth geography points (public domain). Names here are examples.</li>
+    <li><b>Country below and next border:</b> on the position page. The tool works out border crossings along the planned route (Natural Earth country outlines, public domain). Off route, the watch uses the nearest point of the route.</li>
+    <li><b>Local time:</b> time zone below and at the destination, from offsets the tool stores along the route. <b>Sunrise/sunset</b> is calculated on the watch, including the lower horizon at altitude.</li>
+    <li><b>Progress:</b> % of the route, distance and time flown and to go, battery forecast (green if it lasts past landing, orange if not), and a halfway toast.</li>
+    <li><b>You:</b> heart rate and SpO₂ from the watch, next to the cabin altitude. SpO₂ needs Pulse Ox switched on in the watch's settings and costs battery.</li>
+    <li><b>Flight summary</b> after Save.</li>
+  </ul>
+  <p>Example values are consistent: 34 % of EGLL–VHHH, 3,308 km flown, 6,322 km and 7:07 to go at 480 kt.</p>
+</div>
+<div class="grid" id="g-v5"></div>
 
 <h2>Alerts</h2>
 <div class="grid" id="g-alerts"></div>
@@ -230,7 +245,7 @@ const route = 'M 34 168 Q 128 104 226 132';
 add('g-pages', 'Track view', 'North up, scaled to fit the whole route. Dashed = planned great circle, solid = flown, orange = zones.',
   [['DOWN','cities'],['UP','next zone']],
   t(130,36,'xt',C.G,'TO VHHH') +
-  t(130,60,'ti',C.W,'6:12 · 5,410 km') +
+  t(130,60,'ti',C.W,'7:07 · 6,322 km') +
   `<defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${C.O}" stroke-width="1.5"/></pattern></defs>` +
   `<path d="M 150 112 L 186 104 L 196 140 L 170 162 L 146 150 Z" fill="url(#h)" stroke="${C.O}" stroke-width="2"/>` +
   `<path d="M 78 196 L 100 192 L 104 210 L 82 214 Z" fill="none" stroke="${C.O}" stroke-width="2"/>` +
@@ -246,12 +261,20 @@ add('g-pages', 'Track view', 'North up, scaled to fit the whole route. Dashed = 
 
 
 // ---------- v4: nearest cities and position ----------
-// [name, km, true bearing, bearing relative to track 087°]
+// [name, km, true bearing, bearing relative to track 087°]; window side: L if relative < 0, else R
 const CITIES = [['Izhevsk', 147, 'ESE', 27], ['Kirov', 155, 'NNW', -117], ['Nab. Chelny', 203, 'SSE', 68],
                 ['Yoshkar-Ola', 206, 'WSW', 160], ['Kazan', 213, 'SW', 127], ['Cheboksary', 268, 'WSW', 153]];
 const AHEAD = ['Perm', 319, 'ENE', -12, 21];
 function arrow(x, y, rel, col, size = 9) {
   return `<g transform="translate(${x} ${y}) rotate(${rel})"><path d="M 0 ${-size} L ${size*0.7} ${size*0.6} L 0 ${size*0.2} L ${-size*0.7} ${size*0.6} Z" fill="${col}"/></g>`;
+}
+function sideTag(x, y, side) {
+  return `<rect x="${x - 13}" y="${y - 15}" width="26" height="26" rx="5" fill="none" stroke="${C.G}" stroke-width="2"/>` +
+         t(x, y + 6, 'ti', C.W, side);
+}
+// Detail line: "147 km · ESE · RIGHT" (window side in white).
+function sideLine(x, y, c) {
+  return `<text x="${x}" y="${y}" style="font:${F.xt}" fill="${C.G}">${c[1]} km · ${c[2]} · <tspan fill="${C.W}">${c[3] < 0 ? 'LEFT' : 'RIGHT'}</tspan></text>`;
 }
 function citiesList(est) {
   let rows = '';
@@ -259,7 +282,7 @@ function citiesList(est) {
     const y = 72 + i * 42;
     rows += arrow(44, y + 2, c[3], est ? C.O : C.W) +
             t(62, y, 'ti', C.W, c[0], 'start') +
-            t(62, y + 18, 'xt', C.G, `${c[1]} km · ${c[2]}`, 'start');
+            sideLine(62, y + 18, c);
   });
   return t(130, 36, 'xt', est ? C.O : C.G, est ? 'CITIES · EST.' : 'NEAREST CITIES') + rows +
     `<line x1="40" y1="194" x2="220" y2="194" stroke="${C.D}"/>` +
@@ -284,13 +307,10 @@ function citiesRadar() {
   s += `<g transform="translate(${cx} ${cy})"><path d="M 0 -10 L 7 7 L 0 3 L -7 7 Z" fill="${C.W}" stroke="#000"/></g>`;
   return `<rect x="0" y="0" width="260" height="38" fill="#000"/>` + t(130, 34, 'xt', C.G, 'RINGS 100 KM') + s;
 }
-add('g-v3', 'Cities: list', 'Three nearest major cities: arrow relative to your track (up = ahead), distance and compass direction. Below: the next major city ahead (within ±30° of the track) with distance and flying time.',
-  [['DOWN','position'],['UP','track']], citiesList(false));
+add('g-v3', 'Cities: list', 'Three nearest major cities: arrow relative to your track (up = ahead), distance, compass direction, and the window side to look out of (LEFT/RIGHT). Below: the next major city ahead (within ±30° of the track) with distance and flying time.',
+  [['DOWN','landmarks'],['UP','track']], citiesList(false));
 add('g-v3', 'Cities: list, GPS lost', 'Same, from the estimated position (header and arrows in orange).',
-  [['DOWN','position'],['UP','track']], citiesList(true));
-add('g-v3', 'Cities: radar (alternative)', 'Track up (dashed line = your track), rings every 100 km; the city ahead beyond the rings is shown at the edge in blue.',
-  [['DOWN','position'],['UP','track']], citiesRadar());
-
+  [['DOWN','landmarks'],['UP','track']], citiesList(true));
 const position = (est) => {
   const v = est ? C.O : C.W;
   return t(130, 36, 'xt', est ? C.O : C.G, est ? 'POSITION · EST.' : 'POSITION · WGS84') +
@@ -298,15 +318,107 @@ const position = (est) => {
     t(130, 112, 'md', v, "E 051°00.42'") +
     t(130, 136, 'xt', C.G, '57.40300, 51.00700') +
     `<line x1="34" y1="148" x2="226" y2="148" stroke="${C.D}"/>` +
-    t(130, 174, 'xt', est ? C.O : C.W, '147 km WNW of Izhevsk') +
-    t(130, 200, 'ti', v, '37,000 ft · 11,278 m') +
-    (est ? t(130, 230, 'xt', C.O, 'no fix · last 2:14 ago') :
-           bars(64, 228, 3) + t(100, 230, 'xt', C.W, '3-D · 1 s ago', 'start'));
+    t(130, 172, 'ti', v, 'Over Russia') +
+    t(130, 194, 'xt', C.G, 'next: Kazakhstan in 2:10') +
+    t(130, 216, 'xt', v, '37,000 ft · 11,278 m') +
+    (est ? t(130, 238, 'xt', C.O, 'no fix · 2:14 ago') :
+           bars(70, 236, 3) + t(106, 238, 'xt', C.W, '3-D · 1 s ago', 'start'));
 };
-add('g-v3', 'Position', 'Degrees + decimal minutes, decimal degrees below, position relative to the nearest major city, GPS altitude and fix. Format setting: DM (default), DMS or decimal.',
-  [['DOWN','main (or map, if on)'],['UP','cities']], position(false));
+add('g-v3', 'Position', 'Degrees + decimal minutes, decimal degrees below, the country below and the next border on the planned route, GPS altitude and fix. Format setting: DM (default), DMS or decimal.',
+  [['DOWN','local time'],['UP','landmarks']], position(false));
 add('g-v3', 'Position: GPS lost', 'Dead-reckoned position in orange, with the time since the last fix.',
-  [['DOWN','main (or map, if on)'],['UP','cities']], position(true));
+  [['DOWN','local time'],['UP','landmarks']], position(true));
+
+// ---------- v5 ----------
+const POIS = [['Vyatka River', 114, 'NW', -125], ['Volga River', 213, 'SW', 127], ['Kama Reservoir', 339, 'ENE', -22]];
+function landmarks() {
+  let rows = '';
+  POIS.forEach((c, i) => {
+    const y = 72 + i * 42;
+    rows += arrow(44, y + 2, c[3], C.W) +
+            t(62, y, 'ti', C.W, c[0], 'start') +
+            sideLine(62, y + 18, c);
+  });
+  return t(130, 36, 'xt', C.G, 'LANDMARKS') + rows +
+    `<line x1="40" y1="194" x2="220" y2="194" stroke="${C.D}"/>` +
+    t(130, 210, 'xt', C.B, 'AHEAD · 569 km · 39 min') +
+    t(130, 232, 'ti', C.W, 'Ural Mtns');
+}
+add('g-v5', 'Landmarks', 'Same layout as the cities list: nearest landmarks with direction, distance and window side; the next one ahead below.',
+  [['DOWN','position'],['UP','cities']], landmarks());
+
+function sun(x, y, col) {
+  let r = `<circle cx="${x}" cy="${y}" r="6" fill="${col}"/>`;
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    r += `<line x1="${x + Math.cos(a)*9}" y1="${y + Math.sin(a)*9}" x2="${x + Math.cos(a)*12}" y2="${y + Math.sin(a)*12}" stroke="${col}" stroke-width="2"/>`;
+  }
+  return r;
+}
+add('g-v5', 'Local time', 'Local time where you are (time zone along the route), arrival time at the destination in its local time, and the next sunrise or sunset at your altitude.',
+  [['DOWN','progress'],['UP','position']],
+  t(130, 36, 'xt', C.G, 'TIME BELOW') +
+  t(130, 98, 'nh', C.W, '14:32') +
+  t(130, 122, 'xt', C.G, 'UTC+4 · Tue 8 Dec') +
+  `<line x1="34" y1="134" x2="226" y2="134" stroke="${C.D}"/>` +
+  t(130, 154, 'xt', C.G, 'ARRIVAL VHHH') +
+  t(130, 180, 'ti', C.W, '01:39 Wed · UTC+8') +
+  `<line x1="34" y1="190" x2="226" y2="190" stroke="${C.D}"/>` +
+  sun(66, 202, C.Y) + t(82, 210, 'ti', C.W, 'Sunset in 1:15', 'start') +
+  t(130, 232, 'xt', C.G, 'at your altitude'));
+
+function progress(batt, lasts, ok) {
+  const x0 = 40, w = 180, pct = 0.34;
+  return t(130, 36, 'xt', C.G, 'PROGRESS') +
+    t(118, 98, 'nh', C.W, '34') + t(156, 98, 'ti', C.W, '%', 'start') +
+    `<rect x="${x0}" y="110" width="${w}" height="8" rx="4" fill="${C.D}"/>` +
+    `<rect x="${x0}" y="110" width="${w*pct}" height="8" rx="4" fill="${C.B}"/>` +
+    `<circle cx="${x0 + w*pct}" cy="114" r="6" fill="${C.W}"/>` +
+    t(84, 144, 'xt', C.G, 'FLOWN · KM') + t(176, 144, 'xt', C.G, 'TO GO · KM') +
+    t(84, 168, 'ti', C.W, '3,308') + t(176, 168, 'ti', C.W, '6,322') +
+    t(84, 188, 'xt', C.G, '4:21') + t(176, 188, 'xt', C.G, '7:07') +
+    `<line x1="40" y1="200" x2="220" y2="200" stroke="${C.D}"/>` +
+    t(130, 218, 'xt', ok ? C.GR : C.O, `BATTERY ${batt} % · ~${lasts}`) +
+    t(130, 236, 'xt', ok ? C.G : C.O, ok ? 'lasts past landing' : 'may run out first');
+}
+add('g-v5', 'Progress', 'Share of the route flown, distance and time flown and to go, and a battery forecast from the recent drain.',
+  [['DOWN','you'],['UP','local time']], progress(64, '16 h', true));
+add('g-v5', 'Progress: battery low', 'When the forecast is shorter than the time to go, the battery line turns orange. Tip in the README: a longer update interval and fewer alerts save power.',
+  [['DOWN','you'],['UP','local time']], progress(18, '3 h', false));
+
+function you(pulseOx) {
+  return t(130, 36, 'xt', C.G, 'YOU') +
+    t(84, 66, 'xt', C.G, 'HEART RATE') + t(176, 66, 'xt', C.G, 'SpO2') +
+    t(84, 124, 'nh', C.W, '72') + t(176, 124, 'nh', pulseOx ? C.W : C.G, pulseOx ? '93' : '--') +
+    t(84, 146, 'xt', C.G, 'bpm') + t(176, 146, 'xt', C.G, '%') +
+    `<line x1="130" y1="56" x2="130" y2="148" stroke="${C.D}"/>` +
+    `<line x1="34" y1="158" x2="226" y2="158" stroke="${C.D}"/>` +
+    t(130, 178, 'xt', C.G, 'CABIN ALTITUDE') +
+    t(130, 204, 'ti', C.W, '6,800 ft') +
+    t(130, 226, 'xt', pulseOx ? C.G : C.O, pulseOx ? 'SpO2 2 min ago' : 'Pulse Ox off on watch');
+}
+add('g-v5', 'You', 'Heart rate and blood oxygen from the watch, next to the cabin altitude they relate to. Values only, no medical advice.',
+  [['DOWN','main (or map, if on)'],['UP','progress']], you(true));
+add('g-v5', 'You: Pulse Ox off', 'SpO₂ needs Pulse Ox switched on in the watch settings (it costs battery).',
+  [['DOWN','main (or map, if on)'],['UP','progress']], you(false));
+
+add('g-v5', 'Toast: halfway', 'A short toast (no vibration) over whatever page is showing.',
+  [['—','disappears by itself']],
+  mainPage(false) +
+  `<rect x="30" y="92" width="200" height="76" rx="14" fill="${C.D}" stroke="${C.W}" stroke-width="2"/>` +
+  t(130, 124, 'ti', C.W, 'Halfway') + t(130, 152, 'xt', C.W, '4,816 km to go'));
+
+add('g-v5', 'Flight summary', 'Shown after Save; the same numbers go into the FIT file summary.',
+  [['START','exit'],['BACK','exit']],
+  t(130, 40, 'xt', C.G, 'FLIGHT SAVED') +
+  t(130, 78, 'md', C.W, 'EGLL – VHHH') +
+  t(130, 102, 'xt', C.G, '11:52 · 9,712 km') +
+  `<line x1="34" y1="114" x2="226" y2="114" stroke="${C.D}"/>` +
+  t(130, 138, 'xt', C.W, 'Max GPS alt 39,100 ft') +
+  t(130, 160, 'xt', C.W, 'Max ground speed 642 kt') +
+  t(130, 182, 'xt', C.W, '3 zones · 14 cities') +
+  t(130, 204, 'xt', C.W, '6 countries') +
+  t(130, 234, 'xt', C.G, 'START to exit') + hint('start', C.GR));
 
 // OPTIONAL MAP PAGE (setting "Map page", off by default). Background is illustrative only:
 // the real one is the watch's own map (WatchUi.MapView), whose look the app cannot control.
@@ -327,9 +439,9 @@ const mapBase = (withMap) => (withMap ?
   t(130,38,'xt',C.G,'MAP · TO VHHH') + t(130,62,'ti',C.W,'6:12 · 5,410 km') +
   (withMap ? '' : t(130,236,'xt',C.G,'No map data here'));
 add('g-pages', 'Map (optional): with map data', 'Off by default; turn it on with the "Map page" setting. The watch\'s own map (MapView) is drawn underneath, with the route, flown path, zone outlines and end points on top. The background here only shows the idea: the real look comes from the watch\'s map.',
-  [['DOWN','main'],['UP','position']], mapBase(true));
+  [['DOWN','main'],['UP','you']], mapBase(true));
 add('g-pages', 'Map (optional): no map data', 'Where no map region is installed on the watch (most oceans and other continents), only the lines are shown. That is why the drawn track view stays the default.',
-  [['DOWN','main'],['UP','position']], mapBase(false));
+  [['DOWN','main'],['UP','you']], mapBase(false));
 
 // ALERTS
 const alertCommon = (rest) => rest + hint('back');
