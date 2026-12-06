@@ -16,11 +16,15 @@ class Zone {
     var floorRef as Number;   // 0 GND, 1 MSL, 2 STD
     var ceilFt as Number;
     var ceilRef as Number;
-    var pts as Array<Number>;
+    var pts as Array<Number>;     // as stored (drawing)
+    var ptsF as Array<Float>;     // same, as Float (point-in-polygon without conversions)
     var minLat as Number = 0;
     var maxLat as Number = 0;
     var minLon as Number = 0;
     var maxLon as Number = 0;
+    var cLat as Float = 0.0;    // bounding-box centre, degrees (cLon unwrapped like pts)
+    var cLon as Float = 0.0;
+    var radKm as Float = 0.0;   // centre to farthest corner
 
     function initialize(d as Dictionary) {
         id = d["id"] as String;
@@ -33,6 +37,8 @@ class Zone {
         ceilFt = d["c"] as Number;
         ceilRef = d["cr"] as Number;
         pts = d["p"] as Array<Number>;
+        ptsF = new [pts.size()] as Array<Float>;
+        for (var i = 0; i < pts.size(); i++) { ptsF[i] = pts[i].toFloat(); }
         minLat = 90000; maxLat = -90000; minLon = 999999; maxLon = -999999;
         for (var i = 0; i + 1 < pts.size(); i += 2) {
             var la = pts[i];
@@ -42,6 +48,11 @@ class Zone {
             if (lo < minLon) { minLon = lo; }
             if (lo > maxLon) { maxLon = lo; }
         }
+        cLat = (minLat + maxLat) / 2000.0;
+        cLon = (minLon + maxLon) / 2000.0;
+        radKm = Geo.distanceKm(cLat, cLon, maxLat / 1000.0, maxLon / 1000.0).toFloat();
+        var r2 = Geo.distanceKm(cLat, cLon, minLat / 1000.0, maxLon / 1000.0).toFloat();
+        if (r2 > radKm) { radKm = r2; }
     }
 
     // "all levels", "SFC–FL260", "FL100–UNL", "2,500 ft–FL95"

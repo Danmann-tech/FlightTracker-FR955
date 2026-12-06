@@ -75,3 +75,15 @@ Fonts: Roboto Condensed Bold (text), Roboto Black (numberHot/ThaiHot).
   85 KB of 768 KB.
 - The simulator enforces HTTPS like the watch (-1001) unless "Use Device HTTPS Requirements"
   is unticked. Debug builds may use `http://localhost`/`127.0.0.1`; release builds require `https://`.
+
+## Learned in the simulator (stage 6)
+- **Watchdog:** fr955 stops any single callback after 240,000 instructions ("Watchdog Tripped
+  Error - Code Executed Too Long"). With a 40-zone, ~1,700-vertex pack, a full look-ahead in one
+  tick tripped it. The look-ahead is now a resumable scanner with a budget of 2,000 vertex
+  checks per tick, and the track view thins outlines to 2 px and projects in its own frame.
+  A simulated 10.8 h London–Hong Kong flight then ran with a worst tick of 83 ms and
+  138 KB of 768 KB memory.
+- One point-in-polygon vertex costs roughly 30–40 instructions, so outlines are kept as Float
+  arrays (no conversions in the hot loop).
+- Unit tests and the app share Application.Storage in the simulator: running the tests replaces
+  the stored zone pack.

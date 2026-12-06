@@ -1,5 +1,6 @@
 import Toybox.Lang;
 import Toybox.System;
+import Toybox.Timer;
 import Toybox.WatchUi;
 
 // Debug builds only: open a given screen at launch, for simulator screenshots.
@@ -39,6 +40,7 @@ function debugInitialView(app as FlightApp) as [WatchUi.Views, WatchUi.InputDele
         case 13: return [new MapPageView(), new PageDelegate(3)];
         case 14: app.tracking = true; app.recorder.start(); System.println("recording " + app.recorder.isRecording()); return [new MainView(), new PageDelegate(0)];
         case 15: app.startDownload(); return [new SetupView(), new SetupDelegate()];
+        case 16: new DebugFlight(app).start(); return [new TrackView(), new PageDelegate(2)];
         case 12: s.hasPack = false; s.lastError = "Phone not connected (-104)"; s.fixQuality = 2; return [new SetupView(), new SetupDelegate()];
     }
     return null;
@@ -47,4 +49,54 @@ function debugInitialView(app as FlightApp) as [WatchUi.Views, WatchUi.InputDele
 (:release)
 function debugInitialView(app as FlightApp) as [WatchUi.Views, WatchUi.InputDelegates]? {
     return null;
+}
+
+// Debug case 16: fly the stored pack's route at 480 kt, 30 simulated seconds
+// per 200 ms tick, with the real engine settings, and log timing and alerts.
+(:debug)
+class DebugFlight {
+    hidden var _app as FlightApp;
+    hidden var _timer as Timer.Timer = new Timer.Timer();
+    hidden var _t as Number = 0;
+    hidden var _lat as Float = 0.0;
+    hidden var _lon as Float = 0.0;
+    hidden var _maxMs as Number = 0;
+    hidden var _calls as Number = 0;
+
+    function initialize(app as FlightApp) {
+        _app = app;
+    }
+
+    function start() as Void {
+        var r = _app.pack.route;
+        if (r.size() < 4) { System.println("no stored pack"); return; }
+        _lat = r[0] / 1000.0;
+        _lon = r[1] / 1000.0;
+        _timer.start(method(:step), 200, true);
+    }
+
+    function step() as Void {
+        var s = _app.state;
+        var gs = 480.0 / Geo.KT_PER_MPS;
+        var brg = Geo.bearing(_lat, _lon, s.destLat, s.destLon).toFloat();
+        var p = deadReckon(_lat, _lon, brg, gs, 30);
+        _lat = p[0].toFloat();
+        _lon = p[1].toFloat();
+        _t += 30;
+        var t0 = System.getTimer();
+        var ev = _app.engine.update(_lat, _lon, brg, gs, 37000.0, true, _t);
+        var ms = System.getTimer() - t0;
+        _calls++;
+        if (ms > _maxMs) { _maxMs = ms; }
+        for (var i = 0; i < ev.size(); i++) {
+            System.println("t=" + _t / 60 + " min: alert kind " + ev[i].kind + " " + ev[i].source + " " + ev[i].id + " min=" + ev[i].minutes);
+        }
+        if (_calls % 100 == 0) {
+            System.println("calls " + _calls + " max " + _maxMs + " ms, memory " + System.getSystemStats().usedMemory);
+        }
+        if (Geo.distanceKm(_lat, _lon, s.destLat, s.destLon) < 30 || _calls > 1400) {
+            _timer.stop();
+            System.println("done: calls " + _calls + " max " + _maxMs + " ms");
+        }
+    }
 }

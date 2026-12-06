@@ -14,6 +14,7 @@ class FlightApp extends Application.AppBase {
     var cabin as Cabin;
     var recorder as Recorder = new Recorder();
     var pack as ZonePack = new ZonePack();
+    var engine as AlertEngine = new AlertEngine();
     var accel as AccelDetector?;
     var page as Number = 0;
     var tracking as Boolean = false;
@@ -89,6 +90,11 @@ class FlightApp extends Application.AppBase {
         if (intervalS > 5) { intervalS = 5; }
         mapPage = readBool("mapPage", false);
         accelOn = readBool("accelDetect", false);
+        engine.warn1Min = readNumber("warn1Min", 30);
+        engine.warn2Min = readNumber("warn2Min", 10);
+        engine.entryOn = readBool("alertEntry", true);
+        engine.exitOn = readBool("alertExit", true);
+        engine.marginFt = readNumber("altMarginFt", 500);
     }
 
     hidden function buildPages() as Void {
@@ -122,8 +128,41 @@ class FlightApp extends Application.AppBase {
     function onTick() as Void {
         tracker.tick(tracking && !state.paused);
         cabin.tick();
-        recorder.update(state, 0, intervalS);
+        var zoneIndex = 0;
+        if (tracking && !state.paused && pack.loaded && tracker.hasFix()) {
+            engine.enabled = alertsOn;
+            var s = state;
+            var events = engine.update(s.posLat, s.posLon, s.trackDeg, s.gsMps,
+                                       s.gpsAltM * Geo.FT_PER_M, s.hasAlt, System.getTimer() / 1000);
+            for (var i = 0; i < events.size(); i++) { showAlert(events[i]); }
+            updateNextZone();
+            zoneIndex = pack.idIndex(engine.insideId);
+        }
+        recorder.update(state, zoneIndex, intervalS);
         WatchUi.requestUpdate();
+    }
+
+    // Next-zone page from the alert engine's summary.
+    hidden function updateNextZone() as Void {
+        var s = state;
+        var e = engine;
+        if (e.nextIdx < 0) {
+            s.nzValid = false;
+            return;
+        }
+        var z = pack.zones[e.nextIdx];
+        s.nzValid = true;
+        s.nzInside = e.nextInside;
+        s.nzId = z.type == ZONE_ADVISORY ? z.id : z.name;
+        s.nzSource = z.source;
+        s.nzName = z.name;
+        s.nzBand = z.band();
+        s.nzType = z.type;
+        s.nzMinutes = e.nextS >= 0 ? (e.nextS + 30) / 60 : -1;
+        s.nzKm = e.nextKm;
+        s.nzIndex = e.aheadRank;
+        s.nzOnRoute = e.aheadCount;
+        s.nzInBand = e.nextInBand;
     }
 
     function startTracking() as Void {
@@ -210,7 +249,8 @@ class FlightApp extends Application.AppBase {
         var polys = [] as Array<Array<Number> >;
         for (var i = 0; i < pack.zones.size(); i++) { polys.add(pack.zones[i].pts); }
         s.zonePolys = polys;
-        s.nzValid = false;   // next-zone search comes in stage 6
+        s.nzValid = false;
+        engine.setZones(pack.zones, pack.date);
         projVersion++;
     }
 

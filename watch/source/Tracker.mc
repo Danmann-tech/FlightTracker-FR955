@@ -14,6 +14,8 @@ class Tracker {
 
     hidden var _s as FlightState;
     hidden var _hasFix as Boolean = false;
+
+    function hasFix() as Boolean { return _hasFix; }
     hidden var _fixLat as Double = 0.0d;
     hidden var _fixLon as Double = 0.0d;
     hidden var _fixMs as Number = 0;

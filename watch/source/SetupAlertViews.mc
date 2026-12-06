@@ -156,7 +156,11 @@ class AlertView extends WatchUi.View {
                 }
                 Ui.center(dc, 156, Graphics.FONT_MEDIUM, Ui.O, a.id);
                 Ui.center(dc, 180, Graphics.FONT_XTINY, Ui.W, isAdvisory() ? detail : a.band + " · " + a.source);
-                Ui.center(dc, 202, Graphics.FONT_XTINY, Ui.G, "Exit in about " + hm(a.minutes));
+                if (a.minutes >= 0) {
+                    Ui.center(dc, 202, Graphics.FONT_XTINY, Ui.G, "Exit in about " + hm(a.minutes));
+                } else {
+                    Ui.center(dc, 202, Graphics.FONT_XTINY, Ui.G, "Exit time on next-zone page");
+                }
                 Ui.center(dc, 224, Graphics.FONT_XTINY, Ui.G, "Data from " + a.dataDate);
                 break;
             case ALERT_EXIT:

@@ -81,8 +81,12 @@ function zoneTitle(s as FlightState) as String {
     return s.nzSource + " " + s.nzId;
 }
 
-// Big number + small "min", centred together.
+// Big number + small "min", centred together. minutes < 0: beyond the 2 h look-ahead.
 function drawMinutes(dc as Dc, y as Number, minutes as Number) as Void {
+    if (minutes < 0) {
+        Ui.center(dc, y, Graphics.FONT_TINY, Ui.W, "over 2 h");
+        return;
+    }
     var n = minutes.toString();
     var wn = dc.getTextWidthInPixels(n, Graphics.FONT_NUMBER_HOT);
     var wm = dc.getTextWidthInPixels("min", Graphics.FONT_TINY);
@@ -119,7 +123,7 @@ class NextZoneView extends WatchUi.View {
             Ui.center(dc, 104, Graphics.FONT_TINY, Ui.O, zoneTitle(s));
             Ui.center(dc, 126, Graphics.FONT_XTINY, Ui.W, line2);
             drawMinutes(dc, 186, s.nzMinutes);
-            Ui.center(dc, 208, Graphics.FONT_XTINY, Ui.G, "TO EXIT · " + Ui.thousands(s.nzKm) + " km");
+            Ui.center(dc, 208, Graphics.FONT_XTINY, Ui.G, s.nzMinutes >= 0 ? "TO EXIT · " + Ui.thousands(s.nzKm) + " km" : "TO EXIT");
         } else {
             Ui.center(dc, 36, Graphics.FONT_XTINY, Ui.G, "NEXT ZONE · " + s.nzIndex + " of " + s.nzOnRoute);
             Ui.center(dc, 68, Graphics.FONT_TINY, Ui.O, zoneTitle(s));
@@ -183,16 +187,27 @@ class TrackView extends WatchUi.View {
             _route[i] = p[0];
             _route[i + 1] = p[1];
         }
+        // Zone outlines, thinned on screen: a vertex is kept only if it is
+        // at least 2 px from the last kept one (thousands of vertices would
+        // otherwise be drawn as thousands of lines).
         _zones = [] as Array<Array<Number> >;
         for (var z = 0; z < s.zonePolys.size(); z++) {
             var zp = s.zonePolys[z];
-            var out = new [zp.size()] as Array<Number>;
+            var out = [] as Array<Number>;
+            var lx = -1000;
+            var ly = -1000;
             for (var i = 0; i < zp.size(); i += 2) {
-                var p = project(zp[i] / 1000.0, Geo.nearLon(zp[i + 1] / 1000.0, _lon0).toFloat());
-                out[i] = p[0];
-                out[i + 1] = p[1];
+                var p = project(zp[i] / 1000.0, (zp[i + 1] / 1000.0).toFloat());
+                var ddx = p[0] - lx;
+                var ddy = p[1] - ly;
+                if (ddx * ddx + ddy * ddy >= 4) {
+                    out.add(p[0]);
+                    out.add(p[1]);
+                    lx = p[0];
+                    ly = p[1];
+                }
             }
-            _zones.add(out);
+            if (out.size() >= 6) { _zones.add(out); }
         }
         _version = getApp().projVersion;
     }
@@ -216,7 +231,12 @@ class TrackView extends WatchUi.View {
         Ui.center(dc, 36, Graphics.FONT_XTINY, Ui.G, "TO " + s.dest);
         Ui.center(dc, 60, Graphics.FONT_TINY, s.estimated ? Ui.O : Ui.W,
                   Ui.hhmm(s.timeLeftS) + " · " + Ui.thousands(s.distLeftKm.toNumber()) + " km");
-        if (_version != getApp().projVersion) { rebuild(s); }
+        if (_version != getApp().projVersion) {
+            // Projecting is heavy with big packs: do it in its own frame.
+            rebuild(s);
+            WatchUi.requestUpdate();
+            return;
+        }
         var n = _route.size();
         if (n < 4) {
             Ui.center(dc, 140, Graphics.FONT_XTINY, Ui.G, "No route");
