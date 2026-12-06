@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Flight Tracker for FR955: screen mock-up v3</title>
+<title>Flight Tracker for FR955: screen mock-up v4</title>
 <style>
   @font-face { font-family: RCB; src: url(fonts/RobotoCondensed-Bold.ttf); }
   @font-face { font-family: RCR; src: url(fonts/RobotoCondensed-Regular.ttf); }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <header>
-  <h1>Flight Tracker for Forerunner 955: screen mock-up v3</h1>
+  <h1>Flight Tracker for Forerunner 955: screen mock-up v4</h1>
   <div class="sub">Every screen is a 260 × 260 SVG at device pixels. It uses only the 64-colour MIP palette (each channel 00/55/AA/FF) and the watch's own fonts
   (Roboto Condensed Bold and Roboto Black, copied from the SDK) at the fr955 sizes. Example values: cruise FL370, cabin 6,800 ft, 480 kt, zone 22 min ahead.
   Advisory ids and FIR codes are placeholders (CZIB-XXXX, FIR XXXX). They are not real advisories.</div>
@@ -63,7 +63,7 @@
       <tr><td><b>LIGHT</b> (top left)</td><td colspan="3">Backlight: firmware only, not available to apps</td></tr>
       <tr><td>Touch</td><td colspan="3">Swipe up/down = DOWN/UP, tap = START, swipe right = BACK. Works when touch is enabled, but the app never relies on it, because touch is usually locked during activities.</td></tr>
     </table>
-    <p class="sub" style="margin-top:12px">Page order: <b>Main data → Next zone → Track → Flight path → Position → (Map, only if the "Map page" setting is on) → Main data</b>. An alert opens on top of whatever page is showing. After dismissal you return to the same page.
+    <p class="sub" style="margin-top:12px">Page order: <b>Main data → Next zone → Track → Cities → Position → (Map, only if the "Map page" setting is on) → Main data</b>. An alert opens on top of whatever page is showing. After dismissal you return to the same page.
     An alert closes by itself after 2 min, and the next-zone page keeps the information. Each alert vibrates once, in a single pulse (Forerunner devices don't support vibration patterns).</p>
   </div>
 </div>
@@ -72,17 +72,16 @@
 <div class="grid" id="g-setup"></div>
 <h2>Data pages</h2>
 <div class="grid" id="g-pages"></div>
-<h2>New in v3: flight path and position</h2>
+<h2>New in v4: nearest cities and position</h2>
 <div class="sub" style="max-width:900px;margin-bottom:14px">
-  <p><b>Why "flight path" and not "attitude":</b> the watch's accelerometer and gyro measure your wrist, not the aircraft, and your arm moves.
-  In a coordinated turn everyone on board feels gravity straight down into the seat, so even an accelerometer fixed to the airframe reads "level" in a 25° bank.
-  This page therefore shows two values <b>derived from GPS</b>, drawn like an attitude indicator and labelled as estimates:</p>
-  <ul>
-    <li><b>Bank (estimated):</b> from the rate of change of the GPS track, using the coordinated-turn relation bank = atan(speed × turn rate ÷ g).
-    It uses ground speed (wind adds error) and lags a few seconds.</li>
-    <li><b>Flight path angle:</b> atan(GPS climb rate ÷ ground speed). This is the climb or descent angle, close to pitch (pitch is usually 2–3° higher because of the wing's angle of attack).</li>
-  </ul>
-  <p><b>Position:</b> GPS coordinates in WGS84. The default format is degrees and decimal minutes, with a setting for degrees-minutes-seconds or decimal degrees.</p>
+  <p><b>Nearest cities:</b> the zone pack also carries the major cities near the route (population ≥ 250,000 or a capital,
+  within 500 km of the route; a few KB). The watch sorts them by distance once every few seconds. Two layouts to choose from:
+  a <b>list</b> (arrow relative to your track: up = ahead) or a <b>radar</b> (track up, rings at 100 and 200 km).
+  Both also show the next major city <b>ahead</b> (within ±30° of the track) with its distance and flying time.
+  Proposed data source: Natural Earth "populated places" (public domain), to be confirmed when building.</p>
+  <p><b>Position:</b> GPS coordinates in WGS84 (default degrees and decimal minutes; setting for DMS or decimal degrees),
+  with the position relative to the nearest major city.</p>
+  <p>Example values are real: around 57.40°N 51.00°E, track 087°, 480 kt.</p>
 </div>
 <div class="grid" id="g-v3"></div>
 
@@ -229,7 +228,7 @@ add('g-pages', 'Next zone: none / no pack', 'Shown when no zone lies ahead on th
 // TRACK
 const route = 'M 34 168 Q 128 104 226 132';
 add('g-pages', 'Track view', 'North up, scaled to fit the whole route. Dashed = planned great circle, solid = flown, orange = zones.',
-  [['DOWN','flight path'],['UP','next zone']],
+  [['DOWN','cities'],['UP','next zone']],
   t(130,36,'xt',C.G,'TO VHHH') +
   t(130,60,'ti',C.W,'6:12 · 5,410 km') +
   `<defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${C.O}" stroke-width="1.5"/></pattern></defs>` +
@@ -246,64 +245,68 @@ add('g-pages', 'Track view', 'North up, scaled to fit the whole route. Dashed = 
 
 
 
-// ---------- v3: flight path (GPS-derived) and position ----------
-const SKY = '#0055AA', GROUND = '#AA5500', YEL = '#FFFF55';
-function flightPath(bank, fpa, ok) {
-  const sky = ok ? SKY : '#555555', gnd = ok ? GROUND : '#555555';
-  const k = 4; // px per degree
-  let ladder = '';
-  for (const p of [-10, -5, 5, 10]) {
-    const w = Math.abs(p) === 10 ? 22 : 12;
-    ladder += `<line x1="${-w}" y1="${-p*k}" x2="${w}" y2="${-p*k}" stroke="#FFFFFF" stroke-width="2"/>`;
-  }
-  let ticks = '';
-  for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) {
-    const r1 = 86, r2 = (a % 30 === 0) ? 74 : 79;
-    const rad = (a - 90) * Math.PI / 180;
-    ticks += `<line x1="${130 + r1*Math.cos(rad)}" y1="${130 + r1*Math.sin(rad)}" x2="${130 + r2*Math.cos(rad)}" y2="${130 + r2*Math.sin(rad)}" stroke="#FFFFFF" stroke-width="${a === 0 ? 3 : 2}"/>`;
-  }
-  const horizon = `<g transform="translate(130 130) rotate(${-bank}) translate(0 ${fpa*k})">
-      <rect x="-300" y="-400" width="600" height="400" fill="${sky}"/>
-      <rect x="-300" y="0" width="600" height="400" fill="${gnd}"/>
-      <line x1="-300" y1="0" x2="300" y2="0" stroke="#FFFFFF" stroke-width="2"/>${ok ? ladder : ''}</g>`;
-  const pointer = ok ? `<g transform="rotate(${-bank} 130 130)"><path d="M 130 58 L 124 69 L 136 69 Z" fill="${YEL}"/></g>` : '';
-  const plane = `<path d="M 82 130 H 114 L 122 138 M 178 130 H 146 L 138 138" stroke="${YEL}" stroke-width="4" fill="none"/>
-      <rect x="127" y="127" width="6" height="6" fill="${YEL}"/>`;
-  const side = bank > 0.5 ? ' R' : bank < -0.5 ? ' L' : '';
-  return horizon + ticks + pointer + plane +
-    `<rect x="0" y="0" width="260" height="44" fill="#000"/>` +
-    t(130, 38, 'xt', C.G, ok ? 'EST. FROM GPS' : 'FLIGHT PATH') +
-    `<rect x="0" y="184" width="260" height="76" fill="#000"/>` +
-    t(84, 204, 'xt', C.G, 'BANK') + t(176, 204, 'xt', C.G, 'PATH ANGLE') +
-    t(84, 230, 'ti', ok ? C.W : C.G, ok ? `${Math.abs(bank)}°${side}` : '---') +
-    t(176, 230, 'ti', ok ? C.W : C.G, ok ? `${fpa > 0 ? '+' : ''}${fpa.toFixed(1)}°` : '---') +
-    t(130, 250, 'xt', C.G, ok ? '+2,400 fpm' : 'no estimate') +
-    (ok ? '' : `<rect x="40" y="112" width="180" height="36" fill="#000"/>` + t(130, 137, 'ti', C.O, 'No GPS fix'));
+// ---------- v4: nearest cities and position ----------
+// [name, km, true bearing, bearing relative to track 087°]
+const CITIES = [['Izhevsk', 147, 'ESE', 27], ['Kirov', 155, 'NNW', -117], ['Nab. Chelny', 203, 'SSE', 68],
+                ['Yoshkar-Ola', 206, 'WSW', 160], ['Kazan', 213, 'SW', 127], ['Cheboksary', 268, 'WSW', 153]];
+const AHEAD = ['Perm', 319, 'ENE', -12, 21];
+function arrow(x, y, rel, col, size = 9) {
+  return `<g transform="translate(${x} ${y}) rotate(${rel})"><path d="M 0 ${-size} L ${size*0.7} ${size*0.6} L 0 ${size*0.2} L ${-size*0.7} ${size*0.6} Z" fill="${col}"/></g>`;
 }
-add('g-v3', 'Flight path: climbing turn', 'Climbing right turn: bank 18° estimated from the track turning about 0.95°/s at 380 kt; path angle +3.2° from the GPS climb rate. Not the aircraft\'s attitude.',
-  [['DOWN','position'],['UP','track']], flightPath(18, 3.2, true));
-add('g-v3', 'Flight path: cruise', 'Straight and level: bank 0°, path angle 0.0°, vertical speed 0.',
-  [['DOWN','position'],['UP','track']],
-  flightPath(0, 0, true).replace('+2,400 fpm', '0 fpm'));
-add('g-v3', 'Flight path: no GPS', 'Without a GPS fix there is no estimate (dead reckoning assumes a straight track), so the page says so instead of guessing.',
-  [['DOWN','position'],['UP','track']], flightPath(0, 0, false));
+function citiesList(est) {
+  let rows = '';
+  CITIES.slice(0, 3).forEach((c, i) => {
+    const y = 72 + i * 42;
+    rows += arrow(44, y + 2, c[3], est ? C.O : C.W) +
+            t(62, y, 'ti', C.W, c[0], 'start') +
+            t(62, y + 18, 'xt', C.G, `${c[1]} km · ${c[2]}`, 'start');
+  });
+  return t(130, 36, 'xt', est ? C.O : C.G, est ? 'CITIES · EST.' : 'NEAREST CITIES') + rows +
+    `<line x1="40" y1="194" x2="220" y2="194" stroke="${C.D}"/>` +
+    t(130, 212, 'xt', C.B, `AHEAD · ${AHEAD[1]} km · ${AHEAD[4]} min`) +
+    t(130, 238, 'ti', C.W, AHEAD[0]);
+}
+function citiesRadar() {
+  const cx = 130, cy = 146, k = 0.42; // px per km
+  let s = `<circle cx="${cx}" cy="${cy}" r="${100*k}" fill="none" stroke="${C.D}" stroke-width="1.5"/>` +
+          `<circle cx="${cx}" cy="${cy}" r="${200*k}" fill="none" stroke="${C.D}" stroke-width="1.5"/>` +
+          `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="20" stroke="${C.D}" stroke-dasharray="4 4"/>`;
+  for (const c of CITIES.slice(0, 5)) {
+    const r = c[3] * Math.PI / 180, x = cx + Math.sin(r) * c[1] * k, y = cy - Math.cos(r) * c[1] * k;
+    const right = x < cx;
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${C.W}"/>` +
+         t(right ? x + 7 : x - 7, y + 6, 'xt', C.W, c[0], right ? 'start' : 'end');
+  }
+  // Perm is beyond the outer ring: chevron at the ring edge
+  const ra = AHEAD[3] * Math.PI / 180;
+  s += arrow(cx + Math.sin(ra) * 96, cy - Math.cos(ra) * 96, AHEAD[3], C.B, 7) +
+       t(cx + Math.sin(ra) * 96 + 10, cy - Math.cos(ra) * 96 + 6, 'xt', C.B, 'Perm 319', 'start');
+  s += `<g transform="translate(${cx} ${cy})"><path d="M 0 -10 L 7 7 L 0 3 L -7 7 Z" fill="${C.W}" stroke="#000"/></g>`;
+  return `<rect x="0" y="0" width="260" height="38" fill="#000"/>` + t(130, 34, 'xt', C.G, 'RINGS 100 KM') + s;
+}
+add('g-v3', 'Cities: list', 'Three nearest major cities: arrow relative to your track (up = ahead), distance and compass direction. Below: the next major city ahead (within ±30° of the track) with distance and flying time.',
+  [['DOWN','position'],['UP','track']], citiesList(false));
+add('g-v3', 'Cities: list, GPS lost', 'Same, from the estimated position (header and arrows in orange).',
+  [['DOWN','position'],['UP','track']], citiesList(true));
+add('g-v3', 'Cities: radar (alternative)', 'Track up (dashed line = your track), rings every 100 km; the city ahead beyond the rings is shown at the edge in blue.',
+  [['DOWN','position'],['UP','track']], citiesRadar());
 
 const position = (est) => {
   const v = est ? C.O : C.W;
   return t(130, 36, 'xt', est ? C.O : C.G, est ? 'POSITION · EST.' : 'POSITION · WGS84') +
-    t(130, 80, 'md', v, "N 57°24.18'") +
-    t(130, 116, 'md', v, "E 051°00.42'") +
-    t(130, 140, 'xt', C.G, '57.40300, 51.00700') +
-    `<line x1="34" y1="152" x2="226" y2="152" stroke="${C.D}"/>` +
-    t(130, 174, 'xt', C.G, est ? 'LAST GPS ALT' : 'GPS ALT') +
+    t(130, 78, 'md', v, "N 57°24.18'") +
+    t(130, 112, 'md', v, "E 051°00.42'") +
+    t(130, 136, 'xt', C.G, '57.40300, 51.00700') +
+    `<line x1="34" y1="148" x2="226" y2="148" stroke="${C.D}"/>` +
+    t(130, 174, 'xt', est ? C.O : C.W, '147 km WNW of Izhevsk') +
     t(130, 200, 'ti', v, '37,000 ft · 11,278 m') +
     (est ? t(130, 230, 'xt', C.O, 'no fix · last 2:14 ago') :
            bars(64, 228, 3) + t(100, 230, 'xt', C.W, '3-D · 1 s ago', 'start'));
 };
-add('g-v3', 'Position', 'Large degrees + decimal minutes, decimal degrees below, GPS altitude and fix. Format setting: DM (default), DMS or decimal.',
-  [['DOWN','main (or map, if on)'],['UP','flight path']], position(false));
+add('g-v3', 'Position', 'Degrees + decimal minutes, decimal degrees below, position relative to the nearest major city, GPS altitude and fix. Format setting: DM (default), DMS or decimal.',
+  [['DOWN','main (or map, if on)'],['UP','cities']], position(false));
 add('g-v3', 'Position: GPS lost', 'Dead-reckoned position in orange, with the time since the last fix.',
-  [['DOWN','main (or map, if on)'],['UP','flight path']], position(true));
+  [['DOWN','main (or map, if on)'],['UP','cities']], position(true));
 
 // OPTIONAL MAP PAGE (setting "Map page", off by default). Background is illustrative only:
 // the real one is the watch's own map (WatchUi.MapView), whose look the app cannot control.
