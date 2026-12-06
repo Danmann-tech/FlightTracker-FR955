@@ -6,7 +6,10 @@ import re
 import sys
 from pathlib import Path
 
+import datetime as dt
+
 from . import advisories as adv
+from . import places as pl
 from . import build as bld
 from . import pack as pk
 from . import publish as pub
@@ -33,10 +36,16 @@ def _cmd_build(a: argparse.Namespace) -> int:
                     width_km=a.width_km, budget_bytes=a.budget, tol_km=a.tol_km,
                     max_tol_km=a.max_tol_km, conservative=not a.no_conservative,
                     part_bytes=a.part_bytes, attribution=attribution)
+    place_rows: list = []
+    if not a.no_places:
+        extra, place_rows, notes = _places(a, cache, points, res.pack)
+        res.pack.update(extra)
+        res.pack["src"] = res.pack.get("src", []) + [pl.ATTRIBUTION_NE, pl.ATTRIBUTION_TZ]
+        res.notes.extend(notes)
     out = Path(a.out)
     for old in out.parent.glob(out.stem + "-*.json"):
         old.unlink()
-    index, parts = pk.split(res.pack, out.stem, a.part_bytes)
+    index, parts = pk.split(res.pack, out.stem, a.part_bytes, place_rows)
     out.write_text(pk.dumps(index), encoding="utf-8")
     for name, part in parts:
         (out.parent / name).write_text(pk.dumps(part), encoding="utf-8")
@@ -49,6 +58,35 @@ def _cmd_build(a: argparse.Namespace) -> int:
     print(f"\nWrote {a.out} (index, {len(pk.dumps(index))} bytes) and {len(parts)} part(s): "
           + ", ".join(f"{n} {len(pk.dumps(p))} B" for n, p in parts))
     return 0
+
+
+def _places(a: argparse.Namespace, cache: src.Cache, points: list, pack: dict) -> tuple[dict, list, list[str]]:
+    """Cities and landmarks near the route, countries and time zones along it."""
+    def ne(key: str) -> bytes:
+        f = pl.NE_FILES[key]
+        return cache.get(f + ".geojson", lambda: src.http_get(pl.NE_BASE + f + ".geojson"))
+
+    from . import geo
+    route = geo.route_line(points, 50.0)
+    near = pl.near_route(geo.route_line(points, 100.0), a.places_km)
+    cities = pl.select(pl.parse_cities(ne("cities")), near, a.max_cities)
+    marks = (pl.parse_points(ne("peaks"), 6) + pl.parse_points(ne("points"), 6)
+             + pl.parse_regions(ne("regions"), 4) + pl.parse_lakes(ne("lakes"), 5))
+    marks = pl.select(marks, near, a.max_landmarks)
+    # Rivers have their own quota so their many points don't crowd out the rest.
+    marks += pl.select(pl.parse_rivers(ne("rivers"), 5, near), near, a.max_river_points)
+    # The watch measures km along the pack's own route points, so do the same here.
+    pack_route = [(pack["route"]["p"][i] / 1000.0, pack["route"]["p"][i + 1] / 1000.0)
+                  for i in range(0, len(pack["route"]["p"]), 2)]
+    lookup = pl.countries_index(ne("countries"))
+    when = dt.datetime.combine(dt.date.fromisoformat(a.date) if a.date else dt.datetime.now(dt.timezone.utc).date(),
+                               dt.time(12, 0), tzinfo=dt.timezone.utc)
+    tz, dtz = pl.time_zones(pack_route, when)
+    border = pl.borders(pack_route, lookup)
+    notes = [f"{len(cities)} cities and {len(marks)} landmarks within {a.places_km:g} km",
+             "countries along the route: " + " > ".join(b[1] or "water" for b in border),
+             f"destination UTC offset on {when.date()}: {dtz / 60:+g} h"]
+    return {"border": border, "tz": tz, "dtz": dtz}, pl.encode(cities) + pl.encode(marks), notes
 
 
 def _cmd_publish(a: argparse.Namespace) -> int:
@@ -79,6 +117,12 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--no-conservative", action="store_true",
                    help="don't grow simplified zones outwards (alerts may come slightly late)")
     b.add_argument("--out", default="pack.json")
+    b.add_argument("--no-places", action="store_true", help="leave out cities, landmarks, countries and time zones")
+    b.add_argument("--places-km", type=float, default=500.0, help="cities and landmarks within this distance (default 500)")
+    b.add_argument("--max-cities", type=int, default=250)
+    b.add_argument("--max-landmarks", type=int, default=200)
+    b.add_argument("--max-river-points", type=int, default=150)
+    b.add_argument("--date", help="flight date YYYY-MM-DD for time zones and daylight saving (default today)")
     b.add_argument("--cache-dir", default=".cache")
     b.add_argument("--max-age-days", type=float, default=7.0)
     b.add_argument("--refresh", action="store_true", help="ignore cached downloads")

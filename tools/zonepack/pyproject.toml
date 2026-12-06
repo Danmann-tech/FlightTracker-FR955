@@ -7,7 +7,7 @@ name = "zonepack"
 version = "0.1.0"
 description = "Builds the compact airspace zone pack for the FR955 flight tracker"
 requires-python = ">=3.10"
-dependencies = ["shapely>=2.0", "pyyaml>=6", "requests>=2.31"]
+dependencies = ["shapely>=2.0", "pyyaml>=6", "requests>=2.31", "timezonefinder>=9", "tzdata"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]

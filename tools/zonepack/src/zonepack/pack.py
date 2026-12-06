@@ -184,27 +184,42 @@ def fit_to_budget(
 
 
 PART_OVERHEAD = len(dumps({"v": 1, "part": 999, "zones": []}))
+PLACES_OVERHEAD = len(dumps({"v": 1, "part": 999, "zones": [], "places": []}))
 
 
-def split(pack: dict, stem: str = "pack", part_bytes: int = PART_BYTES) -> tuple[dict, list[tuple[str, dict]]]:
-    """Index + parts for publishing. Zones keep their order; each part's JSON
-    is at most part_bytes. Returns (index, [(file name, part), ...])."""
-    parts: list[list[dict]] = []
-    cur: list[dict] = []
-    size = PART_OVERHEAD
-    for z in pack["zones"]:
-        zb = len(dumps(z).encode()) + 1  # + comma
-        if zb + PART_OVERHEAD > part_bytes:
-            raise BudgetError(f"zone {z['id']} is {zb} bytes, more than one part ({part_bytes})")
-        if cur and size + zb > part_bytes:
-            parts.append(cur)
-            cur, size = [], PART_OVERHEAD
-        cur.append(z)
-        size += zb
+def _chunk(items: list, part_bytes: int, overhead: int, what: str) -> list[list]:
+    chunks: list[list] = []
+    cur: list = []
+    size = overhead
+    for it in items:
+        b = len(dumps(it).encode()) + 1  # + comma
+        if b + overhead > part_bytes:
+            raise BudgetError(f"{what} entry is {b} bytes, more than one part ({part_bytes})")
+        if cur and size + b > part_bytes:
+            chunks.append(cur)
+            cur, size = [], overhead
+        cur.append(it)
+        size += b
     if cur:
-        parts.append(cur)
-    named = [(f"{stem}-{i + 1}.json", {"v": 1, "part": i + 1, "zones": p}) for i, p in enumerate(parts)]
+        chunks.append(cur)
+    return chunks
+
+
+def split(pack: dict, stem: str = "pack", part_bytes: int = PART_BYTES,
+          places: list | None = None) -> tuple[dict, list[tuple[str, dict]]]:
+    """Index + parts for publishing. Zone parts first, then place parts (if
+    any); order is kept and each part's JSON is at most part_bytes.
+    Returns (index, [(file name, part), ...])."""
+    zchunks = _chunk(pack["zones"], part_bytes, PART_OVERHEAD, "zone")
+    pchunks = _chunk(places or [], part_bytes, PLACES_OVERHEAD, "place")
+    raw = [{"zones": c} for c in zchunks] + [{"zones": [], "places": c} for c in pchunks]
+    named = []
+    for i, body in enumerate(raw):
+        part = {"v": 1, "part": i + 1}
+        part.update(body)
+        named.append((f"{stem}-{i + 1}.json", part))
     index = {k: v for k, v in pack.items() if k != "zones"}
     index["nz"] = len(pack["zones"])
+    index["np"] = len(places or [])
     index["parts"] = [n for n, _ in named]
     return index, named
