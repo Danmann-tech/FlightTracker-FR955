@@ -77,6 +77,10 @@ class FlightApp extends Application.AppBase {
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         var dbg = debugInitialView(self);
         if (dbg != null) { return dbg; }
+        if (!disclaimerAccepted()) {
+            var v = new DisclaimerView(true);
+            return [v, new DisclaimerDelegate(v)];
+        }
         return [new SetupView(), new SetupDelegate()];
     }
 

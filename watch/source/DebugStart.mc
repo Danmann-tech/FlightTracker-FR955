@@ -49,6 +49,10 @@ function debugInitialView(app as FlightApp) as [WatchUi.Views, WatchUi.InputDele
         case 22: s.fillDemoExtras(); return [new YouView(), new PageDelegate(8)];
         case 23: s.fillDemoExtras(); return [new SummaryView(), new SummaryDelegate()];
         case 24: startReplay(app); return [new NextZoneView(), new PageDelegate(1)];
+        case 25: var dv = new DisclaimerView(true); return [dv, new DisclaimerDelegate(dv)];
+        case 26: var dv2 = new DisclaimerView(true); dv2.page = 1; return [dv2, new DisclaimerDelegate(dv2)];
+        case 27: var dv3 = new DisclaimerView(true); dv3.page = 2; return [dv3, new DisclaimerDelegate(dv3)];
+        case 28: var dv4 = new DisclaimerView(true); dv4.page = 3; return [dv4, new DisclaimerDelegate(dv4)];
         case 12: s.hasPack = false; s.lastError = "Phone not connected (-104)"; s.fixQuality = 2; return [new SetupView(), new SetupDelegate()];
     }
     return null;

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Flight Tracker for FR955: screen mock-up v5</title>
+<title>Flight Tracker for FR955: screen mock-up v6</title>
 <style>
   @font-face { font-family: RCB; src: url(fonts/RobotoCondensed-Bold.ttf); }
   @font-face { font-family: RCR; src: url(fonts/RobotoCondensed-Regular.ttf); }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <header>
-  <h1>Flight Tracker for Forerunner 955: screen mock-up v5</h1>
+  <h1>Flight Tracker for Forerunner 955: screen mock-up v6</h1>
   <div class="sub">Every screen is a 260 × 260 SVG at device pixels. It uses only the 64-colour MIP palette (each channel 00/55/AA/FF) and the watch's own fonts
   (Roboto Condensed Bold and Roboto Black, copied from the SDK) at the fr955 sizes. Example values: cruise FL370, cabin 6,800 ft, 480 kt, zone 22 min ahead.
   Advisory ids and FIR codes are placeholders (CZIB-XXXX, FIR XXXX). They are not real advisories.</div>
@@ -99,6 +99,10 @@
   <p>Example values are consistent: 34 % of EGLL–VHHH, 3,308 km flown, 6,322 km and 7:07 to go at 480 kt.</p>
 </div>
 <div class="grid" id="g-v5"></div>
+
+<h2>New in v6: disclaimer (first launch, and Menu › About)</h2>
+<div class="sub" style="max-width:900px;margin-bottom:14px">Shown until accepted with START on the last page; BACK leaves the app. Pages 1–2 are the aviation warning required by the Connect IQ App Review Guidelines, word for word.</div>
+<div class="grid" id="g-v6"></div>
 
 <h2>Alerts</h2>
 <div class="grid" id="g-alerts"></div>
@@ -419,6 +423,22 @@ add('g-v5', 'Flight summary', 'Shown after Save; the same numbers go into the FI
   t(130, 182, 'xt', C.W, '3 zones · 14 cities') +
   t(130, 204, 'xt', C.W, '6 countries') +
   t(130, 234, 'xt', C.G, 'START to exit') + hint('start', C.GR));
+
+// ---------- v6: disclaimer ----------
+const DISC = [
+  ["WARNING: The app is", "intended only as an", "in-flight aid and should", "not be used as a primary", "information source."],
+  ["If the app contains a", "barometric altimeter, it", "will not function in a", "pressurized aircraft and", "should not be used in a", "pressurized aircraft."],
+  ["Here the barometer shows", "CABIN altitude only.", "Airspace notices come only", "from your zone pack: they", "may be incomplete or old", "and say nothing about", "the safety of your flight."],
+  ["Heart rate and SpO2 are", "for information only,", "not medical advice.", "Not affiliated with Garmin,", "EASA, the FAA or airlines."]];
+DISC.forEach((lines, p) => {
+  const y0 = 130 - Math.floor(lines.length * 23 / 2) + 14;
+  let body = t(130, 40, 'xt', p < 2 ? C.O : C.G, (p < 2 ? 'IMPORTANT' : 'ABOUT') + ' · ' + (p + 1) + '/' + DISC.length);
+  lines.forEach((l, i) => body += t(130, y0 + i * 23, 'xt', C.W, l));
+  const last = p === DISC.length - 1;
+  body += last ? t(130, 232, 'xt', C.GR, 'START: I understand') + hint('start', C.GR) : t(130, 232, 'xt', C.G, 'DOWN: next');
+  add('g-v6', 'Disclaimer ' + (p + 1) + '/' + DISC.length, p < 2 ? 'Required aviation warning (verbatim).' : 'What the barometer and the notices are, and are not.',
+      last ? [['START','accept'],['BACK','leave app']] : [['DOWN','next'],['UP','back']], body);
+});
 
 // OPTIONAL MAP PAGE (setting "Map page", off by default). Background is illustrative only:
 // the real one is the watch's own map (WatchUi.MapView), whose look the app cannot control.

@@ -1,0 +1,6 @@
+<svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg" width="260" height="260">
+    <defs><clipPath id="c"><circle cx="130" cy="130" r="130"></circle></clipPath></defs>
+    <rect width="260" height="260" fill="#2a2a2a"></rect>
+    <g clip-path="url(#c)"><rect width="260" height="260" fill="#000"></rect><rect x="0" y="0" width="260" height="64" fill="#FFAA00"></rect><text x="130" y="50" style="font:700 17.8px RCB" fill="#000000" text-anchor="middle">ENTERING AREA</text><text x="130" y="96" style="font:700 24.6px RCB" fill="#FFFFFF" text-anchor="middle">Area covered by</text><text x="130" y="122" style="font:700 24.6px RCB" fill="#FFFFFF" text-anchor="middle">EASA advisory</text><text x="130" y="156" style="font:700 32.9px RCB" fill="#FFAA00" text-anchor="middle">CZIB-XXXX</text><text x="130" y="180" style="font:700 17.8px RCB" fill="#FFFFFF" text-anchor="middle">FIR XXXX · all levels</text><text x="130" y="202" style="font:700 17.8px RCB" fill="#AAAAAA" text-anchor="middle">Exit in about 48 min</text><text x="130" y="224" style="font:700 17.8px RCB" fill="#AAAAAA" text-anchor="middle">Data from 2026-12-04</text><path d="M 234.0 202.8 A 127 127 0 0 1 206.4 231.4" stroke="#FFFFFF" stroke-width="5" fill="none" class="hint"></path></g>
+    <circle cx="130" cy="130" r="129.5" fill="none" stroke="#444" stroke-width="1"></circle>
+  </svg>

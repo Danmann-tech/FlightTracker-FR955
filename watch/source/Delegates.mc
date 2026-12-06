@@ -118,6 +118,7 @@ function pushMainMenu() as Void {
     m.addItem(new WatchUi.MenuItem("Zone list", null, :zones, {}));
     m.addItem(new WatchUi.ToggleMenuItem("Alerts", {:enabled => "On", :disabled => "Off"},
         :alerts, getApp().alertsOn, {}));
+    m.addItem(new WatchUi.MenuItem("About", "Disclaimer, data", :about, {}));
     addDebugItems(m);
     if (getApp().tracking) {
         m.addItem(new WatchUi.MenuItem("Save & exit", null, :save, {}));
@@ -170,6 +171,8 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             app.startDownload();
         } else if (id == :zones) {
             pushZoneList();
+        } else if (id == :about) {
+            pushAbout();
         } else if (id == :save) {
             app.saveAndExit();
         } else if (id == :demo30) {

@@ -47,6 +47,11 @@ this only for tests.
 
 On the watch, Pulse Ox must be on (watch settings) for the SpO₂ value.
 
+## First launch
+The app opens with a short disclaimer (four pages, DOWN to go on). START on the last page accepts it,
+and BACK leaves the app. It's shown again under hold UP › **About**. The full text is in
+`store/disclaimer.md`.
+
 ## Before each flight
 1. Build and publish the zone pack (`tools/zonepack/README.md`, `docs/hosting.md`).
 2. With the phone connected: start the app, then hold **UP** › **Download zones**. The setup screen
@@ -59,7 +64,7 @@ On the watch, Pulse Ox must be on (watch settings) for the SpO₂ value.
 | START (top right) | pause, then Resume / Save / Discard | dismiss (never pauses) |
 | BACK (bottom right) | lap marker | dismiss |
 | UP / DOWN (left) | previous / next page | dismiss, then change page |
-| hold UP | menu: download zones, zone list, alerts on/off, save & exit | – |
+| hold UP | menu: download zones, zone list, alerts on/off, about, save & exit | – |
 
 Pages: Main → Next zone → Track → Cities → Landmarks → Position → Local time → Progress → You → (Map).
 
