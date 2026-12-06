@@ -19,3 +19,17 @@ To be completed in stage 7. So far:
 - **Unknown altitude** (no 3-D fix yet) is treated as "in band".
 - **Simplified outlines** are pushed outwards by the simplification tolerance, so alerts can
   come slightly early, never late.
+
+## Places, time and body (stage 7)
+- **"Ahead"** means within ±30° of the current track and 20–1,500 km away. **Window side** comes
+  from the bearing relative to the track. It assumes you face forward, and it doesn't account for wing or engine blocking the view.
+- **Country below and next border** use the planned route: off the route, the watch uses the
+  nearest point on it. Border times assume the current ground speed.
+- **Local time** uses the UTC offsets along the planned route for the flight date given to the
+  tool. Over the sea it uses the nautical time zone.
+- **Sunrise/sunset** follows the current track and speed for up to 16 h, includes the lower
+  horizon at altitude, and is recalculated every minute.
+- **Battery forecast** needs at least 10 minutes of data, from the drain over the last hour.
+- **SpO₂** comes from the watch's own Pulse Ox history: it shows only when Pulse Ox is on in the
+  watch's settings, and it's at most 2 hours old. Heart rate is the watch's optical sensor.
+- **Cities passed** counts cities that were the nearest one within 100 km.

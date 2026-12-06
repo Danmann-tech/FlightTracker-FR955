@@ -106,6 +106,18 @@ function validatePart(d as Dictionary?, expected as Number) as String? {
         var p = zd["p"] as Array;
         if (p.size() < 6 || p.size() % 2 != 0) { return "bad outline in zone " + i; }
     }
+    var ps = d["places"];
+    if (ps != null) {
+        if (!(ps instanceof Array)) { return "bad places"; }
+        var pa = ps as Array;
+        for (var i = 0; i < pa.size(); i++) {
+            var r = pa[i];
+            if (!(r instanceof Array) || (r as Array).size() != 5 || !((r as Array)[0] instanceof String)
+                || !((r as Array)[2] instanceof Number) || !((r as Array)[3] instanceof Number)) {
+                return "bad place " + i;
+            }
+        }
+    }
     return null;
 }
 
@@ -131,6 +143,11 @@ class ZonePack {
     var dest as String = "";
     var route as Array<Number> = [] as Array<Number>;
     var loaded as Boolean = false;
+    var places as Places = new Places();
+    var border as Array = [];        // [[km, "Country"], ...] ("" = water)
+    var tz as Array = [];            // [[km, offset minutes], ...]
+    var dtz as Number = 0;           // destination UTC offset, minutes
+    var hasTz as Boolean = false;
     var progress as String = "";   // "part 2 of 4" while downloading
 
     hidden var _callback as Method(ok as Boolean, msg as String) as Void?;
@@ -141,6 +158,7 @@ class ZonePack {
     hidden var _part as Number = 0;
     hidden var _slot as String = "";
     hidden var _n as Number = 0;
+    hidden var _pn as Number = 0;
 
     function initialize() {
     }
@@ -233,6 +251,8 @@ class ZonePack {
         if (err != null) { finish(false, "Bad pack: " + err); return; }
         try {
             storeZones((data as Dictionary)["zones"] as Array);
+            var pl = (data as Dictionary)["places"];
+            if (pl instanceof Array) { storePlaces(pl as Array); }
         } catch (e instanceof Lang.Exception) {
             finish(false, "Storage full");
             return;
@@ -273,9 +293,16 @@ class ZonePack {
             Storage.deleteValue(k);
             i++;
         }
+        var j = 0;
+        while (Storage.getValue(sl + ".p" + j) != null) {
+            Storage.deleteValue(sl + ".p" + j);
+            j++;
+        }
         Storage.deleteValue(sl + ".n");
+        Storage.deleteValue(sl + ".pn");
         Storage.deleteValue(sl + ".meta");
         Storage.deleteValue(sl + ".route");
+        Storage.deleteValue(sl + ".x");
     }
 
     // Three steps, also used directly by the unit tests.
@@ -283,6 +310,14 @@ class ZonePack {
         _slot = slot().equals("A") ? "B" : "A";
         clearSlot(_slot);
         _n = 0;
+        _pn = 0;
+    }
+
+    // One stored value per part's places (each part is <= 8 KB, the limit is 32 KB).
+    function storePlaces(rows as Array) as Void {
+        if (rows.size() == 0) { return; }
+        Storage.setValue(_slot + ".p" + _pn, rows as Array<Storage.ValueType>);
+        _pn++;
     }
 
     function storeZones(zs as Array) as Void {
@@ -301,6 +336,12 @@ class ZonePack {
             "d" => r["d"] as String,
             "built" => (index["built"] instanceof String) ? index["built"] as String : ""
         });
+        var x = {} as Dictionary<String, Storage.ValueType>;
+        if (index["border"] instanceof Array) { x["border"] = index["border"] as Array<Storage.ValueType>; }
+        if (index["tz"] instanceof Array) { x["tz"] = index["tz"] as Array<Storage.ValueType>; }
+        if (index["dtz"] instanceof Number) { x["dtz"] = index["dtz"] as Number; }
+        Storage.setValue(_slot + ".x", x);
+        Storage.setValue(_slot + ".pn", _pn);
         Storage.setValue(_slot + ".n", _n);
         var old = slot();
         Storage.setValue("pk.slot", _slot);   // switch only when everything is written
@@ -330,6 +371,25 @@ class ZonePack {
                 zones.add(z);
                 if (ids.indexOf(z.id) < 0) { ids.add(z.id); }
             }
+        }
+        places = new Places();
+        var pn = Storage.getValue(sl + ".pn");
+        if (pn instanceof Number) {
+            for (var j = 0; j < (pn as Number); j++) {
+                var rows = Storage.getValue(sl + ".p" + j);
+                if (rows instanceof Array) { places.addRows(rows as Array); }
+            }
+        }
+        var x = Storage.getValue(sl + ".x");
+        border = [];
+        tz = [];
+        dtz = 0;
+        hasTz = false;
+        if (x instanceof Dictionary) {
+            var xd = x as Dictionary;
+            if (xd["border"] instanceof Array) { border = xd["border"] as Array; }
+            if (xd["tz"] instanceof Array) { tz = xd["tz"] as Array; hasTz = tz.size() > 0; }
+            if (xd["dtz"] instanceof Number) { dtz = xd["dtz"] as Number; }
         }
         loaded = true;
         return true;

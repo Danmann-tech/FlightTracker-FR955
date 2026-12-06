@@ -38,4 +38,29 @@
     <setting propertyKey="@Properties.accelDetect" title="@Strings.SetAccel">
         <settingConfig type="boolean"/>
     </setting>
+    <setting propertyKey="@Properties.coordFormat" title="@Strings.SetCoord">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.CoordDM</listEntry>
+            <listEntry value="1">@Strings.CoordDMS</listEntry>
+            <listEntry value="2">@Strings.CoordDec</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.pCities" title="@Strings.SetPCities">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.pLandmarks" title="@Strings.SetPLandmarks">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.pPosition" title="@Strings.SetPPosition">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.pTime" title="@Strings.SetPTime">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.pProgress" title="@Strings.SetPProgress">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.pYou" title="@Strings.SetPYou">
+        <settingConfig type="boolean"/>
+    </setting>
 </settings>

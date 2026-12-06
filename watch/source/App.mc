@@ -1,7 +1,11 @@
 import Toybox.Application;
 import Toybox.Application.Properties;
+import Toybox.Activity;
 import Toybox.Lang;
+import Toybox.Sensor;
+import Toybox.SensorHistory;
 import Toybox.System;
+import Toybox.Time;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -15,6 +19,16 @@ class FlightApp extends Application.AppBase {
     var recorder as Recorder = new Recorder();
     var pack as ZonePack = new ZonePack();
     var engine as AlertEngine = new AlertEngine();
+    var along as RouteAlong = new RouteAlong();
+    var battery as BatteryForecast = new BatteryForecast();
+    var coordFormat as Number = 0;
+    hidden var _pages as Array<Boolean> = [true, true, true, true, true, true] as Array<Boolean>;
+    hidden var _n as Number = 0;              // ticks since start
+    hidden var _startS as Number = 0;
+    hidden var _halfShown as Boolean = false;
+    hidden var _seenCities as Array<String> = [] as Array<String>;
+    hidden var _seenCountries as Array<String> = [] as Array<String>;
+    hidden var _seenZones as Array<String> = [] as Array<String>;
     var accel as AccelDetector?;
     var page as Number = 0;
     var tracking as Boolean = false;
@@ -44,6 +58,9 @@ class FlightApp extends Application.AppBase {
         buildPages();
         // GPS and barometer run from launch so the setup screen shows the fix.
         tracker.start();
+        if (Sensor has :setEnabledSensors) {
+            Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
+        }
         _tick = new Timer.Timer();
         _tick.start(method(:onTick), 1000, true);
     }
@@ -95,10 +112,25 @@ class FlightApp extends Application.AppBase {
         engine.entryOn = readBool("alertEntry", true);
         engine.exitOn = readBool("alertExit", true);
         engine.marginFt = readNumber("altMarginFt", 500);
+        coordFormat = readNumber("coordFormat", 0);
+        var keys = ["pCities", "pLandmarks", "pPosition", "pTime", "pProgress", "pYou"];
+        var changed = false;
+        for (var i = 0; i < keys.size(); i++) {
+            var v = readBool(keys[i], true);
+            if (v != _pages[i]) { changed = true; }
+            _pages[i] = v;
+        }
+        if (changed && _views.size() > 0) { buildPages(); }
     }
 
     hidden function buildPages() as Void {
         _views = [new MainView(), new NextZoneView(), new TrackView()] as Array<WatchUi.View>;
+        if (_pages[0]) { _views.add(new NearView(true)); }
+        if (_pages[1]) { _views.add(new NearView(false)); }
+        if (_pages[2]) { _views.add(new PositionView()); }
+        if (_pages[3]) { _views.add(new LocalTimeView()); }
+        if (_pages[4]) { _views.add(new ProgressView()); }
+        if (_pages[5]) { _views.add(new YouView()); }
         if (mapPage && (WatchUi has :MapView)) {
             _views.add(new MapPageView());
         }
@@ -134,12 +166,109 @@ class FlightApp extends Application.AppBase {
             var s = state;
             var events = engine.update(s.posLat, s.posLon, s.trackDeg, s.gsMps,
                                        s.gpsAltM * Geo.FT_PER_M, s.hasAlt, System.getTimer() / 1000);
-            for (var i = 0; i < events.size(); i++) { showAlert(events[i]); }
+            for (var i = 0; i < events.size(); i++) {
+                showAlert(events[i]);
+                if (events[i].kind == ALERT_ENTRY && _seenZones.indexOf(events[i].id) < 0) {
+                    _seenZones.add(events[i].id);
+                    state.zonesEntered = _seenZones.size();
+                }
+            }
             updateNextZone();
             zoneIndex = pack.idIndex(engine.insideId);
         }
         recorder.update(state, zoneIndex, intervalS);
+        updateExtras();
+        _n++;
         WatchUi.requestUpdate();
+    }
+
+    // Cities, landmarks, route position, time zones, sun, battery, body and
+    // statistics. The heavier ones run on different ticks (watchdog).
+    hidden function updateExtras() as Void {
+        var s = state;
+        var now = Time.now().value();
+        battery.sample(now, System.getSystemStats().battery);
+        s.batteryPct = battery.percent;
+        s.batteryHours = battery.hoursLeft;
+        var info = Activity.getActivityInfo();
+        s.heartRate = (info has :currentHeartRate) && info.currentHeartRate != null ? info.currentHeartRate as Number : 0;
+        if (_n % 60 == 5) { readSpo2(now); }
+        if (!tracker.hasFix()) { return; }
+
+        if (pack.loaded) {
+            s.alongKm = along.alongKm(s.posLat, s.posLon);
+            var c = segmentAt(pack.border, s.alongKm);
+            s.country = c instanceof String ? c : null;
+            var nx = nextChange(pack.border, s.alongKm);
+            if (nx != null && s.gsMps > 25.0) {
+                s.nextCountry = nx[1] as String;
+                s.nextBorderS = (((nx[0] as Number) - s.alongKm) * 1000.0 / s.gsMps).toNumber();
+            } else {
+                s.nextCountry = null;
+                s.nextBorderS = -1;
+            }
+            var tzv = segmentAt(pack.tz, s.alongKm);
+            if (tzv instanceof Number) { s.tzOffset = tzv; s.hasTz = true; }
+            if (_n % 5 == 0) {
+                var t0 = System.getTimer();
+                var r = nearestPlaces(pack.places, true, s.posLat, s.posLon, s.trackDeg, 3);
+                s.cities = r[0] as Array<NearItem>;
+                s.cityAhead = r[1] as NearItem?;
+                debugTiming("cities", System.getTimer() - t0);
+            } else if (_n % 5 == 2) {
+                var t0 = System.getTimer();
+                var r = nearestPlaces(pack.places, false, s.posLat, s.posLon, s.trackDeg, 3);
+                s.marks = r[0] as Array<NearItem>;
+                s.markAhead = r[1] as NearItem?;
+                debugTiming("landmarks", System.getTimer() - t0);
+            }
+        }
+        if (_n % 60 == 30) {
+            var t1 = System.getTimer();
+            var ev = nextSunEvent(s.posLat, s.posLon, s.trackDeg, s.gsMps > 25.0 ? s.gsMps : 0.0,
+                                  s.hasAlt ? s.gpsAltM : 0.0, now, 16 * 3600);
+            if (ev == null) { s.sunEvent = 0; } else {
+                s.sunEvent = (ev[0] as Boolean) ? 1 : 2;
+                s.sunInS = ev[1] as Number;
+            }
+            debugTiming("sun", System.getTimer() - t1);
+        } else if (s.sunEvent > 0 && s.sunInS > 0) {
+            s.sunInS -= 1;
+        }
+
+        if (!tracking || state.paused) { return; }
+        s.elapsedS = now - _startS;
+        s.flownKm = tracker.flownKm.toFloat();
+        if (!s.estimated && s.fixQuality >= 3) {
+            if (s.hasAlt && s.gpsAltM > s.maxAltM) { s.maxAltM = s.gpsAltM; }
+            if (s.gsMps > s.maxGsMps) { s.maxGsMps = s.gsMps; }
+        }
+        if (s.cities.size() > 0 && s.cities[0].km <= 100 && _seenCities.indexOf(s.cities[0].name) < 0) {
+            _seenCities.add(s.cities[0].name);
+            s.citiesPassed = _seenCities.size();
+        }
+        if (s.country != null && !(s.country as String).equals("") && _seenCountries.indexOf(s.country as String) < 0) {
+            _seenCountries.add(s.country as String);
+            s.countriesSeen = _seenCountries.size();
+        }
+        if (!_halfShown && s.routeTotalKm > 0 && s.alongKm >= s.routeTotalKm / 2) {
+            _halfShown = true;
+            WatchUi.showToast("Halfway · " + Ui.thousands(s.distLeftKm.toNumber()) + " km to go", null);
+        }
+    }
+
+    // Latest SpO2 from the watch's own Pulse Ox history (no extra sensor use).
+    hidden function readSpo2(now as Number) as Void {
+        state.spo2 = 0;
+        state.spo2AgeS = -1;
+        if (!(Toybox has :SensorHistory) || !(SensorHistory has :getOxygenSaturationHistory)) { return; }
+        var it = SensorHistory.getOxygenSaturationHistory({:period => 1, :order => SensorHistory.ORDER_NEWEST_FIRST});
+        var smp = it.next();
+        if (smp == null || smp.data == null || smp.when == null) { return; }
+        var age = now - (smp.when as Time.Moment).value();
+        if (age > 2 * 3600) { return; }   // older than 2 h: treat as off
+        state.spo2 = (smp.data as Numeric).toNumber();
+        state.spo2AgeS = age;
     }
 
     // Next-zone page from the alert engine's summary.
@@ -168,6 +297,7 @@ class FlightApp extends Application.AppBase {
     function startTracking() as Void {
         tracking = true;
         state.recording = true;
+        _startS = Time.now().value();
         recorder.start();
         updateAccel();
         showPage(0, WatchUi.SLIDE_LEFT);
@@ -251,13 +381,18 @@ class FlightApp extends Application.AppBase {
         s.zonePolys = polys;
         s.nzValid = false;
         engine.setZones(pack.zones, pack.date);
+        along.setRoute(pts);
+        s.routeTotalKm = along.totalKm;
+        s.destOffset = pack.dtz;
+        s.hasTz = pack.hasTz;
         projVersion++;
     }
 
     function saveAndExit() as Void {
-        recorder.setSummary(pack.idList(), state.packDate);
+        recorder.setSummary(pack.idList(), state.packDate, state);
         recorder.save();
-        System.exit();
+        tracking = false;
+        WatchUi.switchToView(new SummaryView(), new SummaryDelegate(), WatchUi.SLIDE_UP);
     }
 
     function discardAndExit() as Void {

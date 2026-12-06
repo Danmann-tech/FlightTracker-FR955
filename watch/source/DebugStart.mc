@@ -41,6 +41,13 @@ function debugInitialView(app as FlightApp) as [WatchUi.Views, WatchUi.InputDele
         case 14: app.tracking = true; app.recorder.start(); System.println("recording " + app.recorder.isRecording()); return [new MainView(), new PageDelegate(0)];
         case 15: app.startDownload(); return [new SetupView(), new SetupDelegate()];
         case 16: new DebugFlight(app).start(); return [new TrackView(), new PageDelegate(2)];
+        case 17: s.fillDemoExtras(); return [new NearView(true), new PageDelegate(3)];
+        case 18: s.fillDemoExtras(); return [new NearView(false), new PageDelegate(4)];
+        case 19: s.fillDemoExtras(); return [new PositionView(), new PageDelegate(5)];
+        case 20: s.fillDemoExtras(); return [new LocalTimeView(), new PageDelegate(6)];
+        case 21: s.fillDemoExtras(); return [new ProgressView(), new PageDelegate(7)];
+        case 22: s.fillDemoExtras(); return [new YouView(), new PageDelegate(8)];
+        case 23: s.fillDemoExtras(); return [new SummaryView(), new SummaryDelegate()];
         case 12: s.hasPack = false; s.lastError = "Phone not connected (-104)"; s.fixQuality = 2; return [new SetupView(), new SetupDelegate()];
     }
     return null;
@@ -72,6 +79,7 @@ class DebugFlight {
         if (r.size() < 4) { System.println("no stored pack"); return; }
         _lat = r[0] / 1000.0;
         _lon = r[1] / 1000.0;
+        _app.tracker.simulated = true;
         _timer.start(method(:step), 200, true);
     }
 
@@ -83,6 +91,7 @@ class DebugFlight {
         _lat = p[0].toFloat();
         _lon = p[1].toFloat();
         _t += 30;
+        s.posLat = _lat; s.posLon = _lon; s.trackDeg = brg; s.gsMps = gs;
         var t0 = System.getTimer();
         var ev = _app.engine.update(_lat, _lon, brg, gs, 37000.0, true, _t);
         var ms = System.getTimer() - t0;
@@ -90,6 +99,13 @@ class DebugFlight {
         if (ms > _maxMs) { _maxMs = ms; }
         for (var i = 0; i < ev.size(); i++) {
             System.println("t=" + _t / 60 + " min: alert kind " + ev[i].kind + " " + ev[i].source + " " + ev[i].id + " min=" + ev[i].minutes);
+        }
+        if (_calls % 50 == 0) {
+            var c = s.cities.size() > 0 ? s.cities[0].name + " " + s.cities[0].km + " km " + (s.cities[0].rel < 0 ? "L" : "R") : "-";
+            var m = s.marks.size() > 0 ? s.marks[0].name + " " + s.marks[0].km : "-";
+            System.println("t=" + _t / 60 + " min: over " + s.country + ", next " + s.nextCountry + " in " + s.nextBorderS / 60
+                           + " min, tz " + s.tzOffset + ", along " + s.alongKm.toNumber() + "/" + s.routeTotalKm.toNumber()
+                           + ", city " + c + ", mark " + m + ", sun " + s.sunEvent + " in " + s.sunInS / 60 + " min");
         }
         if (_calls % 100 == 0) {
             System.println("calls " + _calls + " max " + _maxMs + " ms, memory " + System.getSystemStats().usedMemory);
@@ -99,4 +115,13 @@ class DebugFlight {
             System.println("done: calls " + _calls + " max " + _maxMs + " ms");
         }
     }
+}
+
+(:debug)
+function debugTiming(what as String, ms as Number) as Void {
+    System.println("timing " + what + " " + ms + " ms");
+}
+
+(:release)
+function debugTiming(what as String, ms as Number) as Void {
 }

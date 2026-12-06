@@ -87,3 +87,12 @@ Fonts: Roboto Condensed Bold (text), Roboto Black (numberHot/ThaiHot).
   arrays (no conversions in the hot loop).
 - Unit tests and the app share Application.Storage in the simulator: running the tests replaces
   the stored zone pack.
+
+## Learned in the simulator (stage 7)
+- Nearest-place search over 433 places takes 50–75 ms (cities) and ~50 ms (landmarks); the
+  sunrise/sunset search ~10 ms. They run on different ticks from each other.
+- Worst case (40 zones + 433 places, 10.8 h replay): no watchdog trips, slowest alert tick
+  97 ms, memory 183 KB of 768 KB.
+- Heart rate needs `Sensor.setEnabledSensors([SENSOR_HEARTRATE])` in a watch app. SpO2 is read
+  from `SensorHistory.getOxygenSaturationHistory` (newest sample, ≤ 2 h old), so it only shows when
+  Pulse Ox is on in the watch settings and adds no sensor use of its own.

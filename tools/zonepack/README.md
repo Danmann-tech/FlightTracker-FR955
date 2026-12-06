@@ -47,6 +47,21 @@ python3 -m venv .venv
 | `--fir-file` | VATSpy | use your own FIR GeoJSON (`properties.id` = FIR id) |
 | `--no-openaip` | | advisories only |
 | `--no-conservative` | | don't grow simplified zones outwards |
+| `--date 2026-12-08` | today | flight date, for time zones and daylight saving |
+| `--places-km` | 500 | cities and landmarks within this distance of the route |
+| `--max-cities` / `--max-landmarks` / `--max-river-points` | 250 / 200 / 150 | limits for the places parts |
+| `--no-places` | | leave out cities, landmarks, countries and time zones |
+
+## Places, countries and time zones
+- **Cities:** population ≥ 250,000 or a capital, within `--places-km` of the route.
+- **Landmarks:** mountains, mountain ranges and other regions, lakes, islands, capes, and
+  points every 75 km along major rivers. Names are limited to Latin-1 characters and 16 characters,
+  with common words abbreviated ("Mtns", "Res.").
+- **Countries:** the country below every 10 km along the route. Stretches under 40 km (fjords,
+  short hops over water) are merged. Stored as `[[km along the route, "Country"], ...]`.
+- **Time zones:** the UTC offset every 25 km along the route on the flight date (`--date`), so
+  daylight-saving time is right, plus the destination's offset.
+- Places go into their own parts (each ≤ 8 KB) after the zone parts.
 
 ## How the geometry works
 - The route is made of great-circle legs (origin → waypoints → destination).
@@ -64,6 +79,8 @@ python3 -m venv .venv
 | FIR outlines | VATSpy data project `Boundaries.geojson` (community-maintained, **not official**) | CC BY-SA 4.0 |
 | Restricted/prohibited/danger | OpenAIP API (`x-openaip-api-key`) | CC BY-NC 4.0, attribution to openaip.net |
 | Airport coordinates | OurAirports | public domain |
+| Cities, landmarks, countries | Natural Earth | public domain |
+| Time zones | timezonefinder (MIT) with timezone-boundary-builder data | ODbL, © OpenStreetMap contributors |
 | Conflict-zone advisories | you, from EASA / FAA | – |
 
 Attribution is written into each pack (`src`) and repeated in the app README.

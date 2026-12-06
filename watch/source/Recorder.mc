@@ -17,6 +17,10 @@ class Recorder {
     const F_EST = 4;
     const F_ZONE_IDS = 5;
     const F_DATA_DATE = 6;
+    const F_MAX_ALT = 7;
+    const F_ZONES = 8;
+    const F_CITIES = 9;
+    const F_COUNTRIES = 10;
     const ZONE_IDS_MAX = 160;   // bytes, incl. terminator (256 bytes per message for the app)
 
     hidden var _session as ActivityRecording.Session?;
@@ -27,6 +31,10 @@ class Recorder {
     hidden var _est as FitContributor.Field?;
     hidden var _zoneIds as FitContributor.Field?;
     hidden var _dataDate as FitContributor.Field?;
+    hidden var _maxAlt as FitContributor.Field?;
+    hidden var _nZones as FitContributor.Field?;
+    hidden var _nCities as FitContributor.Field?;
+    hidden var _nCountries as FitContributor.Field?;
     hidden var _secs as Number = 0;
 
     function initialize() {
@@ -57,6 +65,14 @@ class Recorder {
                 {:mesgType => FitContributor.MESG_TYPE_SESSION, :count => ZONE_IDS_MAX});
             _dataDate = s.createField("zone_data_date", F_DATA_DATE, FitContributor.DATA_TYPE_STRING,
                 {:mesgType => FitContributor.MESG_TYPE_SESSION, :count => 12});
+            _maxAlt = s.createField("max_gps_altitude", F_MAX_ALT, FitContributor.DATA_TYPE_FLOAT,
+                {:mesgType => FitContributor.MESG_TYPE_SESSION, :units => "m"});
+            _nZones = s.createField("zones_entered", F_ZONES, FitContributor.DATA_TYPE_UINT16,
+                {:mesgType => FitContributor.MESG_TYPE_SESSION});
+            _nCities = s.createField("cities_passed", F_CITIES, FitContributor.DATA_TYPE_UINT16,
+                {:mesgType => FitContributor.MESG_TYPE_SESSION});
+            _nCountries = s.createField("countries", F_COUNTRIES, FitContributor.DATA_TYPE_UINT8,
+                {:mesgType => FitContributor.MESG_TYPE_SESSION});
             _session = s;
         }
         (_session as ActivityRecording.Session).start();
@@ -83,8 +99,12 @@ class Recorder {
     }
 
     // Session-level summary, written when the activity is saved.
-    function setSummary(zoneIds as String, dataDate as String) as Void {
+    function setSummary(zoneIds as String, dataDate as String, s as FlightState) as Void {
         if (_session == null) { return; }
+        (_maxAlt as FitContributor.Field).setData(s.maxAltM);
+        (_nZones as FitContributor.Field).setData(s.zonesEntered);
+        (_nCities as FitContributor.Field).setData(s.citiesPassed);
+        (_nCountries as FitContributor.Field).setData(s.countriesSeen);
         if (zoneIds.length() > ZONE_IDS_MAX - 1) { zoneIds = zoneIds.substring(0, ZONE_IDS_MAX - 1); }
         (_zoneIds as FitContributor.Field).setData(zoneIds);
         (_dataDate as FitContributor.Field).setData(dataDate);

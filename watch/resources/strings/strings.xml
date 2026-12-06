@@ -14,4 +14,14 @@
     <string id="SetInterval">Update interval (s)</string>
     <string id="SetMapPage">Map page (watch maps)</string>
     <string id="SetAccel">Detect takeoff/touchdown (accelerometer, uses battery)</string>
+    <string id="SetCoord">Coordinate format</string>
+    <string id="CoordDM">Degrees, decimal minutes</string>
+    <string id="CoordDMS">Degrees, minutes, seconds</string>
+    <string id="CoordDec">Decimal degrees</string>
+    <string id="SetPCities">Page: nearest cities</string>
+    <string id="SetPLandmarks">Page: landmarks</string>
+    <string id="SetPPosition">Page: position</string>
+    <string id="SetPTime">Page: local time</string>
+    <string id="SetPProgress">Page: progress and battery</string>
+    <string id="SetPYou">Page: heart rate and SpO2</string>
 </strings>

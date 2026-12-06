@@ -71,6 +71,34 @@ class FlightState {
     var nzOnRoute as Number = 0;
     var nzInBand as Boolean = true;
 
+    // Places, route position, time, body (stage 7)
+    var cities as Array<NearItem> = [] as Array<NearItem>;
+    var cityAhead as NearItem? = null;
+    var marks as Array<NearItem> = [] as Array<NearItem>;
+    var markAhead as NearItem? = null;
+    var country as String? = null;        // null = unknown, "" = over water
+    var nextCountry as String? = null;
+    var nextBorderS as Number = -1;
+    var tzOffset as Number = 0;            // minutes
+    var hasTz as Boolean = false;
+    var destOffset as Number = 0;
+    var sunEvent as Number = 0;            // 0 none in the next 16 h, 1 sunrise, 2 sunset
+    var sunInS as Number = 0;
+    var alongKm as Float = 0.0;
+    var routeTotalKm as Float = 0.0;
+    var flownKm as Float = 0.0;
+    var elapsedS as Number = 0;
+    var batteryPct as Float = 0.0;
+    var batteryHours as Float = -1.0;
+    var heartRate as Number = 0;           // 0 = none
+    var spo2 as Number = 0;                // 0 = none
+    var spo2AgeS as Number = -1;
+    var maxAltM as Float = 0.0;
+    var maxGsMps as Float = 0.0;
+    var zonesEntered as Number = 0;
+    var citiesPassed as Number = 0;
+    var countriesSeen as Number = 0;
+
     function initialize() {
     }
 
@@ -86,6 +114,23 @@ class FlightState {
         timeLeftS = 6 * 3600 + 12 * 60;
         flownPts = [51.48, -0.46, 55.46, 12.49, 57.81, 27.69, 58.17, 44.06, 57.4, 51.0] as Array<Float>;
         posLat = 57.4; posLon = 51.0;
+    }
+
+    // Values for the stage 7 pages (mock-up v5), debug screens only.
+    function fillDemoExtras() as Void {
+        cities = [new NearItem("Izhevsk", 147, 114, 27), new NearItem("Kirov", 155, 330, -117),
+                  new NearItem("Nab. Chelny", 203, 155, 68)] as Array<NearItem>;
+        cityAhead = new NearItem("Perm", 319, 76, -12);
+        marks = [new NearItem("Vyatka R.", 114, 312, -125), new NearItem("Volga R.", 213, 214, 127),
+                 new NearItem("Kama Reservoir", 339, 65, -22)] as Array<NearItem>;
+        markAhead = new NearItem("Ural Mtns", 569, 56, -31);
+        country = "Russia"; nextCountry = "Kazakhstan"; nextBorderS = 7800;
+        tzOffset = 240; hasTz = true; destOffset = 480;
+        sunEvent = 2; sunInS = 4500;
+        alongKm = 3308.0; routeTotalKm = 9630.0; flownKm = 3308.0; elapsedS = 4 * 3600 + 21 * 60;
+        batteryPct = 64.0; batteryHours = 16.0;
+        heartRate = 72; spo2 = 93; spo2AgeS = 120;
+        timeLeftS = 7 * 3600 + 7 * 60; distLeftKm = 6322.0;
     }
 
     // Route and zones from the mock-up, for debug screens when no pack is stored.

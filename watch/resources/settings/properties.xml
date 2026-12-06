@@ -11,4 +11,11 @@
     <property id="intervalS" type="number">1</property>
     <property id="mapPage" type="boolean">false</property>
     <property id="accelDetect" type="boolean">false</property>
+    <property id="coordFormat" type="number">0</property>
+    <property id="pCities" type="boolean">true</property>
+    <property id="pLandmarks" type="boolean">true</property>
+    <property id="pPosition" type="boolean">true</property>
+    <property id="pTime" type="boolean">true</property>
+    <property id="pProgress" type="boolean">true</property>
+    <property id="pYou" type="boolean">true</property>
 </properties>
