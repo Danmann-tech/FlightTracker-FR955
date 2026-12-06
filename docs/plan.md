@@ -52,3 +52,6 @@ If one response is too large (`-402`/`-403`), the pack is split into an index an
   reports every FIR in `advisories.yaml` that it can't find.
 - OpenAIP: **personal, non-commercial use** (CC BY-NC 4.0). The attribution goes in the pack and the README.
   The API key is read from the `OPENAIP_API_KEY` environment variable.
+- 2026-12-06: no attitude indicator (a wrist-worn IMU can't measure the aircraft's pitch and roll).
+  Instead: **nearest-cities page, list layout** (mock-up v4) and a **position page**.
+  Page order: Main → Next zone → Track → Cities → Position → (Map).
