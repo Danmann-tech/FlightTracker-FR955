@@ -33,10 +33,17 @@ class Cabin {
     }
 
     // Once a second.
+    var simFt as Float = -1.0;   // debug replays: cabin altitude instead of the sensor
+
     function tick() as Void {
-        var p = pressurePa();
-        if (p == null || p <= 0) { return; }
-        var ft = Geo.pressureAltFt(p);
+        var ft = 0.0;
+        if (simFt >= 0) {
+            ft = simFt;
+        } else {
+            var p = pressurePa();
+            if (p == null || p <= 0) { return; }
+            ft = Geo.pressureAltFt(p);
+        }
         _smooth = _n == 0 ? ft : _smooth + 0.2 * (ft - _smooth);
         _buf[_i] = _smooth;
         var oldest = _n >= WINDOW_S ? _buf[(_i + 1) % (WINDOW_S + 1)] : _buf[0];

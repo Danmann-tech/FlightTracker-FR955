@@ -24,6 +24,7 @@ class FlightState {
     var trackDeg as Float = 0.0;
     var fixQuality as Number = 0;   // Position.QUALITY_* (0..4)
     var estimated as Boolean = false;
+    var routeEstimate as Boolean = false;   // no GPS fix ever: position from the planned route
     var secsSinceFix as Number = 0;
     var cabinFt as Float = 0.0;
     var hasCabin as Boolean = false;

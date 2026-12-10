@@ -20,6 +20,7 @@ class FlightApp extends Application.AppBase {
     var pack as ZonePack = new ZonePack();
     var engine as AlertEngine = new AlertEngine();
     var along as RouteAlong = new RouteAlong();
+    var routeEst as RouteEstimator = new RouteEstimator();
     var battery as BatteryForecast = new BatteryForecast();
     var coordFormat as Number = 0;
     hidden var _pages as Array<Boolean> = [true, true, true, true, true, true] as Array<Boolean>;
@@ -153,6 +154,10 @@ class FlightApp extends Application.AppBase {
         }
     }
 
+    function viewAt(i as Number) as WatchUi.View? {
+        return i >= 0 && i < _views.size() ? _views[i] : null;
+    }
+
     function pageCount() as Number {
         return _views.size();
     }
@@ -182,9 +187,11 @@ class FlightApp extends Application.AppBase {
     function tickOnce() as Void {
         tracker.tick(tracking && !state.paused);
         cabin.tick();
+        updateRouteEstimate();
         var zoneIndex = 0;
-        if (tracking && !state.paused && pack.loaded && tracker.hasFix()) {
-            engine.enabled = alertsOn;
+        if (tracking && !state.paused && pack.loaded && (tracker.hasFix() || state.routeEstimate)) {
+            // No vibrating notices on a position that is only a route estimate.
+            engine.enabled = alertsOn && !state.routeEstimate;
             var s = state;
             var events = engine.update(s.posLat, s.posLon, s.trackDeg, s.gsMps,
                                        s.gpsAltM * Geo.FT_PER_M, s.hasAlt, clockMs() / 1000);
@@ -215,7 +222,7 @@ class FlightApp extends Application.AppBase {
         var info = Activity.getActivityInfo();
         s.heartRate = (info has :currentHeartRate) && info.currentHeartRate != null ? info.currentHeartRate as Number : 0;
         if (_n % 60 == 5) { readSpo2(now); }
-        if (!tracker.hasFix()) { return; }
+        if (!tracker.hasFix() && !s.routeEstimate) { return; }
 
         if (pack.loaded) {
             s.alongKm = along.alongKm(s.posLat, s.posLon);
@@ -260,7 +267,7 @@ class FlightApp extends Application.AppBase {
 
         if (!tracking || state.paused) { return; }
         s.elapsedS = now - _startS;
-        s.flownKm = tracker.flownKm.toFloat();
+        s.flownKm = s.routeEstimate ? routeEst.alongKm : tracker.flownKm.toFloat();
         if (!s.estimated && s.fixQuality >= 3) {
             if (s.hasAlt && s.gpsAltM > s.maxAltM) { s.maxAltM = s.gpsAltM; }
             if (s.gsMps > s.maxGsMps) { s.maxGsMps = s.gsMps; }
@@ -291,6 +298,30 @@ class FlightApp extends Application.AppBase {
         if (age > 2 * 3600) { return; }   // older than 2 h: treat as off
         state.spo2 = (smp.data as Numeric).toNumber();
         state.spo2AgeS = age;
+    }
+
+    // No GPS fix at all (aisle seat): place the aircraft along the planned
+    // route from the cabin-pressure phase. Ends for good at the first real fix.
+    hidden function updateRouteEstimate() as Void {
+        var s = state;
+        if (tracker.everHadFix() || !tracking || s.paused || !pack.loaded || along.totalKm <= 0) {
+            s.routeEstimate = false;
+            return;
+        }
+        routeEst.update(clockMs() / 1000, s.phase, along.totalKm);
+        if (!routeEst.active()) { return; }
+        var p = routePointAt(along, routeEst.alongKm);
+        s.posLat = p[0];
+        s.posLon = p[1];
+        s.trackDeg = p[2] < 0 ? p[2] + 360.0 : p[2];
+        s.gsMps = (routeEst.gsKt / Geo.KT_PER_MPS).toFloat();
+        s.estimated = true;
+        s.routeEstimate = true;
+        tracker.updateRouteProgress();
+        if (_n % 60 == 0) {
+            s.flownPts.add(s.posLat);
+            s.flownPts.add(s.posLon);
+        }
     }
 
     // Next-zone page from the alert engine's summary.

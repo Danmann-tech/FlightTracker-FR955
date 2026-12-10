@@ -18,6 +18,8 @@ class Tracker {
     var simulated as Boolean = false;   // debug replays only
 
     function hasFix() as Boolean { return _hasFix || simulated; }
+
+    function everHadFix() as Boolean { return _hasFix; }
     hidden var _fixLat as Double = 0.0d;
     hidden var _fixLon as Double = 0.0d;
     hidden var _fixMs as Number = 0;

@@ -10,6 +10,16 @@ import Toybox.WatchUi;
 class MapPageView extends WatchUi.MapView {
     hidden var _version as Number = -1;
 
+    // BACK switches between the fixed view and browse mode, where the watch's
+    // own map controls pan and zoom (as in Garmin's MapSample).
+    function isBrowsing() as Boolean {
+        return getMapMode() == WatchUi.MAP_MODE_BROWSE;
+    }
+
+    function toggleBrowse() as Void {
+        setMapMode(isBrowsing() ? WatchUi.MAP_MODE_PREVIEW : WatchUi.MAP_MODE_BROWSE);
+    }
+
     function initialize() {
         MapView.initialize();
         setMapMode(WatchUi.MAP_MODE_PREVIEW);
@@ -74,7 +84,13 @@ class MapPageView extends WatchUi.MapView {
         var s = getApp().state;
         dc.setColor(Ui.K, Ui.K);
         dc.fillRectangle(0, 0, 260, 70);
-        Ui.center(dc, 38, Graphics.FONT_XTINY, Ui.G, "MAP · TO " + s.dest);
+        var browsing = isBrowsing();
+        Ui.center(dc, 38, Graphics.FONT_XTINY, Ui.G, browsing ? "MAP · BROWSE" : "MAP · TO " + s.dest);
+        if (browsing) {
+            dc.setColor(Ui.K, Ui.K);
+            dc.fillRectangle(60, 216, 140, 30);
+            Ui.center(dc, 238, Graphics.FONT_XTINY, Ui.W, "BACK: done");
+        }
         Ui.center(dc, 62, Graphics.FONT_TINY, s.estimated ? Ui.O : Ui.W,
                   Ui.hhmm(s.timeLeftS) + " · " + Ui.thousands(s.distLeftKm.toNumber()) + " km");
     }

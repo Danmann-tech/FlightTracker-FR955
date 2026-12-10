@@ -38,12 +38,15 @@ class PageDelegate extends WatchUi.BehaviorDelegate {
         _page = page;
     }
 
+    // While the map is browsing, UP/DOWN belong to the map's own controls.
     function onNextPage() as Boolean {
+        if (mapBrowsing()) { return false; }
         getApp().showPage(_page + 1, WatchUi.SLIDE_UP);
         return true;
     }
 
     function onPreviousPage() as Boolean {
+        if (mapBrowsing()) { return false; }
         getApp().showPage(_page - 1, WatchUi.SLIDE_DOWN);
         return true;
     }
@@ -55,10 +58,27 @@ class PageDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    // BACK: lap marker. Never exits while tracking.
+    // BACK: on the track page, zoom (whole route / nearby); on the map page,
+    // browse mode on/off; elsewhere a lap marker. Never exits while tracking.
     function onBack() as Boolean {
+        var v = getApp().viewAt(_page);
+        if (v instanceof TrackView) {
+            (v as TrackView).toggleZoom();
+            WatchUi.requestUpdate();
+            return true;
+        }
+        if (v instanceof MapPageView) {
+            (v as MapPageView).toggleBrowse();
+            WatchUi.requestUpdate();
+            return true;
+        }
         getApp().lap();
         return true;
+    }
+
+    hidden function mapBrowsing() as Boolean {
+        var v = getApp().viewAt(_page);
+        return (v instanceof MapPageView) && (v as MapPageView).isBrowsing();
     }
 
     function onMenu() as Boolean {

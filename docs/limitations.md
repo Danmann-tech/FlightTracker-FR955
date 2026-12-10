@@ -77,3 +77,11 @@
 - **Heart rate, SpO₂, barometer and battery drain** need the real sensors. The simulator provides none of them.
 - **The replay test flight is synthetic.** Run the replay with your own Flightradar24/FlightAware
   export (see `watch/README.md`).
+
+## After the first field test (December 2026)
+- **Route estimate without GPS** assumes the planned route and a typical speed profile (160 kt rising to 450 kt
+  over 20 min, 300 → 150 kt in the descent). Holding patterns, delays, wind and route changes aren't
+  known, so mid-flight errors of 100 km or more are normal. It needs the app started before takeoff,
+  because takeoff is detected from the cabin pressure. Airspace notices don't vibrate on a route estimate.
+- **Map browse mode** uses the watch's own map controls. While browsing, UP/DOWN belong to the map,
+  so press BACK first to change page.

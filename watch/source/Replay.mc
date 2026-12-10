@@ -58,6 +58,9 @@ class Replay {
 
         _app.replayMs = _vt * 1000;
         _app.replayEpoch = _t0 + _vt;
+        // Cabin pressure as a typical schedule of the aircraft's altitude
+        // (about 300 ft on the ground, 7,000 ft at FL370).
+        _app.cabin.simFt = (300.0 + altFt * 0.18).toFloat();
         if (gps) {
             if (_gapStart >= 0) {
                 debugLog("GPS gap of " + (_vt - _gapStart) / 60 + " min: largest dead-reckoning error "
@@ -78,6 +81,12 @@ class Replay {
         if (mem > _maxMem) { _maxMem = mem; }
         if (_vt % 1800 == 0) {
             var s = _app.state;
+            if (s.routeEstimate) {
+                debugLog("route estimate: " + _app.routeEst.alongKm.toNumber() + " km along, "
+                         + Geo.distanceKm(s.posLat, s.posLon, lat, lon).toNumber() + " km from the true position, phase " + s.phase);
+            } else if (!gps) {
+                debugLog("no GPS, no route estimate yet (phase " + s.phase + ")");
+            }
             var city = s.cities.size() > 0 ? s.cities[0].name + " " + s.cities[0].km + " km " + (s.cities[0].rel < 0 ? "L" : "R") : "-";
             debugLog("FL" + (altFt / 100).toNumber() + " " + gsKt.toNumber() + " kt, over " + s.country
                      + ", " + utcLabel(s.tzOffset) + ", " + (100.0 * s.alongKm / (s.routeTotalKm > 0 ? s.routeTotalKm : 1)).toNumber()

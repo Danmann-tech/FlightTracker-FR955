@@ -31,7 +31,7 @@ class MainView extends WatchUi.View {
         Ui.clear(dc);
 
         if (s.estimated) {
-            Ui.center(dc, 34, Graphics.FONT_XTINY, Ui.O, "NO GPS · EST");
+            Ui.center(dc, 34, Graphics.FONT_XTINY, Ui.O, s.routeEstimate ? "ROUTE ESTIMATE" : "NO GPS · EST");
         } else {
             Ui.text(dc, 124, 34, Graphics.FONT_XTINY, Ui.B, phaseName(s.phase), Graphics.TEXT_JUSTIFY_RIGHT);
             Ui.bars(dc, 132, 33, fixBars(s.fixQuality), Ui.W);
@@ -42,7 +42,11 @@ class MainView extends WatchUi.View {
         var label = (s.estimated ? "LAST GPS ALT · " : "GPS ALT · ") + (metric ? "M" : "FT");
         Ui.center(dc, 58, Graphics.FONT_XTINY, Ui.G, label);
         Ui.center(dc, 112, Graphics.FONT_NUMBER_HOT, v, s.hasAlt ? Ui.thousands(metric ? m : ft) : "---");
-        Ui.center(dc, 136, Graphics.FONT_TINY, Ui.G, s.hasAlt ? (metric ? Ui.thousands(ft) + " ft" : Ui.thousands(m) + " m") : "");
+        if (s.hasAlt) {
+            Ui.center(dc, 136, Graphics.FONT_TINY, Ui.G, metric ? Ui.thousands(ft) + " ft" : Ui.thousands(m) + " m");
+        } else if (s.routeEstimate) {
+            Ui.center(dc, 136, Graphics.FONT_XTINY, Ui.G, "needs a window seat");
+        }
 
         dc.setColor(Ui.D, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(34, 148, 226, 148);
@@ -59,7 +63,7 @@ class MainView extends WatchUi.View {
         Ui.degree(dc, 176 + w / 2 + 8, 198 - Graphics.getFontAscent(Graphics.FONT_NUMBER_MILD) + 10, v);
         Ui.text(dc, 84, 216, Graphics.FONT_XTINY, Ui.G, metric ? kt.toString() + " kt" : kmh.toString() + " km/h", Graphics.TEXT_JUSTIFY_CENTER);
         Ui.text(dc, 176, 216, Graphics.FONT_XTINY, Ui.G,
-                s.estimated ? "fix " + Ui.hhmm(s.secsSinceFix * 60) + " ago" : "true", Graphics.TEXT_JUSTIFY_CENTER);
+                s.routeEstimate ? "route" : s.estimated ? "fix " + Ui.hhmm(s.secsSinceFix * 60) + " ago" : "true", Graphics.TEXT_JUSTIFY_CENTER);
 
         // "CABIN 6,800 ft" with the value in white.
         var cab = s.hasCabin ? (metric ? Ui.thousands((s.cabinFt / 3.28084).toNumber()) + " m" : Ui.thousands(s.cabinFt.toNumber()) + " ft") : "---";
@@ -125,14 +129,15 @@ class NextZoneView extends WatchUi.View {
             drawMinutes(dc, 186, s.nzMinutes);
             Ui.center(dc, 208, Graphics.FONT_XTINY, Ui.G, s.nzMinutes >= 0 ? "TO EXIT · " + Ui.thousands(s.nzKm) + " km" : "TO EXIT");
         } else {
-            Ui.center(dc, 36, Graphics.FONT_XTINY, Ui.G, "NEXT ZONE · " + s.nzIndex + " of " + s.nzOnRoute);
+            Ui.center(dc, 36, Graphics.FONT_XTINY, s.routeEstimate ? Ui.O : Ui.G,
+                      s.routeEstimate ? "NEXT · ROUTE EST." : "NEXT ZONE · " + s.nzIndex + " of " + s.nzOnRoute);
             Ui.center(dc, 68, Graphics.FONT_TINY, Ui.O, zoneTitle(s));
             Ui.center(dc, 90, Graphics.FONT_XTINY, Ui.W, line2);
             drawMinutes(dc, 152, s.nzMinutes);
             Ui.center(dc, 176, Graphics.FONT_XTINY, Ui.G, "TO ENTRY · " + Ui.thousands(s.nzKm) + " km");
             Ui.center(dc, 206, Graphics.FONT_TINY, Ui.W, s.nzInBand ? "Outside" : "Outside band");
         }
-        Ui.center(dc, 238, Graphics.FONT_XTINY, Ui.G, date);
+        Ui.center(dc, s.routeEstimate ? 228 : 238, Graphics.FONT_XTINY, Ui.G, s.routeEstimate ? "no notices: no GPS" : date);
     }
 }
 
@@ -152,8 +157,104 @@ class TrackView extends WatchUi.View {
     hidden var _lon0 as Float = 0.0;
     hidden var _route as Array<Number> = [] as Array<Number>;
     hidden var _zones as Array<Array<Number> > = [] as Array<Array<Number> >;
+    var near as Boolean = false;   // BACK: whole route <-> nearby (about 500 km across)
 
     function initialize() { View.initialize(); }
+
+    function toggleZoom() as Void {
+        near = !near;
+    }
+
+    // ---- nearby: centred on the aircraft, north up, about 500 km across.
+    hidden const NEAR_KM = 500.0;
+
+    hidden function nearXY(lat as Float, lon as Float, s as FlightState, kx as Float, k as Float) as Array<Number> {
+        var dLon = Geo.nearLon(lon, s.posLon).toFloat() - s.posLon;
+        return [(130 + dLon * kx * k).toNumber(), (143 - (lat - s.posLat) * 111.2 * k).toNumber()] as Array<Number>;
+    }
+
+    hidden function drawNear(dc as Dc, s as FlightState) as Void {
+        var k = (BOX_R - BOX_L) / NEAR_KM;                      // px per km
+        var kx = (111.2 * Math.cos(Math.toRadians(s.posLat))).toFloat();
+        // Zones within reach, thinned to 2 px.
+        dc.setColor(Ui.O, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        var zones = getApp().pack.zones;
+        for (var z = 0; z < zones.size(); z++) {
+            var zn = zones[z];
+            if (Geo.distanceKm(s.posLat, s.posLon, zn.cLat, zn.cLon) - zn.radKm > NEAR_KM * 0.6) { continue; }
+            var p = zn.pts;
+            var fx = 0, fy = 0, lx = 0, ly = 0;
+            for (var i = 0; i < p.size(); i += 2) {
+                var q = nearXY(p[i] / 1000.0, (p[i + 1] / 1000.0).toFloat(), s, kx, k);
+                if (i == 0) { fx = q[0]; fy = q[1]; lx = fx; ly = fy; continue; }
+                var dx = q[0] - lx;
+                var dy = q[1] - ly;
+                if (dx * dx + dy * dy < 4 && i + 2 < p.size()) { continue; }
+                dc.drawLine(lx, ly, q[0], q[1]);
+                lx = q[0];
+                ly = q[1];
+            }
+            dc.drawLine(lx, ly, fx, fy);
+        }
+        // Planned route, dashed.
+        dc.setColor(Ui.G, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(1);
+        var r = s.routePts;
+        for (var i = 0; i + 3 < r.size(); i += 2) {
+            var a = nearXY(r[i], r[i + 1], s, kx, k);
+            var b = nearXY(r[i + 2], r[i + 3], s, kx, k);
+            if ((a[0] < -200 && b[0] < -200) || (a[0] > 460 && b[0] > 460)) { continue; }
+            dashed(dc, a[0], a[1], b[0], b[1]);
+        }
+        // Flown path: the last 200 points.
+        var f = s.flownPts;
+        dc.setColor(s.estimated ? Ui.O : Ui.W, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(3);
+        var i0 = f.size() - 400;
+        if (i0 < 0) { i0 = 0; }
+        var px = 0, py = 0;
+        for (var i = i0; i + 1 < f.size(); i += 2) {
+            var q = nearXY(f[i], f[i + 1], s, kx, k);
+            if (i > i0) { dc.drawLine(px, py, q[0], q[1]); }
+            px = q[0];
+            py = q[1];
+        }
+        dc.drawLine(px, py, 130, 143);
+        dc.setPenWidth(1);
+        // Nearest cities (from the cities page), by bearing and distance.
+        var items = [] as Array<NearItem>;
+        items.addAll(s.cities);
+        if (s.cityAhead != null) { items.add(s.cityAhead as NearItem); }
+        for (var i = 0; i < items.size(); i++) {
+            var it = items[i];
+            if (it.km > NEAR_KM / 2) { continue; }
+            var a = Math.toRadians(it.bearing);
+            var cx = (130 + Math.sin(a) * it.km * k).toNumber();
+            var cy = (143 - Math.cos(a) * it.km * k).toNumber();
+            dc.setColor(Ui.G, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(cx, cy, 4);
+            var left = cx > 130;
+            Ui.text(dc, left ? cx - 8 : cx + 8, cy + 6, Graphics.FONT_XTINY, Ui.G,
+                    fitText(dc, it.name, Graphics.FONT_XTINY, 90), left ? Graphics.TEXT_JUSTIFY_RIGHT : Graphics.TEXT_JUSTIFY_LEFT);
+        }
+        Ui.plane(dc, 130, 143, s.trackDeg, s.estimated ? Ui.O : Ui.W);
+        // Scale bar: 100 km.
+        var len = (100 * k).toNumber();
+        var x0 = 116 - len / 2;
+        dc.setColor(Ui.W, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawLine(x0, 222, x0 + len, 222);
+        dc.drawLine(x0, 217, x0, 227);
+        dc.drawLine(x0 + len, 217, x0 + len, 227);
+        dc.setPenWidth(1);
+        Ui.text(dc, x0 + len + 6, 228, Graphics.FONT_XTINY, Ui.G, "100 km", Graphics.TEXT_JUSTIFY_LEFT);
+        Ui.text(dc, 126, 250, Graphics.FONT_XTINY, Ui.G, "N", Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.setColor(Ui.G, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[136, 235], [131, 244], [141, 244]]);
+        dc.fillRectangle(135, 243, 3, 7);
+        Ui.hint(dc, Ui.BTN_BACK, Ui.W);
+    }
 
     hidden function project(lat as Float, lon as Float) as Array<Number> {
         lon = Geo.nearLon(lon, _lon0).toFloat();  // pack longitudes are unwrapped
@@ -228,9 +329,13 @@ class TrackView extends WatchUi.View {
         var s = getApp().state;
         Ui.clear(dc);
         dc.setAntiAlias(true);
-        Ui.center(dc, 36, Graphics.FONT_XTINY, Ui.G, "TO " + s.dest);
+        Ui.center(dc, 36, Graphics.FONT_XTINY, Ui.G, (near ? "NEARBY · TO " : "TO ") + s.dest);
         Ui.center(dc, 60, Graphics.FONT_TINY, s.estimated ? Ui.O : Ui.W,
                   Ui.hhmm(s.timeLeftS) + " · " + Ui.thousands(s.distLeftKm.toNumber()) + " km");
+        if (near) {
+            if (s.routePts.size() >= 4 || s.flownPts.size() >= 2) { drawNear(dc, s); }
+            return;
+        }
         if (_version != getApp().projVersion) {
             // Projecting is heavy with big packs: do it in its own frame.
             rebuild(s);

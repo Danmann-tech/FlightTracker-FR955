@@ -77,3 +77,15 @@ Also seen in the replay: the country below (United Kingdom › Belgium › Germa
 Bulgaria › Turkey › Iraq › water › UAE), UTC offsets from +0 to +3:30 (Iranian waters) and
 +4, sunset predicted along the track, the nearest city with its side (e.g. Istanbul 7 km left,
 Baghdad 45 km left), 2 zones entered, 39 cities passed, 12 countries, and peak memory 150 KB.
+
+## After the first field test (December 2026)
+Field test, two flights: CBR–MEL (A220-300, aisle seat: no GPS all flight) and MEL–CBR (737-800,
+window seat: full GPS all flight; data looked accurate). Changes and checks:
+
+- **False "touchdown" during descent:** jolts now need confirmation (see limitations). 5 unit tests.
+- **No-GPS route estimate**, replayed on the synthetic EGLL–OMDB flight with GPS off for the whole flight and
+  cabin pressure from a typical schedule. Takeoff was found from the cabin climb. The error grew to ~200–250 km after
+  4–6 h of cruise (the flight was faster than the 450 kt model). The descent step brought it to **34 km** at
+  minute 390. No notices vibrated. Countries, time zones and nearest cities followed the flight. Peak memory 150 KB.
+- **Map browse / track zoom:** run without errors in the simulator. Browse-mode button handling needs a check
+  on the watch (the simulator here wasn't operated by hand).

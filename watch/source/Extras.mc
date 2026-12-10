@@ -57,6 +57,86 @@ class RouteAlong {
     }
 }
 
+// Point at km along the route: [lat, lon, true bearing of that segment].
+function routePointAt(r as RouteAlong, km as Float) as Array<Float> {
+    var n = r.pts.size() / 2;
+    if (n < 2) { return [0.0, 0.0, 0.0] as Array<Float>; }
+    if (km <= 0) { km = 0.0; }
+    if (km >= r.totalKm) { km = r.totalKm; }
+    var i = 0;
+    while (i + 2 < n && r.cum[i + 1] < km) { i++; }
+    var seg = r.cum[i + 1] - r.cum[i];
+    var f = seg > 0 ? (km - r.cum[i]) / seg : 0.0;
+    var la = r.pts[2 * i];
+    var lo = r.pts[2 * i + 1];
+    var lb = r.pts[2 * i + 2];
+    var ob = Geo.nearLon(r.pts[2 * i + 3], lo).toFloat();
+    var brg = Geo.bearing(la, lo, lb, ob).toFloat();
+    return [la + f * (lb - la), Geo.normLon((lo + f * (ob - lo)).toDouble()).toFloat(), brg] as Array<Float>;
+}
+
+// Position along the planned route when there has never been a GPS fix.
+// Takeoff = the cabin-pressure phase leaving "ground" (minus the 30 s the
+// phase needs to settle). Speed: 160 kt at takeoff rising to 450 kt after
+// 20 min; when the cabin starts its descent, the estimate jumps forward to at
+// least DESCENT_KM before the destination and slows from 300 to 150 kt over
+// 25 min; back on the ground it is the destination. Unit-tested.
+class RouteEstimator {
+    const DESCENT_KM = 230.0;
+    const MIN_FLIGHT_S = 900;     // ignore "descent"/"ground" in the first 15 min
+    var takeoffS as Number = -1;
+    var descentS as Number = -1;
+    var landedS as Number = -1;
+    var alongKm as Float = 0.0;
+    var gsKt as Float = 0.0;
+    hidden var _lastS as Number = -1;
+
+    function initialize() {
+    }
+
+    function active() as Boolean {
+        return takeoffS >= 0;
+    }
+
+    function update(nowS as Number, phase as Phase, totalKm as Float) as Void {
+        var dt = _lastS < 0 ? 0 : nowS - _lastS;
+        _lastS = nowS;
+        if (takeoffS < 0) {
+            if (phase == PHASE_CLIMB || phase == PHASE_CRUISE) {
+                takeoffS = nowS - 30;
+                dt = 30;
+            } else {
+                gsKt = 0.0;
+                return;
+            }
+        }
+        if (landedS >= 0) {
+            gsKt = 0.0;
+            alongKm = totalKm;
+            return;
+        }
+        var t = nowS - takeoffS;
+        if (t > MIN_FLIGHT_S && phase == PHASE_GROUND) {
+            landedS = nowS;
+            alongKm = totalKm;
+            gsKt = 0.0;
+            return;
+        }
+        if (descentS < 0 && t > MIN_FLIGHT_S && phase == PHASE_DESCENT) {
+            descentS = nowS;
+            if (alongKm < totalKm - DESCENT_KM) { alongKm = totalKm - DESCENT_KM; }
+        }
+        if (descentS >= 0) {
+            var f = (nowS - descentS) / 1500.0;
+            gsKt = (300.0 - 150.0 * (f > 1 ? 1.0 : f)).toFloat();
+        } else {
+            gsKt = t < 1200 ? (160.0 + 290.0 * t / 1200.0).toFloat() : 450.0;
+        }
+        alongKm += (gsKt * 1.852 * dt / 3600.0).toFloat();
+        if (alongKm > totalKm) { alongKm = totalKm; }
+    }
+}
+
 // Value of a [[km, v], ...] segment list at km (the last entry starting at or before km).
 function segmentAt(segs as Array, km as Float) as Object? {
     var v = null;

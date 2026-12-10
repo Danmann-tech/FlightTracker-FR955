@@ -56,13 +56,20 @@ and BACK leaves the app. It's shown again under hold UP › **About**. The full 
 1. Build and publish the zone pack (`tools/zonepack/README.md`, `docs/hosting.md`).
 2. With the phone connected: start the app, then hold **UP** › **Download zones**. The setup screen
    shows the route, the zone count and the data date.
-3. In a window seat, wait for the GPS bars, then press **START**.
+3. In a window seat, wait for the GPS bars, then press **START**. Start the app **before takeoff**:
+   without GPS it uses the cabin pressure to notice takeoff.
+
+**No GPS at all** (aisle seat): the setup screen says "No GPS yet". If no fix ever comes, the app
+estimates the position along the planned route in the zone pack: takeoff from the cabin pressure starting to
+change, then typical airliner speeds, and about 230 km before the destination when the cabin starts its
+descent. Everything is marked "ROUTE ESTIMATE", GPS altitude shows "---", and airspace notices don't
+vibrate. The first real GPS fix ends the estimate.
 
 ## Buttons
 | Button | Data pages | Alert showing |
 |---|---|---|
 | START (top right) | pause, then Resume / Save / Discard | dismiss (never pauses) |
-| BACK (bottom right) | lap marker | dismiss |
+| BACK (bottom right) | lap marker; on the **track** page: whole route ↔ nearby zoom; on the **map** page: browse mode on/off (the watch's map controls then pan and zoom) | dismiss |
 | UP / DOWN (left) | previous / next page | dismiss, then change page |
 | hold UP | menu: download zones, zone list, alerts on/off, about, save & exit | – |
 

@@ -55,9 +55,15 @@ class SetupView extends WatchUi.View {
                 Ui.center(dc, 162, Graphics.FONT_XTINY, Ui.G, s.lastError);
             }
         }
-        Ui.text(dc, 124, 200, Graphics.FONT_TINY, Ui.W, "GPS", Graphics.TEXT_JUSTIFY_RIGHT);
-        Ui.bars(dc, 132, 198, fixBars(s.fixQuality), Ui.W);
-        Ui.center(dc, 234, Graphics.FONT_XTINY, Ui.W, "START to begin");
+        if (s.fixQuality < 2) {
+            Ui.center(dc, 196, Graphics.FONT_TINY, Ui.O, "No GPS yet");
+            Ui.center(dc, 216, Graphics.FONT_XTINY, Ui.G, "a window seat helps");
+            Ui.center(dc, 238, Graphics.FONT_XTINY, Ui.W, "START to begin");
+        } else {
+            Ui.text(dc, 124, 200, Graphics.FONT_TINY, Ui.W, "GPS", Graphics.TEXT_JUSTIFY_RIGHT);
+            Ui.bars(dc, 132, 198, fixBars(s.fixQuality), Ui.W);
+            Ui.center(dc, 234, Graphics.FONT_XTINY, Ui.W, "START to begin");
+        }
         Ui.hint(dc, Ui.BTN_START, 0x55FF55);
     }
 }
