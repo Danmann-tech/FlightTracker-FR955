@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Flight Tracker for FR955: screen mock-up v6</title>
+<title>Flight Tracker for FR955: screen mock-up v7</title>
 <style>
   @font-face { font-family: RCB; src: url(fonts/RobotoCondensed-Bold.ttf); }
   @font-face { font-family: RCR; src: url(fonts/RobotoCondensed-Regular.ttf); }
@@ -38,7 +38,7 @@
 </head>
 <body>
 <header>
-  <h1>Flight Tracker for Forerunner 955: screen mock-up v6</h1>
+  <h1>Flight Tracker for Forerunner 955: screen mock-up v7</h1>
   <div class="sub">Every screen is a 260 × 260 SVG at device pixels. It uses only the 64-colour MIP palette (each channel 00/55/AA/FF) and the watch's own fonts
   (Roboto Condensed Bold and Roboto Black, copied from the SDK) at the fr955 sizes. Example values: cruise FL370, cabin 6,800 ft, 480 kt, zone 22 min ahead.
   Advisory ids and FIR codes are placeholders (CZIB-XXXX, FIR XXXX). They are not real advisories.</div>
@@ -99,6 +99,16 @@
   <p>Example values are consistent: 34 % of EGLL–VHHH, 3,308 km flown, 6,322 km and 7:07 to go at 480 kt.</p>
 </div>
 <div class="grid" id="g-v5"></div>
+
+<h2>New in v7: after the first field test</h2>
+<div class="sub" style="max-width:900px;margin-bottom:14px">
+  <ul>
+    <li><b>Track view zoom:</b> BACK switches between the whole route and "nearby" (about 500 km across, centred on the aircraft, with nearby cities). BACK still adds a lap on the other pages.</li>
+    <li><b>Map page browse:</b> BACK switches the watch's map to browse mode, where the watch's own buttons pan and zoom; BACK again returns to the fixed view (as in Garmin's map sample). The map itself is illustrative.</li>
+    <li><b>No GPS:</b> the setup screen says so and suggests a window seat. If there's never a fix, the app estimates the position along the planned route: takeoff from the cabin pressure starting to change, then typical airliner speeds. Everything is marked "ROUTE EST.", and airspace notices don't vibrate on a route estimate.</li>
+  </ul>
+</div>
+<div class="grid" id="g-v7"></div>
 
 <h2>New in v6: disclaimer (first launch, and Menu › About)</h2>
 <div class="sub" style="max-width:900px;margin-bottom:14px">Shown until accepted with START on the last page; BACK leaves the app. Pages 1–2 are the aviation warning required by the Connect IQ App Review Guidelines, word for word.</div>
@@ -440,6 +450,55 @@ DISC.forEach((lines, p) => {
       last ? [['START','accept'],['BACK','leave app']] : [['DOWN','next'],['UP','back']], body);
 });
 
+// ---------- v7: field-test changes ----------
+add('g-v7', 'Track: nearby (BACK)', 'About 500 km across, centred on the aircraft, north up, with nearby cities. BACK returns to the whole route.',
+  [['BACK','whole route'],['DOWN','cities'],['UP','next zone']],
+  t(130,36,'xt',C.G,'NEARBY · TO VHHH') +
+  t(130,60,'ti',C.W,'7:07 · 6,322 km') +
+  `<path d="M 30 150 L 128 136 L 240 118" stroke="${C.G}" stroke-width="2" stroke-dasharray="5 4" fill="none"/>` +
+  `<path d="M 30 150 L 128 136" stroke="${C.W}" stroke-width="3" fill="none"/>` +
+  `<path d="M 196 104 L 232 96 L 240 128 L 214 140 Z" fill="none" stroke="${C.O}" stroke-width="2"/>` +
+  `<circle cx="152" cy="164" r="4" fill="${C.G}"/>` + t(160,170,'xt',C.G,'Izhevsk','start') +
+  `<circle cx="104" cy="96" r="4" fill="${C.G}"/>` + t(96,102,'xt',C.G,'Kirov','end') +
+  `<circle cx="178" cy="196" r="4" fill="${C.G}"/>` + t(170,202,'xt',C.G,'Nab. Chelny','end') +
+  `<g transform="translate(128 136) rotate(87)"><path d="M 0 -10 L 7 7 L 0 3 L -7 7 Z" fill="${C.W}" stroke="#000" stroke-width="1"/></g>` +
+  `<line x1="96" y1="222" x2="138" y2="222" stroke="${C.W}" stroke-width="2"/><line x1="96" y1="217" x2="96" y2="227" stroke="${C.W}" stroke-width="2"/><line x1="138" y1="217" x2="138" y2="227" stroke="${C.W}" stroke-width="2"/>` +
+  t(144,228,'xt',C.G,'100 km','start') +
+  t(130,250,'xt',C.G,'N ↑') + hint('back'));
+
+add('g-setup', 'Setup: no GPS yet', 'Shown while there is no fix: the app still records cabin altitude and phase, and uses the route estimate if no fix ever comes.',
+  [['START','start tracking'],['hold UP','menu']],
+  t(130,42,'xt',C.G,'FLIGHT TRACKER') +
+  t(130,82,'md',C.W,'EGLL – VHHH') +
+  t(130,106,'xt',C.G,'9,640 km great circle') +
+  t(130,144,'ti',C.W,'14 zones loaded') +
+  t(130,166,'xt',C.G,'Data 2026-12-04') +
+  t(130,196,'ti',C.O,'No GPS yet') +
+  t(130,216,'xt',C.G,'a window seat helps') +
+  t(130,238,'xt',C.W,'START to begin') + hint('start', C.GR));
+
+add('g-v7', 'Main: route estimate', 'No GPS fix at all: position, speed and track estimated along the planned route; no GPS altitude. Cabin altitude stays measured.',
+  [['DOWN','next zone'],['UP','you']],
+  t(130,34,'xt',C.O,'ROUTE ESTIMATE') +
+  t(130,58,'xt',C.G,'GPS ALT · FT') +
+  t(130,112,'nh',C.D,'---') +
+  t(130,136,'xt',C.G,'needs a window seat') +
+  `<line x1="34" y1="148" x2="226" y2="148" stroke="${C.D}"/><line x1="130" y1="156" x2="130" y2="212" stroke="${C.D}"/>` +
+  t(84,166,'xt',C.G,'GS · EST') + t(176,166,'xt',C.G,'TRK · EST') +
+  t(84,198,'nm',C.O,'450') + t(176,198,'nm',C.O,'087°') +
+  t(84,216,'xt',C.G,'typical') + t(176,216,'xt',C.G,'route') +
+  `<text x="130" y="240" style="font:${F.xt}" text-anchor="middle" fill="${C.G}">CABIN <tspan fill="${C.W}">6,800 ft</tspan></text>`);
+
+add('g-v7', 'Next zone: route estimate', 'Zones ahead are still shown, but notices don\'t vibrate while the position is only a route estimate.',
+  [['DOWN','track'],['UP','main']],
+  t(130,36,'xt',C.O,'NEXT · ROUTE EST.') +
+  t(130,68,'ti',C.O,'EASA CZIB-XXXX') +
+  t(130,90,'xt',C.W,'FIR XXXX · all levels') +
+  t(118,152,'nh',C.O,'25') + t(156,152,'ti',C.O,'min','start') +
+  t(130,176,'xt',C.G,'TO ENTRY · about 340 km') +
+  t(130,206,'ti',C.W,'Outside') +
+  t(130,228,'xt',C.G,'no notices: no GPS'));
+
 // OPTIONAL MAP PAGE (setting "Map page", off by default). Background is illustrative only:
 // the real one is the watch's own map (WatchUi.MapView), whose look the app cannot control.
 const mapBase = (withMap) => (withMap ?
@@ -462,6 +521,12 @@ add('g-pages', 'Map (optional): with map data', 'Off by default; turn it on with
   [['DOWN','main'],['UP','you']], mapBase(true));
 add('g-pages', 'Map (optional): no map data', 'Where no map region is installed on the watch (most oceans and other continents), only the lines are shown. That is why the drawn track view stays the default.',
   [['DOWN','main'],['UP','you']], mapBase(false));
+add('g-v7', 'Map: browse (BACK)', 'The watch\'s own map controls pan and zoom; BACK returns to the fixed view. Background illustrative.',
+  [['BACK','fixed view'],['map buttons','pan / zoom']],
+  mapBase(true).replace('MAP · TO VHHH', 'MAP · BROWSE') + `<rect x="60" y="216" width="140" height="30" fill="#000"/>` +
+  t(130,238,'xt',C.W,'BACK: done') + hint('back'));
+
+
 
 // ALERTS
 const alertCommon = (rest) => rest + hint('back');
