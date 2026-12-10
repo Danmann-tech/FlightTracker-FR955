@@ -20,8 +20,10 @@
   when the cabin pressure barely changes on short or low flights.
 - **Dead reckoning** keeps the last track and ground speed. A turn during a GPS gap is not followed.
   In the replay, a 12-minute gap on a straight leg gave the error reported in `report.md`.
-- **Takeoff/touchdown detection** (off by default) uses fixed accelerometer thresholds that
-  haven't been tuned on a real flight. Your own arm movement can trigger it.
+- **Takeoff/touchdown detection** (off by default) uses fixed accelerometer thresholds. Since the
+  first field test (a false "touchdown" during descent), a jolt only counts once it's confirmed: touchdown needs
+  the ground speed to drop below 80 kt within 90 s (or, without GPS, the phase to become ground);
+  takeoff needs 140 kt or the climb phase within 2 min. The lap is added when the event is confirmed.
 
 ## Alerts
 - **Look-ahead follows the current track** as a great circle for up to 2 hours. It does not
