@@ -8,3 +8,4 @@ bin/
 .zonepack-token
 pack.json
 *.egg-info/
+pack-*.json
