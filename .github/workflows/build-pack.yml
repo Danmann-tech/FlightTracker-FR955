@@ -1,0 +1,81 @@
+# Build the zone pack for a flight and publish it to GitHub Pages.
+# Start it from the GitHub app or github.com: Actions › Build zone pack › Run workflow.
+# Setup: docs/hosting-actions.md
+name: Build zone pack
+
+on:
+  workflow_dispatch:
+    inputs:
+      origin:
+        description: "From (airport code, e.g. YSCB)"
+        required: true
+      dest:
+        description: "To (airport code, e.g. YMML)"
+        required: true
+      via:
+        description: "Waypoints (optional): airport codes or lat,lon, separated by spaces"
+        required: false
+        default: ""
+      date:
+        description: "Flight date YYYY-MM-DD (empty = today)"
+        required: false
+        default: ""
+      width_km:
+        description: "Corridor width in km"
+        required: false
+        default: "300"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Reuse downloaded map data
+        uses: actions/cache@v4
+        with:
+          path: tools/zonepack/.cache
+          key: zonepack-data-${{ hashFiles('tools/zonepack/src/zonepack/places.py', 'tools/zonepack/src/zonepack/sources.py') }}
+          restore-keys: zonepack-data-
+
+      - name: Install the zone pack tool
+        run: pip install ./tools/zonepack
+
+      - name: Build the pack
+        env:
+          # Form inputs go in through the environment (never pasted into the script).
+          ORIGIN: ${{ inputs.origin }}
+          DEST: ${{ inputs.dest }}
+          VIA: ${{ inputs.via }}
+          DATE: ${{ inputs.date }}
+          WIDTH_KM: ${{ inputs.width_km }}
+          PACK_TOKEN: ${{ secrets.PACK_TOKEN }}
+          OPENAIP_API_KEY: ${{ secrets.OPENAIP_API_KEY }}
+        run: bash tools/zonepack/ci_build.sh
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

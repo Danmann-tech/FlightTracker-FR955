@@ -9,3 +9,5 @@ bin/
 pack.json
 *.egg-info/
 pack-*.json
+_site/
+tools/zonepack/out/

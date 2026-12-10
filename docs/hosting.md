@@ -1,5 +1,8 @@
 # Hosting the zone pack on GitHub Pages
 
+**Easier:** build and publish from your phone with GitHub Actions, as described in [hosting-actions.md](hosting-actions.md).
+This page describes building on your computer and publishing by hand.
+
 The watch fetches the pack over HTTPS through the Garmin Connect app on your
 phone. GitHub Pages serves `.json` as `application/json`, which is what the
 watch's JSON request expects.
