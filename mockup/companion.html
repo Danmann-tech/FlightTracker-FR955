@@ -88,6 +88,16 @@
   .lock .la .p { height:5px; background:#38383a; border-radius:3px; margin-top:8px; overflow:hidden; }
   .lock .la .p i { display:block; height:100%; width:42%; background:#30d158; }
 
+  .phone .seg { display:flex; background:#1c1c1e; border-radius:9px; padding:2px; margin-bottom:12px; font-size:12.5px; font-weight:600; }
+  .phone .seg span { flex:1; text-align:center; padding:5px; border-radius:7px; color:#d1d1d6; }
+  .phone .seg span.on { background:#636366; color:#fff; }
+  .phone .ms { color:#8e8e93; font-size:11.5px; font-weight:400; }
+  .phone .src { display:flex; width:44px; height:6px; border-radius:3px; overflow:hidden; background:#38383a; flex:none; }
+  .phone .src i { display:block; height:100%; width:100%; }
+  .sw { background:#0a84ff; } .sp { background:#30d158; } .se { background:#ff9f0a; }
+  .phone .stats div:nth-child(n+4) { border-top:0; }
+  .phone .map { height:170px; border-radius:11px; overflow:hidden; background:#16222e; }
+  .phone .chart { height:96px; padding:4px 8px; }
   /* ---------- watch ---------- */
   .wcard { background:var(--card); border-radius:10px; padding:14px; width:calc(var(--s) * 260px + 28px); }
   .wcard svg { width:calc(var(--s) * 260px); height:calc(var(--s) * 260px); display:block; }
@@ -135,6 +145,7 @@ whenever it has a good fix, and falls back to the route estimate if the phone's 
     <div class="body">
       <div class="nav"><span></span><span></span></div>
       <div class="title">Trips</div>
+      <div class="seg"><span class="on">Upcoming</span><span>Past</span></div>
       <div class="chip"><span class="dot g"></span>Forerunner 955 · connected</div>
       <div class="label">Next</div>
       <div class="group trip">
@@ -340,6 +351,110 @@ whenever it has a good fix, and falls back to the route estimate if the phone's 
 
 </div>
 
+<h2>iPhone: after the flight (past trips)</h2>
+<div class="sub" style="max-width:1000px;margin-bottom:12px">When you choose Save &amp; exit, the watch sends the phone a small trip record: the summary, about 200 track points with
+their position source, and one-minute samples of altitude, cabin altitude, heart rate and SpO₂ (about 6 KB for a 1-hour flight, 40 KB for 14 hours).
+The full FIT recording still goes to Garmin Connect as before. Example values below: the two Canberra–Melbourne flights from your field test,
+redrawn as if the phone relay had been on for the aisle seat.</div>
+<div class="grid">
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>19:05</span><span class="sr">5G ▮▮▮ 64%</span></div>
+    <div class="body">
+      <div class="title" style="margin-top:8px">Trips</div>
+      <div class="seg"><span>Upcoming</span><span class="on">Past</span></div>
+      <div class="stats">
+        <div><b>14</b><span>flights</span></div><div><b>18,420</b><span>km</span></div><div><b>9</b><span>countries</span></div>
+      </div>
+      <div class="label">December 2026</div>
+      <div class="group">
+        <div class="row"><span class="k"><b>YMML → YSCB</b><br><span class="ms">Tue 8 Dec · 1:02 · 468 km</span></span><span class="src"><i class="sw"></i></span></div>
+        <div class="row"><span class="k"><b>YSCB → YMML</b><br><span class="ms">Fri 4 Dec · 1:08 · 471 km</span></span><span class="src"><i class="se" style="width:12%"></i><i class="sp" style="width:88%"></i></span></div>
+      </div>
+      <div class="label">November 2026</div>
+      <div class="group">
+        <div class="row"><span class="k"><b>VHHH → YSSY</b><br><span class="ms">Sun 15 Nov · 8:51 · 7,390 km</span></span><span class="src"><i class="sw" style="width:70%"></i><i class="se" style="width:30%"></i></span></div>
+        <div class="row"><span class="k"><b>EGLL → VHHH</b><br><span class="ms">Thu 5 Nov · 12:40 · 9,702 km</span></span><span class="src"><i class="sw" style="width:55%"></i><i class="sp" style="width:45%"></i></span></div>
+      </div>
+      <div class="tabbar"><div class="on"><i>✈︎</i>Trips</div><div><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+    </div>
+  </div>
+  <div class="cap"><h3>9. Past trips</h3><p>Totals for all saved flights, then each flight with its date, flight time and distance.
+  The small bar shows where the position came from: <b style="color:#64b5ff">watch GPS</b>, <b style="color:#30d158">phone relay</b>, <b style="color:#ff9f0a">estimate</b>.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>19:06</span><span class="sr">5G ▮▮▮ 64%</span></div>
+    <div class="body">
+      <div class="nav"><span>‹ Past</span><b>Fri 4 Dec</b><span>Share</span></div>
+      <div class="map" id="tripmap"></div>
+      <div class="route" style="font-size:20px;font-weight:700;margin-top:8px">YSCB → YMML</div>
+      <div class="ms" style="margin-bottom:8px">Canberra → Melbourne · takeoff 07:41 · landing 08:49</div>
+      <div class="stats">
+        <div><b>1:08</b><span>flight time</span></div><div><b>471</b><span>km flown</span></div><div><b>462</b><span>max kt</span></div>
+        <div><b>37,000</b><span>max ft</span></div><div><b>6,600</b><span>max cabin ft</span></div><div><b>Left</b><span>window side</span></div>
+      </div>
+      <div class="group">
+        <div class="row"><span class="k">Position source</span><span class="v">88% phone</span></div>
+        <div class="row"><span class="k">Cities passed</span><span class="v">6 ›</span></div>
+        <div class="row"><span class="k">Charts</span><span class="v">›</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="cap"><h3>10. Trip: overview</h3><p>The flown track on a map (Apple Maps in the real app), coloured by position source, with the planned great circle dashed.
+  Taxi, climb-out and the last minutes before landing were estimates here because the phone was still in a pocket.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>19:06</span><span class="sr">5G ▮▮▮ 64%</span></div>
+    <div class="body">
+      <div class="nav"><span>‹ Fri 4 Dec</span><b>Charts</b><span></span></div>
+      <div style="height:10px"></div>
+      <div class="label">Altitude · ft</div>
+      <div class="group chart" id="ch-alt"></div>
+      <div class="label">Heart rate · bpm</div>
+      <div class="group chart" id="ch-hr"></div>
+      <div class="label">Blood oxygen · SpO₂</div>
+      <div class="group chart" id="ch-spo2"></div>
+      <div class="foot" style="margin-top:2px">For information only. Not a medical measurement.</div>
+    </div>
+  </div>
+  <div class="cap"><h3>11. Trip: charts</h3><p>GPS altitude with cabin altitude underneath, heart rate, and the watch's occasional SpO₂ readings.
+  Scrub with a finger to see values at one moment; the map marker follows.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>19:07</span><span class="sr">5G ▮▮▮ 63%</span></div>
+    <div class="body" style="background:#0b0b0c">
+      <div class="nav"><span>‹ Fri 4 Dec</span><b>Cities passed</b><span></span></div>
+      <div style="height:10px"></div>
+      <div class="group">
+        <div class="row"><span class="k"><b>Canberra</b><br><span class="ms">departure · 07:41</span></span><span class="v">–</span></div>
+        <div class="row"><span class="k"><b>Yass</b><br><span class="ms">07:47 · 9 km right</span></span><span class="v">R</span></div>
+        <div class="row"><span class="k"><b>Wagga Wagga</b><br><span class="ms">08:06 · 21 km left</span></span><span class="v">L</span></div>
+        <div class="row"><span class="k"><b>Albury</b><br><span class="ms">08:17 · 34 km left</span></span><span class="v">L</span></div>
+        <div class="row"><span class="k"><b>Wangaratta</b><br><span class="ms">08:23 · 12 km right</span></span><span class="v">R</span></div>
+        <div class="row"><span class="k"><b>Melbourne</b><br><span class="ms">arrival · 08:49</span></span><span class="v">–</span></div>
+      </div>
+      <div class="label">Export</div>
+      <div class="group">
+        <div class="row"><span class="k">Share card (image)</span><span class="v">›</span></div>
+        <div class="row"><span class="k">GPX track</span><span class="v">›</span></div>
+        <div class="row"><span class="k">CSV (one row per minute)</span><span class="v">›</span></div>
+      </div>
+      <div class="row" style="justify-content:center;color:#ff453a">Delete trip</div>
+    </div>
+  </div>
+  <div class="cap"><h3>12. Cities, export</h3><p>Cities and landmarks passed, with time and which window they were on.
+  Export opens the iOS share sheet. Deleting a trip removes it from the phone only, not from Garmin Connect.</p></div>
+  </div>
+
+</div>
+
 <h2>Watch: what changes</h2>
 <div class="sub" style="max-width:1000px;margin-bottom:12px">The watch app gains a phone message handler. Packs from the phone go into the same storage slots as downloaded packs.
 Phone fixes go through the same tracker as watch GPS fixes, marked with their source. The FIT recording gets a "position source" field
@@ -459,6 +574,51 @@ function fitCheck() {
   });
 }
 document.fonts.ready.then(fitCheck);
+
+// ---------- past-trip drawings (phone screens) ----------
+(function(){
+  const LON0=143.3, LON1=150.6, LAT0=-34.2, LAT1=-39.4, Wd=254, Ht=170;
+  const P=(lon,lat)=>[((lon-LON0)/(LON1-LON0)*Wd).toFixed(1), ((lat-LAT0)/(LAT1-LAT0)*Ht).toFixed(1)];
+  const coast=[[150.6,-35.4],[150.2,-35.9],[150.0,-36.7],[149.95,-37.5],[149.4,-37.8],[148.3,-37.8],[147.6,-38.0],[146.9,-38.6],[146.4,-38.85],[146.3,-39.15],[145.9,-38.9],[145.5,-38.55],[145.1,-38.45],[144.95,-38.0],[144.7,-38.2],[144.6,-38.3],[144.1,-38.45],[143.6,-38.8],[143.3,-38.9]];
+  const land='M '+P(143.3,-34.2).join(' ')+' L '+P(150.6,-34.2).join(' ')+' '+coast.map(c=>'L '+P(...c).join(' ')).join(' ')+' Z';
+  const cbr=[149.19,-35.31], mel=[144.84,-37.67];
+  // flown track: slight curve south of the great circle, three source segments
+  const pts=[]; for(let i=0;i<=40;i++){const f=i/40; pts.push([cbr[0]+(mel[0]-cbr[0])*f, cbr[1]+(mel[1]-cbr[1])*f - Math.sin(f*Math.PI)*0.12]);}
+  const seg=(a,b)=>'M '+pts.slice(a,b+1).map(p=>P(...p).join(' ')).join(' L ');
+  const cities=[['Wagga Wagga',147.37,-35.12,1],['Albury',146.92,-36.08,1],['Wangaratta',146.31,-36.36,-1]];
+  const map=`<svg viewBox="0 0 ${Wd} ${Ht}" width="${Wd}" height="${Ht}">
+    <rect width="${Wd}" height="${Ht}" fill="#16222e"/><path d="${land}" fill="#24303a" stroke="#3b4a56" stroke-width="1"/>
+    <line x1="${P(...cbr)[0]}" y1="${P(...cbr)[1]}" x2="${P(...mel)[0]}" y2="${P(...mel)[1]}" stroke="#8e8e93" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="${seg(0,3)}" stroke="#ff9f0a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="${seg(3,37)}" stroke="#30d158" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="${seg(37,40)}" stroke="#ff9f0a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    ${cities.map(c=>{const [x,y]=P(c[1],c[2]);return `<circle cx="${x}" cy="${y}" r="2.5" fill="#d1d1d6"/><text x="${c[3]>0? +x+5 : +x-5}" y="${c[3]>0? +y-4 : +y+12}" text-anchor="${c[3]>0?'start':'end'}" fill="#aeb4ba" font-size="9.5" font-family="-apple-system,system-ui">${c[0]}</text>`;}).join('')}
+    ${[[cbr,'YSCB'],[mel,'YMML']].map(([c,l])=>{const [x,y]=P(...c);return `<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="#000" stroke-width="1.5"/><text x="${+x+(l==='YSCB'?-8:7)}" y="${+y+15}" fill="#fff" font-size="10.5" font-weight="700" text-anchor="${l==='YSCB'?'end':'start'}" font-family="-apple-system,system-ui">${l}</text>`;}).join('')}
+    <g font-size="9" font-family="-apple-system,system-ui" fill="#d1d1d6"><rect x="6" y="${Ht-22}" width="150" height="16" rx="8" fill="#000" opacity=".55"/>
+    <rect x="14" y="${Ht-16}" width="10" height="4" fill="#0a84ff"/><text x="27" y="${Ht-11}">watch</text>
+    <rect x="58" y="${Ht-16}" width="10" height="4" fill="#30d158"/><text x="71" y="${Ht-11}">phone</text>
+    <rect x="102" y="${Ht-16}" width="10" height="4" fill="#ff9f0a"/><text x="115" y="${Ht-11}">estimate</text></g></svg>`;
+  document.getElementById('tripmap').innerHTML=map;
+
+  // charts: 68 minutes, x 0..248, y in box height 88
+  const CW=234, CH=88, N=68;
+  const xs=m=>(m/N*(CW-30)+28).toFixed(1);
+  const line=(f,lo,hi,col,w=2)=>{let d=''; for(let m=0;m<=N;m++){const v=f(m); if(v==null) continue; d+=(d?' L ':'M ')+xs(m)+' '+(CH-12-(v-lo)/(hi-lo)*(CH-20)).toFixed(1);} return `<path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linejoin="round"/>`;};
+  const axis=(lo,hi,lbl)=>`<g font-size="8.5" fill="#8e8e93" font-family="-apple-system,system-ui">
+    <text x="0" y="12">${lbl[1]}</text><text x="0" y="${CH-10}">${lbl[0]}</text>
+    <line x1="28" y1="${CH-12}" x2="${CW}" y2="${CH-12}" stroke="#38383a"/>
+    <text x="28" y="${CH}" >07:41</text><text x="${CW}" y="${CH}" text-anchor="end">08:49</text><text x="${xs(34)}" y="${CH}" text-anchor="middle">08:15</text></g>`;
+  const alt=m=> m<2?0: m<20? Math.min(37000,(m-2)*2100): m<44? 37000 : m<66? Math.max(0,37000-(m-44)*1700) : 0;
+  const cab=m=> Math.min(6600, alt(m)*0.19);
+  document.getElementById('ch-alt').innerHTML=`<svg width="${CW}" height="${CH}">${axis(0,40000,['0','40k'])}${line(alt,0,40000,'#0a84ff')}${line(cab,0,40000,'#bf5af2')}
+    <g font-size="8.5" font-family="-apple-system,system-ui"><text x="${xs(26)}" y="22" fill="#64b5ff">GPS</text><text x="${xs(26)}" y="${CH-26}" fill="#d59cf7">cabin</text></g></svg>`;
+  const hr=m=> 72 + (m<4? 14-m*2 : 0) + Math.round(5*Math.sin(m/5)) + (m>60? 8:0);
+  document.getElementById('ch-hr').innerHTML=`<svg width="${CW}" height="${CH}">${axis(50,100,['50','100'])}${line(hr,50,100,'#ff453a')}</svg>`;
+  const spo=[[3,98],[18,95],[31,94],[45,94],[58,96],[67,98]];
+  let dots=spo.map(([m,v])=>`<circle cx="${xs(m)}" cy="${(CH-12-(v-88)/(100-88)*(CH-20)).toFixed(1)}" r="3.5" fill="#64d2ff"/><text x="${xs(m)}" y="${(CH-20-(v-88)/(100-88)*(CH-20)).toFixed(1)}" fill="#8e8e93" font-size="8.5" text-anchor="${m>60?'end':'middle'}" font-family="-apple-system,system-ui">${v}%</text>`).join('');
+  document.getElementById('ch-spo2').innerHTML=`<svg width="${CW}" height="${CH}">${axis(88,100,['88','100'])}${dots}</svg>`;
+})();
+
 </script>
 </body>
 </html>
