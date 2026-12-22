@@ -1,0 +1,234 @@
+import CoreLocation
+import FlightKit
+import SwiftUI
+
+@MainActor
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var tokenText = ""
+    @AppStorage("sendEvery") private var sendEvery = 5.0
+    @AppStorage("pauseWhenWatchGPS") private var pauseWhenWatchGPS = true
+    @AppStorage("liveActivity") private var liveActivity = true
+
+    var body: some View {
+        @Bindable var model = model
+        Form {
+            Section {
+                LabeledContent("Device", value: model.linkState == .noDevice ? "none" : model.link.deviceName)
+                LabeledContent("Status", value: model.linkState.label)
+                if model.hasRealSDK {
+                    Button("Choose another watch") { model.link.chooseDevice() }
+                    Toggle("Demo mode (simulated watch)", isOn: $model.demoMode)
+                        .onChange(of: model.demoMode) { model.switchLink() }
+                }
+            } header: { Text("Watch") } footer: {
+                if model.hasRealSDK {
+                    Text("Choosing the watch opens Garmin Connect's device picker; that's how Garmin's iOS SDK works.")
+                } else {
+                    Text("This build has no Garmin Connect IQ SDK (or runs in the simulator), so it uses a simulated watch. See ios/README.md to add the SDK.")
+                }
+            }
+            if let sim = model.simulated {
+                Section {
+                    Toggle("Watch has GPS", isOn: Binding(get: { sim.watchHasGPS }, set: { sim.watchHasGPS = $0 }))
+                    if sim.flying {
+                        Button("End demo flight (sends trip record)") { sim.endFlight() }
+                    } else {
+                        Button("Start demo flight") {
+                            let t = model.store.current ?? model.store.upcoming.first
+                            let p = t.flatMap { model.store.pack(for: $0.id) } ?? DemoData.pack
+                            sim.startFlight(route: p?.route ?? [], origin: p?.origin ?? "YSCB", dest: p?.dest ?? "YMML")
+                        }
+                    }
+                    Button("Add demo trips") { model.addDemoTrip() }
+                } header: { Text("Demo watch") } footer: {
+                    Text("The demo flight runs ten times faster than real time. Turn off \"Watch has GPS\" to see auto relay start.")
+                }
+            }
+            Section {
+                TextField("you/flight-tracker", text: $model.repo)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                SecureField(model.hasToken ? "Saved in Keychain" : "Access token", text: $tokenText)
+                    .onSubmit { if !tokenText.isEmpty { model.token = tokenText; tokenText = "" } }
+                if !tokenText.isEmpty {
+                    Button("Save token") { model.token = tokenText; tokenText = "" }
+                } else if model.hasToken {
+                    Button("Remove token", role: .destructive) { model.token = "" }
+                }
+                TextField("Pack URL (https://…/pack.json)", text: $model.packURL)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+            } header: { Text("Pack builder") } footer: {
+                Text("A fine-grained token that can only run this repository's workflows (Actions: read and write). It never leaves the Keychain except to start the workflow. The pack URL is on the workflow's summary page.")
+            }
+            Section {
+                Toggle("Auto relay", isOn: $model.autoRelay)
+                Stepper("Send every \(Int(sendEvery)) s", value: $sendEvery, in: 2...15)
+                    .onChange(of: sendEvery) { model.relay.sendEvery = sendEvery }
+                Toggle("Pause when watch has GPS", isOn: $pauseWhenWatchGPS)
+                    .onChange(of: pauseWhenWatchGPS) { model.relay.pauseWhenWatchHasGPS = pauseWhenWatchGPS }
+                Toggle("Lock Screen status", isOn: $liveActivity)
+                    .onChange(of: liveActivity) { model.relay.liveActivityOn = liveActivity }
+                LabeledContent("Location access", value: authText(model.relay.authorization))
+                if model.relay.authorization != .authorizedAlways {
+                    Button("Allow location") { model.relay.requestPermission() }
+                }
+            } header: { Text("GPS relay") } footer: {
+                Text("Auto relay starts the phone's GPS when the watch has had no fix for 2 minutes. From 2 hours before departure it keeps a low-power location session so it can hear the watch; that needs \"Always\" location access.")
+            }
+        }
+        .navigationTitle("Settings")
+    }
+}
+
+func authText(_ s: CLAuthorizationStatus) -> String {
+    switch s {
+    case .authorizedAlways: return "Always"
+    case .authorizedWhenInUse: return "While using"
+    case .denied: return "Denied (Settings app)"
+    case .restricted: return "Restricted"
+    default: return "Not asked yet"
+    }
+}
+
+// MARK: - Relay
+
+@MainActor
+struct RelayView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let r = model.relay
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            List {
+                Section {
+                    VStack(spacing: 10) {
+                        AccuracyRing(mode: r.mode, accuracy: r.last.map { Int($0.horizontalAccuracy) })
+                        Text(headline).font(.title3.bold())
+                        Text(subline).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                }
+                if r.mode == .relaying, let l = r.last {
+                    Section {
+                        HStack {
+                            stat(l.speed >= 0 ? "\(Int(l.speed * Geo.ktPerMps))" : "–", "kt")
+                            stat(l.verticalAccuracy > 0 ? Fmt.thousands(Int(l.altitude * Geo.ftPerM)) : "–", "ft GPS")
+                            stat(l.course >= 0 ? String(format: "%03d°", Int(l.course)) : "–", "track")
+                        }
+                    }
+                }
+                if r.mode == .searching {
+                    Section {
+                        Label {
+                            Text("Place the phone **against the window**, screen facing you. Your neighbour's window works too. Give it 1–2 minutes.")
+                        } icon: { Image(systemName: "iphone.gen3.radiowaves.left.and.right") }
+                    }
+                }
+                if r.mode == .paused {
+                    Section {
+                        LabeledContent("Watch GPS", value: model.status.map { $0.watchHasOwnGPS ? "good fix" : "none" } ?? "?")
+                        LabeledContent("Phone GPS", value: r.last.map { "±\(Int($0.horizontalAccuracy)) m" } ?? "none")
+                        if let b = r.batteryUsed, let t = r.startedAt {
+                            let h = max(0.1, Date().timeIntervalSince(t) / 3600)
+                            LabeledContent("Battery", value: "\(b)% used · \(Int(Double(b) / h))% / hour")
+                        }
+                        if let t = r.startedAt { LabeledContent("Relaying for", value: Fmt.duration(Int(Date().timeIntervalSince(t)))) }
+                    }
+                }
+                Section {
+                    check("Bluetooth to watch", model.linkState == .connected)
+                    check("Watch app answering", model.status != nil)
+                    LabeledContent("Watch's own GPS", value: watchGPSText)
+                    LabeledContent("Location access", value: authText(r.authorization))
+                } footer: {
+                    Text("Flight mode is fine: it turns off radios that transmit. Keep Bluetooth on.")
+                }
+                Section {
+                    if r.isOn {
+                        Button("Stop relay", role: .destructive) { r.stop() }
+                    } else {
+                        Button("Start relay") { r.start() }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Relay")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { WatchChip() } }
+    }
+
+    private var headline: String {
+        switch model.relay.mode {
+        case .off: return "Relay off"
+        case .armed: return "Auto relay ready"
+        case .searching: return "Searching"
+        case .relaying: return "Sending to watch"
+        case .paused: return "Paused"
+        }
+    }
+
+    private var subline: String {
+        let r = model.relay
+        switch r.mode {
+        case .off: return "Sends the iPhone's GPS to the watch when the watch can't see the sky (aisle seat)."
+        case .armed: return "Starts by itself if the watch loses GPS for 2 minutes."
+        case .searching:
+            if let t = r.startedAt, r.startedAutomatically { return "No phone GPS yet · started automatically at \(t.hm)" }
+            return "No phone GPS yet. Nothing is sent until there is a fix."
+        case .relaying:
+            let ago = r.lastSent.map { Int(Date().timeIntervalSince($0)) } ?? 0
+            return "Last sent \(ago) s ago · \(r.fixesSent) fixes"
+        case .paused: return "The watch has its own GPS. The relay restarts if it loses it."
+        }
+    }
+
+    private var watchGPSText: String {
+        guard let s = model.status else { return "unknown" }
+        if s.watchHasOwnGPS { return "good" }
+        return s.ownFixAgeS < 0 ? "none" : "lost \(Fmt.duration(s.ownFixAgeS)) ago"
+    }
+
+    private func stat(_ v: String, _ label: String) -> some View {
+        VStack { Text(v).font(.title3.bold()).monospacedDigit(); Text(label).font(.caption).foregroundStyle(.secondary) }
+            .frame(maxWidth: .infinity)
+    }
+
+    private func check(_ title: String, _ ok: Bool) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle").foregroundStyle(ok ? .green : .orange)
+        }
+    }
+}
+
+/// Ring coloured by phone GPS accuracy: green under 50 m, orange under 500 m, red above.
+@MainActor
+struct AccuracyRing: View {
+    let mode: Relay.Mode
+    let accuracy: Int?
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color(.tertiarySystemFill), lineWidth: 10)
+            Circle().trim(from: 0, to: mode == .relaying || mode == .paused ? 1 : 0.25)
+                .stroke(color, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                if let a = accuracy, mode == .relaying || mode == .paused {
+                    Text("±\(a) m").font(.title2.bold())
+                    Text("phone GPS").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Image(systemName: mode == .off ? "location.slash" : "location").font(.title)
+                }
+            }
+        }
+        .frame(width: 130, height: 130)
+    }
+
+    private var color: Color {
+        guard let a = accuracy, mode == .relaying || mode == .paused else { return .yellow }
+        if mode == .paused { return .gray }
+        return a < 50 ? .green : a < 500 ? .orange : .red
+    }
+}

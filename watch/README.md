@@ -53,9 +53,11 @@ and BACK leaves the app. It's shown again under hold UP › **About**. The full 
 `store/disclaimer.md`.
 
 ## Before each flight
-1. Build and publish the zone pack (`tools/zonepack/README.md`, `docs/hosting.md`).
-2. With the phone connected: start the app, then hold **UP** › **Download zones**. The setup screen
-   shows the route, the zone count and the data date.
+1. With the iPhone companion app (`ios/README.md`): add the trip, tap **Build pack**. The phone builds
+   it on GitHub and sends it to the watch; the setup screen then says "Pack from phone".
+   Without the app: build and publish the pack (`tools/zonepack/README.md`, `docs/hosting-actions.md`), then
+   with the phone connected hold **UP** › **Download zones**. The setup screen shows the route, the zone
+   count and the data date.
 3. In a window seat, wait for the GPS bars, then press **START**. Start the app **before takeoff**:
    without GPS it uses the cabin pressure to notice takeoff.
 
@@ -65,18 +67,26 @@ change, then typical airliner speeds, and about 230 km before the destination wh
 descent. Everything is marked "ROUTE ESTIMATE", GPS altitude shows "---", and airspace notices don't
 vibrate. The first real GPS fix ends the estimate.
 
+**Phone GPS relay** (iPhone companion app): the phone sends its GPS every 5 s. The watch uses it only
+while it has no fix of its own (its own GPS always wins), shows "PHONE ±14 m" on the main page, and
+records the source in the FIT field `position_source` (0 watch, 1 phone, 2 dead reckoning, 3 route
+estimate). If the phone's fixes stop for 30 s you get one "Phone GPS lost" notice. Hold **UP** ›
+**Phone GPS relay** asks the phone to start or stop it; **Pack from phone** asks for the trip's saved pack
+(works in flight without internet). After **Save & exit**, the watch sends the phone a small trip record
+(one sample a minute); it's kept on the watch until the phone has it.
+
 ## Buttons
 | Button | Data pages | Alert showing |
 |---|---|---|
 | START (top right) | pause, then Resume / Save / Discard | dismiss (never pauses) |
 | BACK (bottom right) | lap marker; on the **track** page: whole route ↔ nearby zoom; on the **map** page: browse mode on/off (the watch's map controls then pan and zoom) | dismiss |
 | UP / DOWN (left) | previous / next page | dismiss, then change page |
-| hold UP | menu: download zones, zone list, alerts on/off, about, save & exit | – |
+| hold UP | menu: pack from phone, phone GPS relay, download zones, zone list, alerts on/off, about, save & exit | – |
 
 Pages: Main → Next zone → Track → Cities → Landmarks → Position → Local time → Progress → You → (Map).
 
 ## Testing
-**Unit tests** (36, Monkey C `Test` module; the simulator must be running):
+**Unit tests** (53, Monkey C `Test` module; the simulator must be running):
 ```bash
 "$SDK/bin/connectiq" &
 "$SDK/bin/monkeyc" -d fr955 -f monkey.jungle -o bin/test.prg -y "$KEY" --unit-test

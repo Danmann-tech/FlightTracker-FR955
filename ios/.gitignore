@@ -1,0 +1,4 @@
+FlightTrackerNoSDK.xcodeproj/
+build/
+.swiftpm/
+FlightKit/.build/

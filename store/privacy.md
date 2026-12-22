@@ -13,6 +13,8 @@ account as a normal activity if you save it.
 | Barometric pressure (cabin altitude) | display, flight phase | same as above |
 | Heart rate, SpO2 (from the watch's own history) | display on the "You" page | not recorded by the app beyond what your watch already records |
 | Battery level | battery forecast | stays on the watch |
+| Position, altitude, speed, flight phase, cabin altitude, heart rate, SpO2, battery, route and pack date | the optional Flight Tracker iPhone companion app: live map, auto relay, and a trip record (one sample a minute) after you save the activity | sent over Bluetooth only to **your own** iPhone, and only while the companion app is running. The companion app keeps it on the phone; it doesn't upload it |
+| GPS fixes from your iPhone | position when the watch has no GPS (aisle seat) | received from your own companion app; used like the watch's GPS |
 | Zone pack URL (a setting you enter) | downloading your zone pack | the watch asks the Garmin Connect app on your phone to fetch this one URL. No personal data is sent with the request. The web host you chose sees an ordinary download request (for example your phone's IP address) |
 
 The app has no analytics, advertising, accounts or tracking. It doesn't contact the developer.

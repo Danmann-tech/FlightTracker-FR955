@@ -1,0 +1,161 @@
+import FlightKit
+import SwiftUI
+
+/// Build and send: GitHub build, download, sending to the watch, watch confirms.
+@MainActor
+struct TripDetailView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let tripId: UUID
+    @State private var editing = false
+    @State private var confirmDelete = false
+
+    var body: some View {
+        if let trip = model.store.trips.first(where: { $0.id == tripId }) {
+            content(trip)
+        } else {
+            Text("Trip deleted").foregroundStyle(.secondary)
+        }
+    }
+
+    private func content(_ trip: PlannedTrip) -> some View {
+        let job = model.jobs[trip.id]
+        let busy = job != nil && job?.error == nil && job?.step != .done && !(job?.step == .send && job?.status == "Saved on the phone")
+        return List {
+            Section {
+                StepRow(n: 1, title: buildTitle(trip, job), detail: buildDetail(trip, job), state: state(.build, trip, job))
+                StepRow(n: 2, title: "Downloaded", detail: downloadDetail(trip, job), state: state(.download, trip, job))
+                StepRow(n: 3, title: "Sending to watch", detail: sendDetail(trip, job), state: state(.send, trip, job),
+                        progress: job.flatMap { $0.totalBytes > 0 && $0.step == .send ? Double($0.sentBytes) / Double($0.totalBytes) : nil })
+                StepRow(n: 4, title: "Watch confirms", detail: trip.packState == .onWatch ? "Checked and saved · \(trip.sentToWatch?.formatted(date: .omitted, time: .shortened) ?? "")" : "Checks the pack and saves it",
+                        state: state(.confirm, trip, job))
+                if let e = job?.error {
+                    Label(e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.subheadline)
+                }
+            } footer: {
+                Text("Flight Tracker must be open on the watch to receive the pack. If it isn't, the watch asks you to open it. The pack stays on the phone, so you can send it again in flight without internet.")
+            }
+            Section {
+                if trip.pack == nil {
+                    Button("Build pack") { Task { await model.buildAndSend(trip) } }.disabled(busy)
+                    Button("Download pack built elsewhere") { Task { await model.downloadOnly(trip) } }.disabled(busy)
+                } else {
+                    Button(trip.packState == .onWatch ? "Send to watch again" : "Send to watch") { Task { await model.sendPack(trip) } }
+                        .disabled(busy)
+                    Button("Rebuild with today's data") { Task { await model.buildAndSend(trip) } }.disabled(busy)
+                }
+                if busy && (job?.step == .send || job?.step == .confirm) {
+                    Button("Cancel sending", role: .destructive) { model.cancelSend(trip) }
+                }
+            }
+            if let p = trip.pack {
+                Section("Pack contents") {
+                    LabeledContent("Zones", value: "\(p.zones)")
+                    LabeledContent("Cities", value: "\(p.cities)")
+                    LabeledContent("Landmarks", value: "\(p.landmarks)")
+                    LabeledContent("Countries", value: p.countries.joined(separator: ", "))
+                    LabeledContent("Advisory data", value: p.dataDate)
+                    LabeledContent("Offline map", value: p.mapBytes == 0 ? "none"
+                                   : p.mapBytes >= 1_048_576 ? String(format: "%.1f MB ✓", Double(p.mapBytes) / 1_048_576)
+                                   : "\(max(1, p.mapBytes / 1024)) KB ✓")
+                }
+            }
+            Section("Flight") {
+                LabeledContent("Departure", value: trip.departure.formatted(date: .abbreviated, time: .shortened))
+                NavigationLink {
+                    SeatView(trip: Binding(get: { model.store.trips.first { $0.id == trip.id } ?? trip },
+                                           set: { model.store.upsert($0) }))
+                } label: {
+                    LabeledContent("Seat", value: trip.seat.isEmpty ? "not set" : "\(trip.seat) · \(trip.seatInfo?.description ?? "")")
+                }
+                LabeledContent("Auto relay", value: model.autoRelay ? (trip.wantsAutoRelay ? "on (aisle or middle seat)" : "on") : "off in Settings")
+                Button("Delete trip", role: .destructive) { confirmDelete = true }
+            }
+        }
+        .navigationTitle(trip.route)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { Button("Edit") { editing = true } }
+        .sheet(isPresented: $editing) { NavigationStack { NewTripView(trip: trip, editing: true) } }
+        .confirmationDialog("Delete \(trip.route)?", isPresented: $confirmDelete) {
+            Button("Delete trip and its pack", role: .destructive) { model.store.delete(trip); dismiss() }
+        }
+    }
+
+    private func state(_ s: PackJob.Step, _ t: PlannedTrip, _ j: PackJob?) -> StepRow.State {
+        if let j {
+            if j.step.rawValue > s.rawValue { return .done }
+            if j.step == s { return j.error != nil ? .failed : .active }
+            return .waiting
+        }
+        switch s {
+        case .build, .download: return t.pack != nil ? .done : .waiting
+        case .send, .confirm: return t.packState == .onWatch ? .done : .waiting
+        case .done: return .done
+        }
+    }
+
+    private func buildTitle(_ t: PlannedTrip, _ j: PackJob?) -> String {
+        if j?.step == .build && j?.error == nil { return "Building on GitHub" }
+        return t.pack != nil || (j?.step.rawValue ?? 0) > 0 ? "Built on GitHub" : "Build on GitHub"
+    }
+
+    private func buildDetail(_ t: PlannedTrip, _ j: PackJob?) -> String {
+        if let j, j.step == .build { return j.status.isEmpty ? "Starting" : j.status }
+        guard let p = t.pack else { return "Runs the Build zone pack workflow" }
+        var s = p.builtAt.formatted(date: .abbreviated, time: .shortened)
+        if let sec = p.buildSeconds { s = "\(sec / 60) min \(sec % 60) s" }
+        if let n = p.runNumber { s += " · run #\(n)" }
+        return s
+    }
+
+    private func downloadDetail(_ t: PlannedTrip, _ j: PackJob?) -> String {
+        if let j, j.step == .download { return j.status }
+        guard let p = t.pack else { return "Pack and offline map from GitHub Pages" }
+        return String(format: "%.1f KB", Double(p.sizeBytes) / 1024) + " · \(p.parts) part\(p.parts == 1 ? "" : "s") · advisories \(shortDate(p.dataDate))"
+    }
+
+    private func sendDetail(_ t: PlannedTrip, _ j: PackJob?) -> String {
+        if let j, j.step == .send || j.step == .confirm { return j.status }
+        if t.packState == .onWatch { return "Sent \(t.sentToWatch?.formatted(date: .abbreviated, time: .shortened) ?? "")" }
+        return "Over Bluetooth, via Garmin Connect"
+    }
+}
+
+@MainActor
+struct StepRow: View {
+    enum State { case waiting, active, done, failed }
+    let n: Int
+    let title: String
+    let detail: String
+    let state: State
+    var progress: Double? = nil
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack {
+                Circle().fill(fill).frame(width: 24, height: 24)
+                switch state {
+                case .done: Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white)
+                case .failed: Image(systemName: "xmark").font(.caption.bold()).foregroundStyle(.white)
+                case .active: ProgressView().controlSize(.mini).tint(.white)
+                case .waiting: Text("\(n)").font(.caption.bold()).foregroundStyle(.secondary)
+                }
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(state == .waiting ? .secondary : .primary)
+                Text(detail).font(.caption).foregroundStyle(.secondary)
+                if let p = progress { ProgressView(value: p).tint(.blue) }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var fill: Color {
+        switch state {
+        case .done: return .green
+        case .failed: return .orange
+        case .active: return .blue
+        case .waiting: return Color(.tertiarySystemFill)
+        }
+    }
+}
