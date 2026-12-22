@@ -32,6 +32,9 @@ class MainView extends WatchUi.View {
 
         if (s.estimated) {
             Ui.center(dc, 34, Graphics.FONT_XTINY, Ui.O, s.routeEstimate ? "ROUTE ESTIMATE" : "NO GPS · EST");
+        } else if (s.source == SRC_PHONE) {
+            Ui.phone(dc, 78, 21, 0x55FF55);
+            Ui.text(dc, 93, 34, Graphics.FONT_XTINY, 0x55FF55, "PHONE ±" + s.phoneAccM + " m", Graphics.TEXT_JUSTIFY_LEFT);
         } else {
             Ui.text(dc, 124, 34, Graphics.FONT_XTINY, Ui.B, phaseName(s.phase), Graphics.TEXT_JUSTIFY_RIGHT);
             Ui.bars(dc, 132, 33, fixBars(s.fixQuality), Ui.W);

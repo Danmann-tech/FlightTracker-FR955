@@ -30,6 +30,21 @@ class SetupView extends WatchUi.View {
         Ui.center(dc, 42, Graphics.FONT_XTINY, Ui.G, "FLIGHT TRACKER");
         Ui.center(dc, 82, Graphics.FONT_MEDIUM, Ui.W, s.origin + " – " + s.dest);
 
+        if (s.downloading && s.rxParts > 0) {
+            Ui.center(dc, 132, Graphics.FONT_TINY, Ui.W, "Receiving from phone");
+            dc.setColor(Ui.D, Graphics.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(70, 152, 120, 8, 4);
+            var w = 120 * s.rxPart / s.rxParts;
+            if (w > 0) {
+                dc.setColor(Ui.B, Graphics.COLOR_TRANSPARENT);
+                dc.fillRoundedRectangle(70, 152, w < 8 ? 8 : w, 8, 4);
+            }
+            Ui.center(dc, 184, Graphics.FONT_XTINY, Ui.G,
+                      s.rxKb.equals("") ? "part " + s.rxPart + " of " + s.rxParts : s.rxKb);
+            Ui.center(dc, 234, Graphics.FONT_XTINY, Ui.W, "BACK to cancel");
+            Ui.hint(dc, Ui.BTN_BACK, Ui.W);
+            return;
+        }
         if (s.downloading) {
             Ui.center(dc, 134, Graphics.FONT_TINY, Ui.W, "Downloading zones");
             var lit = _tick % 6;
@@ -46,8 +61,13 @@ class SetupView extends WatchUi.View {
 
         if (s.hasPack) {
             Ui.center(dc, 106, Graphics.FONT_XTINY, Ui.G, Ui.thousands(s.routeKm.toNumber()) + " km great circle");
-            Ui.center(dc, 144, Graphics.FONT_TINY, Ui.W, s.zoneCount + " zones loaded");
-            Ui.center(dc, 166, Graphics.FONT_XTINY, Ui.G, "Data " + s.packDate);
+            if (s.packFromPhone) {
+                Ui.center(dc, 142, Graphics.FONT_TINY, Ui.W, "Pack from phone");
+                Ui.center(dc, 164, Graphics.FONT_XTINY, Ui.G, s.zoneCount + " zones · data " + s.packDate);
+            } else {
+                Ui.center(dc, 144, Graphics.FONT_TINY, Ui.W, s.zoneCount + " zones loaded");
+                Ui.center(dc, 166, Graphics.FONT_XTINY, Ui.G, "Data " + s.packDate);
+            }
         } else {
             Ui.center(dc, 116, Graphics.FONT_TINY, Ui.O, "No zone pack");
             Ui.center(dc, 140, Graphics.FONT_XTINY, Ui.W, "Tracking only, alerts off");
@@ -55,7 +75,11 @@ class SetupView extends WatchUi.View {
                 Ui.center(dc, 162, Graphics.FONT_XTINY, Ui.G, s.lastError);
             }
         }
-        if (s.fixQuality < 2) {
+        if (s.source == SRC_PHONE && getApp().tracker.phoneRecent()) {
+            Ui.phone(dc, 76, 186, 0x55FF55);
+            Ui.text(dc, 92, 200, Graphics.FONT_TINY, Ui.W, "Phone GPS", Graphics.TEXT_JUSTIFY_LEFT);
+            Ui.center(dc, 234, Graphics.FONT_XTINY, Ui.W, "START to begin");
+        } else if (s.fixQuality < 2) {
             Ui.center(dc, 196, Graphics.FONT_TINY, Ui.O, "No GPS yet");
             Ui.center(dc, 216, Graphics.FONT_XTINY, Ui.G, "a window seat helps");
             Ui.center(dc, 238, Graphics.FONT_XTINY, Ui.W, "START to begin");
@@ -89,6 +113,7 @@ class AlertInfo {
     var trackDeg as Number = 0;
     var gsKt as Number = 0;
     var lastFixS as Number = 0;
+    var phone as Boolean = false;   // GPS lost: the fixes came from the phone
 
     function initialize(k as AlertKind) { kind = k; }
 }
@@ -178,6 +203,15 @@ class AlertView extends WatchUi.View {
                 Ui.center(dc, 208, Graphics.FONT_XTINY, Ui.G, "Data from " + a.dataDate);
                 break;
             case ALERT_GPS_LOST:
+                if (a.phone) {
+                    band(dc, Ui.G, "PHONE GPS LOST");
+                    Ui.center(dc, 100, Graphics.FONT_TINY, Ui.W, "No fixes from phone");
+                    Ui.center(dc, 126, Graphics.FONT_TINY, Ui.W, "for " + a.lastFixS + " s");
+                    Ui.center(dc, 160, Graphics.FONT_XTINY, Ui.O, "Position is now an estimate");
+                    Ui.center(dc, 184, Graphics.FONT_XTINY, Ui.G, "Check the phone is at");
+                    Ui.center(dc, 204, Graphics.FONT_XTINY, Ui.G, "the window and unlocked");
+                    break;
+                }
                 band(dc, Ui.G, "GPS SIGNAL LOST");
                 Ui.center(dc, 98, Graphics.FONT_TINY, Ui.W, "Position is now");
                 Ui.center(dc, 124, Graphics.FONT_TINY, Ui.O, "an estimate");

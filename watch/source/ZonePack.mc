@@ -177,6 +177,7 @@ class ZonePack {
         _callback = callback;
         _busy = true;
         _base = baseUrl(url);
+        _part = 0;
         progress = "index";
         request(url, method(:onIndex));
     }
@@ -190,6 +191,10 @@ class ZonePack {
 
     function cancel() as Void {
         if (_busy) {
+            if (!progress.equals("") && _base.equals("")) {
+                finish(false, "Cancelled");
+                return;
+            }
             Communications.cancelAllRequests();
             finish(false, "Cancelled");
         }
@@ -198,6 +203,7 @@ class ZonePack {
     hidden function finish(ok as Boolean, msg as String) as Void {
         _busy = false;
         _index = null;
+        _base = "";
         progress = "";
         var cb = _callback;
         _callback = null;
@@ -212,29 +218,99 @@ class ZonePack {
         if (_callback == null) { return; }  // cancelled
         if (code != 200) { finish(false, errorText(code)); return; }
         if (!(data instanceof Dictionary)) { finish(false, "Not a zone pack"); return; }
-        var err = validateIndex(data as Dictionary);
-        if (err != null) { finish(false, "Bad pack: " + err); return; }
-        _index = data as Dictionary;
-        _parts = (data as Dictionary)["parts"] as Array<String>;
-        try {
-            beginStore();
-        } catch (e instanceof Lang.Exception) {
-            finish(false, "Storage full");
-            return;
-        }
-        _part = 0;
+        var err = acceptIndex(data as Dictionary);
+        if (err != null) { finish(false, err); return; }
         nextPart();
     }
 
+    // Checks the index and opens the spare slot. Null if fine, else the reason.
+    // Shared by the web download and packs sent by the phone.
+    function acceptIndex(data as Dictionary) as String? {
+        var err = validateIndex(data);
+        if (err != null) { return "Bad pack: " + err; }
+        _index = data;
+        _parts = data["parts"] as Array<String>;
+        try {
+            beginStore();
+        } catch (e instanceof Lang.Exception) {
+            return "Storage full";
+        }
+        _part = 0;
+        return null;
+    }
+
+    // Checks and stores the next part. Null if fine, else the reason.
+    function acceptPart(data as Dictionary) as String? {
+        var err = validatePart(data, _part + 1);
+        if (err != null) { return "Bad pack: " + err; }
+        try {
+            storeZones(data["zones"] as Array);
+            var pl = data["places"];
+            if (pl instanceof Array) { storePlaces(pl as Array); }
+        } catch (e instanceof Lang.Exception) {
+            return "Storage full";
+        }
+        _part++;
+        progress = "part " + _part + " of " + _parts.size();
+        return null;
+    }
+
+    function partsDone() as Boolean { return _part >= _parts.size(); }
+
+    function partCount() as Number { return _parts.size(); }
+
+    // After the last part: switch slots and load. Null if fine.
+    function complete() as String? {
+        try {
+            finishStore(_index as Dictionary);
+        } catch (e instanceof Lang.Exception) {
+            return "Storage full";
+        }
+        load();
+        return null;
+    }
+
+    // ------------------------------------------------ from the phone
+    // The phone sends the index, then each part; the watch confirms each.
+    function beginPhone(index as Dictionary, callback as Method(ok as Boolean, msg as String) as Void) as String? {
+        if (_busy) { cancel(); }
+        _callback = callback;
+        _busy = true;
+        progress = "index";
+        var err = acceptIndex(index);
+        if (err != null) { finish(false, err); }
+        return err;
+    }
+
+    function phonePart(data as Dictionary) as String? {
+        if (!_busy) { return "Not receiving"; }
+        var err = acceptPart(data);
+        if (err != null) { finish(false, err); return err; }
+        if (partsDone()) {
+            err = complete();
+            if (err != null) { finish(false, err); return err; }
+            Storage.setValue("pk.src", "phone");
+            finish(true, ids.size() + " zones from phone");
+        }
+        return null;
+    }
+
+    function failPhone(msg as String) as Void {
+        if (_busy) { finish(false, msg); }
+    }
+
+    function busy() as Boolean { return _busy; }
+
+    function fromPhone() as Boolean {
+        var v = Storage.getValue("pk.src");
+        return (v instanceof String) && (v as String).equals("phone");
+    }
+
     hidden function nextPart() as Void {
-        if (_part >= _parts.size()) {
-            try {
-                finishStore(_index as Dictionary);
-            } catch (e instanceof Lang.Exception) {
-                finish(false, "Storage full");
-                return;
-            }
-            load();
+        if (partsDone()) {
+            var err = complete();
+            if (err != null) { finish(false, err); return; }
+            Storage.setValue("pk.src", "web");
             finish(true, ids.size() + " zones loaded");
             return;
         }
@@ -247,18 +323,9 @@ class ZonePack {
         if (_callback == null) { return; }
         if (code != 200) { finish(false, errorText(code) + ", " + progress); return; }
         if (!(data instanceof Dictionary)) { finish(false, "Not a zone pack part"); return; }
-        var err = validatePart(data as Dictionary, _part + 1);
-        if (err != null) { finish(false, "Bad pack: " + err); return; }
-        try {
-            storeZones((data as Dictionary)["zones"] as Array);
-            var pl = (data as Dictionary)["places"];
-            if (pl instanceof Array) { storePlaces(pl as Array); }
-        } catch (e instanceof Lang.Exception) {
-            finish(false, "Storage full");
-            return;
-        }
+        var err = acceptPart(data as Dictionary);
+        if (err != null) { finish(false, err); return; }
         data = null;  // free the parsed part before the next request
-        _part++;
         nextPart();
     }
 

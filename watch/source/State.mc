@@ -9,6 +9,14 @@ enum Phase {
     PHASE_DESCENT
 }
 
+// Where the position came from (FIT field position_source, trip record).
+enum PosSource {
+    SRC_WATCH,     // the watch's own GPS
+    SRC_PHONE,     // iPhone GPS relayed by the companion app
+    SRC_DR,        // dead reckoning from the last fix
+    SRC_ROUTE      // route estimate (no fix yet)
+}
+
 enum ZoneType {
     ZONE_ADVISORY,   // "C" in the pack
     ZONE_RESTRICTED, // "R"
@@ -26,6 +34,14 @@ class FlightState {
     var estimated as Boolean = false;
     var routeEstimate as Boolean = false;   // no GPS fix ever: position from the planned route
     var secsSinceFix as Number = 0;
+    var source as PosSource = SRC_WATCH;   // of the last real fix
+    var phoneAccM as Number = 0;           // accuracy of the last phone fix
+    var phoneLink as Boolean = false;      // companion app heard from recently
+    var relayOn as Boolean = false;        // the phone says its relay is on
+    var packFromPhone as Boolean = false;
+    var rxPart as Number = 0;              // pack from phone: parts received
+    var rxParts as Number = 0;
+    var rxKb as String = "";
     var cabinFt as Float = 0.0;
     var hasCabin as Boolean = false;
     var phase as Phase = PHASE_GROUND;

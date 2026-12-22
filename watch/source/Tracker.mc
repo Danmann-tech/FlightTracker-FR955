@@ -11,9 +11,12 @@ class Tracker {
     const LOST_ALERT_AFTER_S = 30; // GPS-lost alert
     const MAX_KMH = 2200.0;        // ignore position jumps faster than this
     const TRACK_POINTS_MAX = 1200; // flown-path points kept for the track view
+    const OWN_PREFERRED_MS = 10000; // phone fixes are ignored this long after an own fix
 
     hidden var _s as FlightState;
     hidden var _hasFix as Boolean = false;
+    hidden var _ownMs as Number = -1;     // last fix from the watch's own GPS
+    hidden var _phoneMs as Number = -1;   // last fix from the phone
 
     var simulated as Boolean = false;   // debug replays only
 
@@ -61,13 +64,53 @@ class Tracker {
 
     function onPosition(info as Position.Info) as Void {
         var q = info.accuracy;
-        _s.fixQuality = q;
         var loc = info.position;
         if (q < Position.QUALITY_POOR || loc == null) {
-            return;  // LAST_KNOWN / NOT_AVAILABLE: the system's own estimate; we do our own
+            // LAST_KNOWN / NOT_AVAILABLE: the system's own estimate; we do our own.
+            if (!phoneRecent()) { _s.fixQuality = q; }
+            return;
         }
         var deg = loc.toDegrees();
+        _ownMs = getApp().clockMs();
+        setSource(SRC_WATCH);
         ingest(deg[0].toDouble(), deg[1].toDouble(), info.speed, info.heading, info.altitude, q);
+    }
+
+    // Seconds since the watch's own last fix (-1 = none yet).
+    function ownFixAgeS() as Number {
+        return _ownMs < 0 ? -1 : (getApp().clockMs() - _ownMs) / 1000;
+    }
+
+    // Unit tests: pretend the watch has just had its own fix.
+    function markOwnFixForTest() as Void { _ownMs = getApp().clockMs(); }
+
+    function phoneRecent() as Boolean {
+        return _phoneMs >= 0 && getApp().clockMs() - _phoneMs < EST_AFTER_S * 1000;
+    }
+
+    // A fix relayed by the phone (degrees, m/s, degrees true, m, accuracy m).
+    // The watch's own GPS wins whenever it has had a fix in the last 10 s.
+    // Returns true if the fix was used.
+    function ingestPhone(lat as Double, lon as Double, speed as Float?, headingDeg as Float?,
+                         altM as Float?, accM as Number) as Boolean {
+        var now = getApp().clockMs();
+        if (_ownMs >= 0 && now - _ownMs < OWN_PREFERRED_MS) { return false; }
+        if (accM <= 0 || accM > 2000) { return false; }
+        var q = accM <= 50 ? Position.QUALITY_GOOD : accM <= 500 ? Position.QUALITY_USABLE : Position.QUALITY_POOR;
+        _phoneMs = now;
+        _s.phoneAccM = accM;
+        setSource(SRC_PHONE);
+        ingest(lat, lon, speed, headingDeg == null ? null : Math.toRadians(headingDeg).toFloat(), altM, q);
+        return true;
+    }
+
+    hidden function setSource(src as PosSource) as Void {
+        if (_s.source == src) { return; }
+        var had = _hasFix;
+        _s.source = src;
+        if (had && !simulated) {
+            WatchUi.showToast(src == SRC_PHONE ? "Using phone GPS" : "Using watch GPS", null);
+        }
     }
 
     // One GPS fix (from the GPS, or from a debug replay). headingRad true, altM GPS.
@@ -145,6 +188,7 @@ class Tracker {
                 a.trackDeg = _s.trackDeg.toNumber();
                 a.gsKt = (_s.gsMps * Geo.KT_PER_MPS).toNumber();
                 a.lastFixS = secs;
+                a.phone = _s.source == SRC_PHONE;
                 showAlert(a);
             }
         }

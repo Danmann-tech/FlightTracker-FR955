@@ -21,6 +21,7 @@ class Recorder {
     const F_ZONES = 8;
     const F_CITIES = 9;
     const F_COUNTRIES = 10;
+    const F_SOURCE = 11;
     const ZONE_IDS_MAX = 160;   // bytes, incl. terminator (256 bytes per message for the app)
 
     hidden var _session as ActivityRecording.Session?;
@@ -35,6 +36,7 @@ class Recorder {
     hidden var _nZones as FitContributor.Field?;
     hidden var _nCities as FitContributor.Field?;
     hidden var _nCountries as FitContributor.Field?;
+    hidden var _source as FitContributor.Field?;
     hidden var _secs as Number = 0;
 
     function initialize() {
@@ -73,6 +75,9 @@ class Recorder {
                 {:mesgType => FitContributor.MESG_TYPE_SESSION});
             _nCountries = s.createField("countries", F_COUNTRIES, FitContributor.DATA_TYPE_UINT8,
                 {:mesgType => FitContributor.MESG_TYPE_SESSION});
+            // 0 watch GPS, 1 phone GPS, 2 dead reckoning, 3 route estimate
+            _source = s.createField("position_source", F_SOURCE, FitContributor.DATA_TYPE_UINT8,
+                {:mesgType => FitContributor.MESG_TYPE_RECORD});
             _session = s;
         }
         (_session as ActivityRecording.Session).start();
@@ -96,6 +101,7 @@ class Recorder {
         (_phase as FitContributor.Field).setData(s.phase as Number);
         (_zone as FitContributor.Field).setData(zoneIndex);
         (_est as FitContributor.Field).setData(s.estimated ? 1 : 0);
+        (_source as FitContributor.Field).setData(positionSource(s) as Number);
     }
 
     // Session-level summary, written when the activity is saved.

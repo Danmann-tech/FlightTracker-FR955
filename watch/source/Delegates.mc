@@ -133,6 +133,13 @@ function pushMainMenu() as Void {
     if (getApp().tracking) {
         m.addItem(new WatchUi.MenuItem("Resume", null, :resume, {}));
     }
+    var ph = getApp().phone.linked();
+    m.addItem(new WatchUi.MenuItem("Pack from phone",
+        ph ? (s.hasPack ? "Last: " + s.packDate + " · " + s.zoneCount + " zones" : "Phone app connected")
+           : "Open the phone app", :phonePack, {}));
+    m.addItem(new WatchUi.MenuItem(s.relayOn ? "Stop phone GPS" : "Phone GPS relay",
+        !ph ? "Phone app not open" : s.relayOn ? "On" + (s.source == SRC_PHONE ? " · ±" + s.phoneAccM + " m" : "") : "Off",
+        :relay, {}));
     m.addItem(new WatchUi.MenuItem("Download zones",
         s.hasPack ? "Last: " + s.packDate + " · " + s.zoneCount : "No pack yet", :download, {}));
     m.addItem(new WatchUi.MenuItem("Zone list", null, :zones, {}));
@@ -189,6 +196,10 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
         WatchUi.popView(WatchUi.SLIDE_DOWN);
         if (id == :download) {
             app.startDownload();
+        } else if (id == :phonePack) {
+            app.phone.requestPack();
+        } else if (id == :relay) {
+            app.phone.requestRelay(!app.state.relayOn);
         } else if (id == :zones) {
             pushZoneList();
         } else if (id == :about) {

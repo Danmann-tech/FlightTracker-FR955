@@ -22,6 +22,11 @@ class FlightApp extends Application.AppBase {
     var along as RouteAlong = new RouteAlong();
     var routeEst as RouteEstimator = new RouteEstimator();
     var battery as BatteryForecast = new BatteryForecast();
+    var phone as PhoneLink = new PhoneLink();
+    var tripLog as TripLog = new TripLog();
+    hidden var _takeoffS as Number = -1;
+    hidden var _landingS as Number = -1;
+    hidden var _maxCabFt as Number = 0;
     var coordFormat as Number = 0;
     hidden var _pages as Array<Boolean> = [true, true, true, true, true, true] as Array<Boolean>;
     hidden var _n as Number = 0;              // ticks since start
@@ -65,6 +70,7 @@ class FlightApp extends Application.AppBase {
         if (Sensor has :setEnabledSensors) {
             Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
         }
+        phone.start();
         _tick = new Timer.Timer();
         _tick.start(method(:onTick), 1000, true);
     }
@@ -207,6 +213,7 @@ class FlightApp extends Application.AppBase {
         }
         recorder.update(state, zoneIndex, intervalS);
         updateExtras();
+        phone.tick();
         _n++;
         WatchUi.requestUpdate();
     }
@@ -267,6 +274,10 @@ class FlightApp extends Application.AppBase {
 
         if (!tracking || state.paused) { return; }
         s.elapsedS = now - _startS;
+        tripLog.sample(s, s.elapsedS);
+        if (s.hasCabin && s.cabinFt.toNumber() > _maxCabFt) { _maxCabFt = s.cabinFt.toNumber(); }
+        if (s.phase != PHASE_GROUND && _takeoffS < 0) { _takeoffS = now; }
+        if (s.phase == PHASE_GROUND && _takeoffS >= 0) { _landingS = now; }
         s.flownKm = s.routeEstimate ? routeEst.alongKm : tracker.flownKm.toFloat();
         if (!s.estimated && s.fixQuality >= 3) {
             if (s.hasAlt && s.gpsAltM > s.maxAltM) { s.maxAltM = s.gpsAltM; }
@@ -389,6 +400,7 @@ class FlightApp extends Application.AppBase {
 
     function onDownloaded(ok as Boolean, msg as String) as Void {
         state.downloading = false;
+        state.rxParts = 0;
         var st = System.getSystemStats();
         System.println("download " + (ok ? "ok" : "failed") + ": " + msg + " | memory used " + st.usedMemory + " of " + st.totalMemory);
         if (ok) {
@@ -406,6 +418,7 @@ class FlightApp extends Application.AppBase {
     }
 
     function cancelDownload() as Void {
+        if (state.rxParts > 0) { phone.cancelledOnWatch(); }
         pack.cancel();
         state.downloading = false;
         WatchUi.requestUpdate();
@@ -416,6 +429,7 @@ class FlightApp extends Application.AppBase {
     function applyPack() as Void {
         var s = state;
         s.hasPack = pack.loaded;
+        s.packFromPhone = pack.loaded && pack.fromPhone();
         s.packDate = pack.date;
         s.zoneCount = pack.ids.size();
         s.origin = pack.origin;
@@ -449,6 +463,15 @@ class FlightApp extends Application.AppBase {
     function saveAndExit() as Void {
         recorder.setSummary(pack.idList(), state.packDate, state);
         recorder.save();
+        var s = state;
+        phone.sendTrip({
+            "v" => 1, "o" => s.origin, "d" => s.dest, "start" => _startS, "end" => epochS(),
+            "to" => _takeoffS, "ld" => _landingS,
+            "km" => s.flownKm.toNumber(), "maxFt" => (s.maxAltM * Geo.FT_PER_M).toNumber(),
+            "maxKt" => (s.maxGsMps * Geo.KT_PER_MPS).toNumber(), "maxCab" => _maxCabFt,
+            "zones" => s.zonesEntered, "cities" => s.citiesPassed, "countries" => s.countriesSeen,
+            "pd" => s.packDate, "every" => tripLog.everyS
+        }, tripLog.rows);
         tracking = false;
         WatchUi.switchToView(new SummaryView(), new SummaryDelegate(), WatchUi.SLIDE_UP);
     }

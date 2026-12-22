@@ -78,6 +78,15 @@ module Ui {
     }
 
     // Plane chevron pointing along trackDeg (true), centred at x, y.
+    // Small phone glyph, 9 x 14 px, top-left at (x, y).
+    function phone(dc as Dc, x as Number, y as Number, color as Number) as Void {
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawRoundedRectangle(x, y, 9, 14, 2);
+        dc.setPenWidth(1);
+        dc.drawLine(x + 3, y + 11, x + 6, y + 11);
+    }
+
     function plane(dc as Dc, x as Number, y as Number, trackDeg as Float, color as Number) as Void {
         var a = Math.toRadians(trackDeg);
         var s = Math.sin(a);
