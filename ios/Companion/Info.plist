@@ -18,8 +18,6 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
-	<key>CFBundleVersion</key>
-	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -31,6 +29,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>gcm-ciq</string>
@@ -41,10 +41,10 @@
 	<string>Flight Tracker talks to the Flight Tracker app on your Garmin watch over Bluetooth.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>Flight Tracker talks to the Flight Tracker app on your Garmin watch over Bluetooth.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>The GPS relay sends your iPhone's position to the watch when the watch can't see the sky, and the live map shows where you are.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>With "Always", the GPS relay keeps running with the screen locked, and auto relay can start it when the watch loses GPS.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>The GPS relay sends your iPhone's position to the watch when the watch can't see the sky, and the live map shows where you are.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Trip photos shows the photos you took between takeoff and landing on the map. Nothing is uploaded.</string>
 	<key>NSSupportsLiveActivities</key>

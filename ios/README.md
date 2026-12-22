@@ -18,9 +18,9 @@ and SpO₂ charts, cities passed with side, share card image and GPX export.
 
 1. Install Xcode 15.2 or later. Open `ios/FlightTracker.xcodeproj`. Xcode downloads Garmin's
    **Connect IQ SDK** package (`https://github.com/garmin/connectiq-companion-app-sdk-ios`) on first open.
-2. Select the **FlightTracker** target › *Signing & Capabilities*: choose your team. Change the bundle
-   identifier `com.example.flighttracker.companion` to your own (and `….widgets` for the
-   **FlightTrackerWidgets** target to match).
+2. Signing: the bundle IDs (`com.danmanntech.flighttracker`, and `….widgets` for the Live Activity
+   extension) and the team are set in `tools/gen_project.py`. To use another team or ID, change
+   `BUNDLE_ID` and `TEAM` there and run it again; the two targets must never share an ID.
 3. Run on your iPhone (Garmin Connect must be installed and paired with the watch). In the app:
    Settings › **Choose another watch** opens Garmin Connect; pick the Forerunner 955.
 4. Allow location **Always** (Settings › GPS relay › Allow location, twice) so the relay keeps running

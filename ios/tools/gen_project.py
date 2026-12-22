@@ -15,7 +15,8 @@ import hashlib
 from pathlib import Path
 
 IOS = Path(__file__).resolve().parent.parent
-BUNDLE_ID = "com.example.flighttracker.companion"   # change to your own before signing
+BUNDLE_ID = "com.danmanntech.flighttracker"   # the widget extension is BUNDLE_ID + ".widgets"
+TEAM = "9AC3WR6W75"                          # Apple team for signing (Xcode › Signing & Capabilities)
 CONNECTIQ_URL = "https://github.com/garmin/connectiq-companion-app-sdk-ios"
 
 
@@ -130,7 +131,7 @@ def main() -> None:
         add(f'{l} = {{isa = XCConfigurationList; buildConfigurations = ({", ".join(ids)}, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; }};')
         return l
 
-    common = {"IPHONEOS_DEPLOYMENT_TARGET": "17.0", "SDKROOT": "iphoneos", "SWIFT_VERSION": "5.0",
+    common = {"DEVELOPMENT_TEAM": TEAM, "IPHONEOS_DEPLOYMENT_TARGET": "17.0", "SDKROOT": "iphoneos", "SWIFT_VERSION": "5.0",
               "TARGETED_DEVICE_FAMILY": "1", "CODE_SIGN_STYLE": "Automatic", "CLANG_ENABLE_MODULES": "YES",
               "ENABLE_USER_SCRIPT_SANDBOXING": "YES", "MARKETING_VERSION": "1.0", "CURRENT_PROJECT_VERSION": "1"}
     proj_cfg = config_list("project", {"ALWAYS_SEARCH_USER_PATHS": "NO", "IPHONEOS_DEPLOYMENT_TARGET": "17.0",

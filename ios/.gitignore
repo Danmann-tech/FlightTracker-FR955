@@ -3,3 +3,5 @@ build/
 .swiftpm/
 FlightKit/.build/
 build-sdk/
+xcuserdata/
+*.xcodeproj/project.xcworkspace/
