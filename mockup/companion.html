@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flight Tracker companion for iPhone: mock-up v1</title>
+<style>
+  @font-face { font-family: RCB; src: url(fonts/RobotoCondensed-Bold.ttf); }
+  @font-face { font-family: RBK; src: url(fonts/Roboto-Black.ttf); }
+  :root { --bg:#1b1d21; --card:#25282d; --ink:#e8e8e8; --mute:#9aa0a6; --line:#3a3e45; --s:1.5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system, system-ui, sans-serif; }
+  header { padding:24px 32px 8px; max-width:1400px; margin:auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:17px; margin:32px 0 12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  main { padding:0 32px 48px; max-width:1400px; margin:auto; }
+  .sub { color:var(--mute); }
+  .grid { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+  .cap { width:300px; }
+  .cap h3 { font-size:14px; margin:10px 0 2px; }
+  .cap p { margin:2px 0; font-size:13px; color:var(--mute); }
+  table { border-collapse:collapse; font-size:14px; }
+  td, th { border-bottom:1px solid var(--line); padding:6px 12px 6px 0; text-align:left; vertical-align:top; }
+  th { color:var(--mute); font-weight:600; }
+  code { background:#111; padding:1px 4px; border-radius:3px; }
+  ul { margin:6px 0; padding-left:20px; }
+
+  /* ---------- iPhone frame (390 × 844 points, drawn at 300 × 650) ---------- */
+  .phone { width:300px; height:650px; border-radius:46px; background:#000; border:9px solid #3b3d42; position:relative; overflow:hidden;
+           font:13px/1.35 -apple-system, "SF Pro Text", system-ui, sans-serif; color:#fff; }
+  .phone .island { position:absolute; top:9px; left:50%; transform:translateX(-50%); width:86px; height:24px; background:#000; border-radius:14px; z-index:3; }
+  .phone .status { height:40px; display:flex; justify-content:space-between; align-items:center; padding:6px 24px 0; font-size:12.5px; font-weight:600; }
+  .phone .status .sr { display:flex; gap:5px; align-items:center; font-size:11px; }
+  .phone .body { padding:4px 14px 14px; height:calc(100% - 40px); overflow:hidden; position:relative; }
+  .phone .nav { display:flex; justify-content:space-between; align-items:center; color:#0a84ff; font-size:14px; margin:4px 0 2px; min-height:20px; }
+  .phone .nav b { color:#fff; font-size:14px; }
+  .phone .title { font-size:26px; font-weight:700; margin:4px 0 10px; letter-spacing:-.3px; }
+  .phone .group { background:#1c1c1e; border-radius:11px; margin-bottom:12px; overflow:hidden; }
+  .phone .row { display:flex; justify-content:space-between; align-items:center; padding:9px 12px; border-bottom:.5px solid #38383a; gap:8px; }
+  .phone .row:last-child { border-bottom:none; }
+  .phone .row .k { color:#fff; }
+  .phone .row .v { color:#8e8e93; text-align:right; }
+  .phone .label { color:#8e8e93; font-size:11px; text-transform:uppercase; letter-spacing:.3px; margin:0 12px 5px; }
+  .phone .foot { color:#8e8e93; font-size:11px; margin:-6px 12px 12px; }
+  .phone .btn { background:#0a84ff; color:#fff; text-align:center; border-radius:12px; padding:11px; font-weight:600; font-size:15px; margin:6px 0 10px; }
+  .phone .btn.grey { background:#2c2c2e; color:#0a84ff; }
+  .phone .btn.red { background:#2c2c2e; color:#ff453a; }
+  .phone .chip { display:inline-flex; align-items:center; gap:6px; background:#1c1c1e; border-radius:20px; padding:5px 10px; font-size:11.5px; color:#d1d1d6; margin-bottom:10px; }
+  .dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex:none; }
+  .g { background:#30d158; } .o { background:#ff9f0a; } .r { background:#ff453a; } .b { background:#0a84ff; }
+  .phone .trip { padding:12px; }
+  .phone .trip .route { font-size:22px; font-weight:700; letter-spacing:.5px; }
+  .phone .trip .when { color:#8e8e93; font-size:12px; margin-bottom:8px; }
+  .phone .pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:10px; font-weight:600; }
+  .pill.g { background:#0f3d1c; color:#30d158; } .pill.o { background:#3d2a08; color:#ff9f0a; } .pill.b { background:#0a2a4d; color:#64b5ff; }
+  .phone .tog { width:44px; height:26px; border-radius:13px; background:#30d158; position:relative; flex:none; }
+  .phone .tog::after { content:''; position:absolute; right:2px; top:2px; width:22px; height:22px; border-radius:50%; background:#fff; }
+  .phone .tog.off { background:#39393d; } .phone .tog.off::after { right:auto; left:2px; }
+  .phone .step { display:flex; gap:10px; padding:10px 12px; border-bottom:.5px solid #38383a; align-items:flex-start; }
+  .phone .step:last-child { border-bottom:none; }
+  .phone .step .ic { width:20px; height:20px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; margin-top:1px; }
+  .ic.done { background:#30d158; color:#000; } .ic.now { border:2px solid #0a84ff; color:#0a84ff; } .ic.todo { border:2px solid #48484a; }
+  .phone .step .t { font-weight:600; } .phone .step .d { color:#8e8e93; font-size:11.5px; }
+  .phone .bar { height:5px; background:#38383a; border-radius:3px; margin-top:6px; overflow:hidden; }
+  .phone .bar i { display:block; height:100%; background:#0a84ff; }
+  .phone .big { text-align:center; padding:14px 8px 10px; }
+  .phone .big .ring { width:120px; height:120px; border-radius:50%; margin:4px auto 10px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .phone .big .ring b { font-size:30px; letter-spacing:-.5px; }
+  .phone .big .ring span { font-size:11px; color:#8e8e93; }
+  .phone .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px; background:#38383a; border-radius:11px; overflow:hidden; margin-bottom:12px; }
+  .phone .stats div { background:#1c1c1e; padding:8px 4px; text-align:center; }
+  .phone .stats b { display:block; font-size:16px; } .phone .stats span { font-size:10.5px; color:#8e8e93; }
+  .phone .tip { background:#0a2a4d; color:#cfe6ff; border-radius:11px; padding:10px 12px; font-size:12px; margin-bottom:12px; }
+  .phone .tip.warn { background:#3d2a08; color:#ffe1b0; }
+  .phone .tabbar { position:absolute; left:0; right:0; bottom:0; height:62px; background:#121212; border-top:.5px solid #38383a; display:flex; justify-content:space-around; padding-top:8px; font-size:10px; color:#8e8e93; }
+  .phone .tabbar div { text-align:center; } .phone .tabbar .on { color:#0a84ff; }
+  .phone .tabbar i { display:block; font-style:normal; font-size:18px; line-height:20px; }
+  .phone .field { display:flex; justify-content:space-between; padding:9px 12px; border-bottom:.5px solid #38383a; }
+  .phone .field:last-child { border-bottom:none; }
+  .phone .field .v { color:#fff; } .phone .field .ph { color:#5a5a5e; }
+  /* lock screen */
+  .phone.lock { background:linear-gradient(160deg,#1f3b5c 0%,#0d1a2b 55%,#05070b 100%); }
+  .lock .time { text-align:center; font-size:66px; font-weight:600; letter-spacing:-1px; margin-top:24px; line-height:1; }
+  .lock .date { text-align:center; font-size:15px; font-weight:500; margin-top:6px; color:#dfe8f3; }
+  .lock .la { margin:150px 10px 0; background:rgba(28,28,30,.92); border-radius:20px; padding:12px 14px; }
+  .lock .la .h { display:flex; justify-content:space-between; font-size:12px; color:#8e8e93; margin-bottom:4px; }
+  .lock .la .m { display:flex; justify-content:space-between; align-items:baseline; }
+  .lock .la .m b { font-size:20px; }
+  .lock .la .p { height:5px; background:#38383a; border-radius:3px; margin-top:8px; overflow:hidden; }
+  .lock .la .p i { display:block; height:100%; width:42%; background:#30d158; }
+
+  /* ---------- watch ---------- */
+  .wcard { background:var(--card); border-radius:10px; padding:14px; width:calc(var(--s) * 260px + 28px); }
+  .wcard svg { width:calc(var(--s) * 260px); height:calc(var(--s) * 260px); display:block; }
+  .wcard h3 { font-size:14px; margin:10px 0 2px; }
+  .wcard p { margin:2px 0; font-size:13px; color:var(--mute); }
+  .fit { font-size:12px; margin-top:6px; } .fit.ok { color:#55FF55; } .fit.bad { color:#FF5555; }
+  text.over { outline:1px solid red; }
+
+  /* ---------- flow diagram ---------- */
+  .flow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0 4px; }
+  .flow .n { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-width:150px; }
+  .flow .n b { display:block; } .flow .n span { color:var(--mute); font-size:12.5px; }
+  .flow .a { color:var(--mute); font-size:12.5px; text-align:center; min-width:90px; }
+  .flow .a::after { content:'⟶'; display:block; font-size:20px; color:#00AAFF; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Flight Tracker companion for iPhone: mock-up v1</h1>
+  <div class="sub" style="max-width:1000px">A small iPhone app with two jobs: <b>get the zone pack onto the watch in one tap</b>, and <b>relay the iPhone's GPS to the watch</b>
+  when the watch can't see the sky (aisle seat). It talks to the watch app through Garmin's Connect IQ Mobile SDK for iOS, which goes through the
+  Garmin Connect app over Bluetooth. Bluetooth stays on in flight mode. iPhone screens are drawn at 300 × 650 (a 390 × 844 pt iPhone, scaled).
+  Watch screens use the same 64-colour palette, fonts and round-edge fit check as the main mock-up. Route used throughout: Canberra (YSCB) to Melbourne (YMML).</div>
+</header>
+<main>
+
+<h2>How the pieces connect</h2>
+<div class="flow">
+  <div class="n"><b>GitHub</b><span>"Build zone pack" workflow<br>pack on GitHub Pages</span></div>
+  <div class="a">starts build,<br>downloads pack</div>
+  <div class="n"><b>iPhone app</b><span>trips · pack · GPS relay</span></div>
+  <div class="a">Bluetooth, via<br>Garmin Connect</div>
+  <div class="n"><b>Watch app</b><span>stores pack · uses phone fixes<br>when it has none of its own</span></div>
+</div>
+<p class="sub" style="max-width:1000px">Before the flight (on Wi-Fi or mobile data) the phone starts the existing GitHub workflow, downloads the finished pack and sends it to the watch in parts.
+The watch no longer needs a pack URL in its settings. In flight, the phone sends a position every 5 seconds while the relay is on. The watch prefers its own GPS
+whenever it has a good fix, and falls back to the route estimate if the phone's fixes stop.</p>
+
+<h2>iPhone: before the flight</h2>
+<div class="grid">
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>18:42</span><span class="sr">5G ▮▮▮ 82%</span></div>
+    <div class="body">
+      <div class="nav"><span></span><span></span></div>
+      <div class="title">Trips</div>
+      <div class="chip"><span class="dot g"></span>Forerunner 955 · connected</div>
+      <div class="label">Next</div>
+      <div class="group trip">
+        <div class="route">YSCB → YMML</div>
+        <div class="when">Canberra → Melbourne · Wed 24 Dec · 467 km</div>
+        <span class="pill g">On watch</span>
+        <div style="margin-top:8px;color:#8e8e93;font-size:12px">6 cities · 23 landmarks · 0 zones<br>Advisories data 22 Dec 2026</div>
+      </div>
+      <div class="label">Later</div>
+      <div class="group">
+        <div class="row"><span class="k"><b>YMML → YSCB</b><br><span style="color:#8e8e93;font-size:12px">Sun 28 Dec</span></span><span class="pill b">Ready</span></div>
+        <div class="row"><span class="k"><b>YSSY → EGLL</b><br><span style="color:#8e8e93;font-size:12px">Mon 12 Jan · via VHHH</span></span><span class="pill o">Not built</span></div>
+      </div>
+      <div class="btn">＋ New trip</div>
+      <div class="tabbar"><div class="on"><i>✈︎</i>Trips</div><div><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+    </div>
+  </div>
+  <div class="cap"><h3>1. Trips</h3><p>Your upcoming flights and whether each pack is on the watch. "Ready" = built and saved on the phone, not yet sent.
+  The chip shows the watch connection through Garmin Connect.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>18:43</span><span class="sr">5G ▮▮▮ 82%</span></div>
+    <div class="body">
+      <div class="nav"><span>Cancel</span><b>New trip</b><span style="opacity:.4">Build</span></div>
+      <div style="height:12px"></div>
+      <div class="label">Route</div>
+      <div class="group">
+        <div class="field"><span>From</span><span class="v">YSCB · Canberra</span></div>
+        <div class="field"><span>To</span><span class="v">YMML · Melbourne</span></div>
+        <div class="field"><span>Via</span><span class="ph">optional, e.g. VHHH</span></div>
+      </div>
+      <div class="foot">Without "via", the route is the great circle. Add a stop or waypoint for long or indirect flights.</div>
+      <div class="label">Flight</div>
+      <div class="group">
+        <div class="field"><span>Date</span><span class="v">Wed 24 Dec 2026</span></div>
+        <div class="field"><span>Corridor width</span><span class="v">400 km</span></div>
+      </div>
+      <div class="foot">The date sets the time zones and daylight saving in the pack.</div>
+      <div class="btn">Build pack</div>
+      <div style="color:#8e8e93;font-size:11.5px;text-align:center">Runs your "Build zone pack" workflow on GitHub.<br>Usually about 2 minutes.</div>
+    </div>
+  </div>
+  <div class="cap"><h3>2. New trip</h3><p>The same inputs as the GitHub workflow. Airport fields search by ICAO code, IATA code or city
+  (OurAirports list, stored in the app).</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>18:45</span><span class="sr">5G ▮▮▮ 81%</span></div>
+    <div class="body">
+      <div class="nav"><span>‹ Trips</span><b>YSCB → YMML</b><span></span></div>
+      <div style="height:12px"></div>
+      <div class="group">
+        <div class="step"><div class="ic done">✓</div><div><div class="t">Built on GitHub</div><div class="d">1 min 48 s · run #14</div></div></div>
+        <div class="step"><div class="ic done">✓</div><div><div class="t">Downloaded</div><div class="d">6.4 KB · 1 part · advisories 22 Dec</div></div></div>
+        <div class="step"><div class="ic now">2</div><div style="flex:1"><div class="t">Sending to watch</div><div class="d">Part 1 of 1 · 4.1 of 6.4 KB</div><div class="bar"><i style="width:64%"></i></div></div></div>
+        <div class="step"><div class="ic todo"></div><div><div class="t" style="color:#8e8e93">Watch confirms</div><div class="d">Checks the pack and saves it</div></div></div>
+      </div>
+      <div class="tip">Flight Tracker must be open on the watch to receive the pack. If it isn't, the watch asks you to open it.</div>
+      <div class="label">Pack contents</div>
+      <div class="group">
+        <div class="row"><span class="k">Zones</span><span class="v">0</span></div>
+        <div class="row"><span class="k">Cities</span><span class="v">6</span></div>
+        <div class="row"><span class="k">Landmarks</span><span class="v">23</span></div>
+        <div class="row"><span class="k">Countries</span><span class="v">Australia</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="cap"><h3>3. Build and send</h3><p>Each step can fail on its own (no internet, workflow error, watch not connected) and shows a Retry button.
+  The pack is also kept on the phone, so you can send it again in flight without internet.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>18:46</span><span class="sr">5G ▮▮▮ 81%</span></div>
+    <div class="body">
+      <div class="nav"><span>‹ Trips</span><b>Settings</b><span></span></div>
+      <div style="height:12px"></div>
+      <div class="label">Watch</div>
+      <div class="group">
+        <div class="row"><span class="k">Device</span><span class="v">Forerunner 955</span></div>
+        <div class="row"><span class="k">Choose another watch</span><span class="v">›</span></div>
+      </div>
+      <div class="label">Pack builder</div>
+      <div class="group">
+        <div class="row"><span class="k">GitHub repository</span><span class="v">you/flight-tracker</span></div>
+        <div class="row"><span class="k">Access token</span><span class="v">Saved in Keychain</span></div>
+      </div>
+      <div class="foot">A fine-grained token that can only run this repository's workflows.</div>
+      <div class="label">GPS relay</div>
+      <div class="group">
+        <div class="row"><span class="k">Send every</span><span class="v">5 s</span></div>
+        <div class="row"><span class="k">Pause when watch has GPS</span><span class="tog"></span></div>
+        <div class="row"><span class="k">Lock Screen status</span><span class="tog"></span></div>
+      </div>
+      <div class="tabbar"><div><i>✈︎</i>Trips</div><div><i>◎</i>Relay</div><div class="on"><i>⚙︎</i>Settings</div></div>
+    </div>
+  </div>
+  <div class="cap"><h3>4. Settings</h3><p>Set up once. Choosing the watch opens Garmin Connect's device picker (that's how the Garmin iOS SDK works).
+  The GitHub token never leaves the Keychain except to start the workflow.</p></div>
+  </div>
+
+</div>
+
+<h2>iPhone: in flight (GPS relay)</h2>
+<div class="grid">
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>09:17</span><span class="sr">✈︎ ᛒ 74%</span></div>
+    <div class="body">
+      <div class="title" style="margin-top:8px">Relay</div>
+      <div class="group big">
+        <div class="ring" style="border:6px solid #30d158"><b>±14 m</b><span>phone GPS</span></div>
+        <div style="font-weight:600;font-size:15px">Sending to watch</div>
+        <div style="color:#8e8e93;font-size:12px">Last sent 3 s ago · 412 fixes</div>
+      </div>
+      <div class="stats">
+        <div><b>436</b><span>kt</span></div><div><b>36,980</b><span>ft GPS</span></div><div><b>231°</b><span>track</span></div>
+      </div>
+      <div class="group">
+        <div class="row"><span class="k"><span class="dot g"></span> Flight mode, Bluetooth on</span><span class="v">✓</span></div>
+        <div class="row"><span class="k"><span class="dot g"></span> Watch connected</span><span class="v">✓</span></div>
+        <div class="row"><span class="k"><span class="dot o"></span> Watch's own GPS</span><span class="v">none</span></div>
+      </div>
+      <div class="btn red">Stop relay</div>
+      <div class="tabbar"><div><i>✈︎</i>Trips</div><div class="on"><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+    </div>
+  </div>
+  <div class="cap"><h3>5. Relay running</h3><p>The ring shows the phone's GPS accuracy (green under 50 m, orange under 500 m, red above).
+  Speed, altitude and track are what the watch receives. The watch shows "PHONE GPS" while it uses these.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>09:02</span><span class="sr">✈︎ ᛒ 76%</span></div>
+    <div class="body">
+      <div class="title" style="margin-top:8px">Relay</div>
+      <div class="group big">
+        <div class="ring" style="border:6px solid #48484a"><b style="font-size:20px;color:#8e8e93">Searching</b><span>no phone GPS yet</span></div>
+        <div style="font-weight:600;font-size:15px">Waiting for a GPS fix</div>
+        <div style="color:#8e8e93;font-size:12px">Watch is using its route estimate</div>
+      </div>
+      <div class="tip warn"><b>Place the phone against the window</b>, screen facing you. Your neighbour's window works too.
+      Give it 1–2 minutes.</div>
+      <div class="group">
+        <div class="row"><span class="k"><span class="dot g"></span> Flight mode, Bluetooth on</span><span class="v">✓</span></div>
+        <div class="row"><span class="k"><span class="dot g"></span> Watch connected</span><span class="v">✓</span></div>
+        <div class="row"><span class="k"><span class="dot o"></span> Location access</span><span class="v">Always</span></div>
+      </div>
+      <div class="btn red">Stop relay</div>
+      <div class="tabbar"><div><i>✈︎</i>Trips</div><div class="on"><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+    </div>
+  </div>
+  <div class="cap"><h3>6. Relay searching</h3><p>Shown until the phone gets a fix. Nothing is sent to the watch until then, so the watch keeps
+  its route estimate. "Always" location access lets the relay keep running with the screen locked.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>09:11</span><span class="sr">✈︎ ᛒ 75%</span></div>
+    <div class="body">
+      <div class="title" style="margin-top:8px">Relay</div>
+      <div class="group big">
+        <div class="ring" style="border:6px solid #0a84ff"><b style="font-size:22px">Paused</b><span>watch has GPS</span></div>
+        <div style="font-weight:600;font-size:15px">Watch has its own GPS</div>
+        <div style="color:#8e8e93;font-size:12px">Relay restarts if the watch loses it</div>
+      </div>
+      <div class="stats">
+        <div><b>±9 m</b><span>watch</span></div><div><b>±14 m</b><span>phone</span></div><div><b>3%</b><span>/ hour</span></div>
+      </div>
+      <div class="group">
+        <div class="row"><span class="k">Battery used so far</span><span class="v">2%</span></div>
+        <div class="row"><span class="k">Relaying for</span><span class="v">0 h 23 min</span></div>
+      </div>
+      <div class="btn red">Stop relay</div>
+      <div class="tabbar"><div><i>✈︎</i>Trips</div><div class="on"><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+    </div>
+  </div>
+  <div class="cap"><h3>7. Relay paused</h3><p>With "Pause when watch has GPS" on, the phone stops sending while the watch reports its own good fix
+  (window seat), saving both batteries. The phone keeps its GPS on so it can take over at once.</p></div>
+  </div>
+
+  <div>
+  <div class="phone lock"><div class="island"></div>
+    <div class="status"><span></span><span class="sr">✈︎ ᛒ 74%</span></div>
+    <div class="body">
+      <div class="time">9:17</div>
+      <div class="date">Wednesday 24 December</div>
+      <div class="la">
+        <div class="h"><span>✈︎ Flight Tracker</span><span>YSCB → YMML</span></div>
+        <div class="m"><b>Relaying GPS</b><span style="color:#30d158;font-weight:600">±14 m</span></div>
+        <div style="color:#8e8e93;font-size:12px">Sent 3 s ago · 196 km to go</div>
+        <div class="p"><i></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="cap"><h3>8. Lock Screen</h3><p>A Live Activity shows the relay is still working without unlocking the phone.
+  It turns orange with "No phone GPS" if fixes stop for 30 s.</p></div>
+  </div>
+
+</div>
+
+<h2>Watch: what changes</h2>
+<div class="sub" style="max-width:1000px;margin-bottom:12px">The watch app gains a phone message handler. Packs from the phone go into the same storage slots as downloaded packs.
+Phone fixes go through the same tracker as watch GPS fixes, marked with their source. The FIT recording gets a "position source" field
+(watch GPS, phone GPS, dead reckoning, route estimate).</div>
+<div class="grid" id="g-watch"></div>
+
+<h2>What the mock-up leaves open</h2>
+<table style="max-width:1000px">
+  <tr><th>Question</th><th>Plan</th></tr>
+  <tr><td>Does iPhone GPS work in flight mode?</td><td>Yes. Flight mode turns off radios that transmit; GPS only receives. Accuracy at a window is usually 10–50 m, sometimes worse when the wing blocks the sky.</td></tr>
+  <tr><td>Does Garmin Connect deliver messages in flight mode?</td><td>It uses Bluetooth, which can stay on. Needs testing on a real flight, as Garmin Connect on iOS can be slow to wake.</td></tr>
+  <tr><td>Message limits</td><td>One fix is about 40 bytes, sent every 5 s. A pack part (≤ 8 KB) may need splitting into smaller messages; the watch confirms each one.</td></tr>
+  <tr><td>Background running on iOS</td><td>Needs "Always" location access and the location background mode. App Store review accepts this for an app whose main job is relaying location.</td></tr>
+  <tr><td>Distribution</td><td>Apple Developer Program ($99 a year) for TestFlight and the App Store; without it, a personal build from Xcode lasts 7 days.</td></tr>
+  <tr><td>Watch-side cost</td><td>A message handler, a "phone" position source and the pack receiver. Roughly 3–5 KB of extra memory.</td></tr>
+</table>
+
+</main>
+
+<script>
+const C = { W:'#FFFFFF', G:'#AAAAAA', D:'#555555', K:'#000000', B:'#00AAFF', O:'#FFAA00', Y:'#FFFF55', GR:'#55FF55' };
+const F = { xt:'700 17.8px RCB', ti:'700 24.6px RCB', sm:'700 27.4px RCB', md:'700 32.9px RCB',
+  lg:'700 34.2px RCB', nm:'700 39.7px RCB', nmed:'700 45.2px RCB', nh:'900 67.1px RBK' };
+function t(x, y, f, fill, s, anchor='middle', extra='') {
+  return `<text x="${x}" y="${y}" style="font:${F[f]}" fill="${fill}" text-anchor="${anchor}" ${extra}>${s}</text>`;
+}
+const BTN = { start:-48, back:44, up:180, down:136 };
+function hint(btn, col=C.W) {
+  const a = BTN[btn], r = 127, d = 9, rad = x => x*Math.PI/180;
+  const p = q => [130 + r*Math.cos(rad(q)), 130 + r*Math.sin(rad(q))].map(v=>v.toFixed(1)).join(' ');
+  return `<path d="M ${p(a-d)} A ${r} ${r} 0 0 1 ${p(a+d)}" stroke="${col}" stroke-width="5" fill="none"/>`;
+}
+function bars(x, yb, n, col=C.W) {
+  let s = '';
+  for (let i = 0; i < 4; i++) { const h = 6 + i*3; s += `<rect x="${x + i*8}" y="${yb - h}" width="5" height="${h}" fill="${i < n ? col : C.D}"/>`; }
+  return s;
+}
+function band(col, label) { return `<rect x="0" y="0" width="260" height="64" fill="${col}"/>` + t(130, 50, 'xt', C.K, label); }
+// small phone glyph: 9 × 14 px
+function phoneIcon(x, y, col) {
+  return `<rect x="${x}" y="${y}" width="9" height="14" rx="2" fill="none" stroke="${col}" stroke-width="2"/><rect x="${x+3}" y="${y+10}" width="3" height="2" fill="${col}"/>`;
+}
+function screen(body) {
+  return `<svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+    <defs><clipPath id="c"><circle cx="130" cy="130" r="130"/></clipPath></defs>
+    <rect width="260" height="260" fill="#2a2a2a"/>
+    <g clip-path="url(#c)"><rect width="260" height="260" fill="#000"/>${body}</g>
+    <circle cx="130" cy="130" r="129.5" fill="none" stroke="#444" stroke-width="1"/></svg>`;
+}
+const W = [];
+const add = (title, desc, body) => W.push({title, desc, body});
+
+add('Setup: pack from phone', 'The setup screen says where the pack came from. "Phone GPS" replaces the bars while the relay is the only source.',
+  t(130,42,'xt',C.G,'FLIGHT TRACKER') +
+  t(130,82,'md',C.W,'YSCB – YMML') +
+  t(130,106,'xt',C.G,'467 km great circle') +
+  t(130,142,'ti',C.W,'Pack from phone') +
+  t(130,164,'xt',C.G,'0 zones · data 2026-12-22') +
+  phoneIcon(76,184,C.GR) + t(92,198,'ti',C.W,'Phone GPS','start') +
+  t(130,234,'xt',C.W,'START to begin') + hint('start', C.GR));
+
+add('Receiving a pack', 'Opens on its own when the phone starts sending. BACK cancels; the old pack stays until the new one is complete and checked.',
+  t(130,42,'xt',C.G,'FLIGHT TRACKER') +
+  t(130,82,'md',C.W,'YSCB – YMML') +
+  t(130,132,'ti',C.W,'Receiving from phone') +
+  `<rect x="60" y="148" width="140" height="8" rx="4" fill="${C.D}"/><rect x="60" y="148" width="90" height="8" rx="4" fill="${C.B}"/>` +
+  t(130,184,'xt',C.G,'4.1 of 6.4 KB') +
+  t(130,234,'xt',C.W,'BACK to cancel') + hint('back'));
+
+add('Main data: phone GPS', 'Values are real fixes, so they stay white. The top line says PHONE GPS with its accuracy instead of the fix bars.',
+  phoneIcon(78,21,C.GR) + t(93,34,'xt',C.GR,'PHONE ±14 m','start') +
+  t(130,58,'xt',C.G,'GPS ALT · FT') +
+  t(130,112,'nh',C.W,'36,980') +
+  t(130,136,'ti',C.G,'11,272 m') +
+  `<line x1="34" y1="148" x2="226" y2="148" stroke="${C.D}"/><line x1="130" y1="156" x2="130" y2="212" stroke="${C.D}"/>` +
+  t(84,166,'xt',C.G,'GS · KT') + t(176,166,'xt',C.G,'TRACK') +
+  t(84,198,'nm',C.W,'436') + t(176,198,'nm',C.W,'231°') +
+  t(84,216,'xt',C.G,'807 km/h') + t(176,216,'xt',C.G,'true') +
+  `<text x="130" y="240" style="font:${F.xt}" text-anchor="middle" fill="${C.G}">CABIN <tspan fill="${C.W}">6,400 ft</tspan></text>`);
+
+add('Toast: phone GPS lost', 'After 30 s without a phone fix. One vibration; the watch carries on with dead reckoning, then the route estimate.',
+  band(C.G,'PHONE GPS LOST') +
+  t(130,100,'ti',C.W,'No fixes from phone') +
+  t(130,126,'ti',C.W,'for 30 s') +
+  t(130,160,'xt',C.O,'Position is now an estimate') +
+  t(130,184,'xt',C.G,'Check the phone is at') +
+  t(130,204,'xt',C.G,'the window and unlocked') + hint('back'));
+
+add('Menu: phone items', 'Hold UP. "Get pack from phone" asks the phone to send its saved pack for this trip, which works in flight without internet.',
+  t(130,48,'xt',C.G,'MENU') +
+  `<line x1="20" y1="96" x2="240" y2="96" stroke="${C.D}"/><line x1="20" y1="164" x2="240" y2="164" stroke="${C.D}"/>` +
+  t(130,84,'ti',C.G,'Resume') +
+  t(130,132,'md',C.W,'Pack from phone') +
+  t(130,154,'xt',C.G,'Last: 2026-12-22 · 0 zones') +
+  t(130,198,'ti',C.G,'Download zones') +
+  t(130,228,'xt',C.G,'Phone GPS: on'));
+
+for (const s of W) {
+  const card = document.createElement('div');
+  card.className = 'wcard';
+  card.innerHTML = screen(s.body) + `<h3>${s.title}</h3><p>${s.desc}</p><div class="fit"></div>`;
+  document.getElementById('g-watch').appendChild(card);
+}
+function fitCheck() {
+  document.querySelectorAll('.wcard').forEach(card => {
+    const bad = [];
+    card.querySelectorAll('svg text').forEach(tx => {
+      const b = tx.getBBox();
+      const y0 = b.y + b.height*0.18, y1 = b.y + b.height*0.82;
+      const out = [[b.x,y0],[b.x+b.width,y0],[b.x,y1],[b.x+b.width,y1]].some(([x,y]) => Math.hypot(x-130, y-130) > 128);
+      tx.classList.toggle('over', out);
+      if (out) bad.push(tx.textContent);
+    });
+    const f = card.querySelector('.fit');
+    f.className = 'fit ' + (bad.length ? 'bad' : 'ok');
+    f.textContent = bad.length ? '✗ Clipped by round edge: ' + bad.join(' | ') : '✓ All text inside the round edge';
+  });
+}
+document.fonts.ready.then(fitCheck);
+</script>
+</body>
+</html>
