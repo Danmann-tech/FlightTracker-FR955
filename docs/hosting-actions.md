@@ -32,7 +32,7 @@ the route is only in the published pack, under an unlisted path.
 
 | Name | Value |
 |---|---|
-| `PACK_TOKEN` | the unlisted folder name for your pack. To keep your current path, use the contents of `tools/zonepack/.zonepack-token` (for example `w2UQkw-…`). Otherwise use any random 16–64 letters, digits, `-` or `_`. |
+| `PACK_TOKEN` | the unlisted folder name for your pack. To keep your current path, use the contents of `tools/zonepack/.zonepack-token`. Otherwise use any random 16–64 letters, digits, `-` or `_`. |
 | `OPENAIP_API_KEY` | optional: your OpenAIP API key. Without it, restricted, prohibited and danger areas are left out. |
 
 **4. Commit your advisories.** The workflow reads `tools/zonepack/advisories.yaml` from the
