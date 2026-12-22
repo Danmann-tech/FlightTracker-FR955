@@ -32,7 +32,7 @@ protocol WatchLink: AnyObject {
 /// The watch app's id from watch/manifest.xml. If you change the app id there
 /// (for example for a new store listing), change it here too.
 enum WatchApp {
-    static let id = UUID(uuidString: "6f365206-8478-491f-9168-6e1b19e0fac1")!
+    static let id = UUID(uuidString: "578a7bf8-28aa-4654-a1ec-942ed52f18f9")!
     static let urlScheme = "flighttracker-ciq"
 }
 

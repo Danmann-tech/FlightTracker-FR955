@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-    <iq:application id="6f3652068478491f91686e1b19e0fac1" type="watch-app" name="@Strings.AppName"
+    <iq:application id="578a7bf828aa4654a1ec942ed52f18f9" type="watch-app" name="@Strings.AppName"
         entry="FlightApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.4.0">
         <iq:products>
             <iq:product id="fr955"/>
