@@ -98,6 +98,14 @@
   .phone .stats div:nth-child(n+4) { border-top:0; }
   .phone .map { height:170px; border-radius:11px; overflow:hidden; background:#16222e; }
   .phone .chart { height:96px; padding:4px 8px; }
+  .phone .live { position:absolute; left:0; right:0; top:40px; bottom:62px; overflow:hidden; background:#16222e; }
+  .phone .ov-top { position:absolute; top:50px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:flex-start; }
+  .phone .ov-top .chip { background:rgba(28,28,30,.9); }
+  .phone .mbtns { display:flex; flex-direction:column; gap:6px; }
+  .phone .mbtns span { width:34px; height:34px; border-radius:9px; background:rgba(28,28,30,.9); color:#0a84ff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+  .phone .sheet { position:absolute; left:6px; right:6px; bottom:68px; background:rgba(28,28,30,.96); border-radius:16px; padding:6px 12px 10px; }
+  .phone .sheet .handle { width:36px; height:4px; border-radius:2px; background:#48484a; margin:0 auto 8px; }
+  .phone .sheet .stats { background:#38383a; } .phone .sheet .stats div { background:#2c2c2e; }
   /* ---------- watch ---------- */
   .wcard { background:var(--card); border-radius:10px; padding:14px; width:calc(var(--s) * 260px + 28px); }
   .wcard svg { width:calc(var(--s) * 260px); height:calc(var(--s) * 260px); display:block; }
@@ -160,7 +168,7 @@ whenever it has a good fix, and falls back to the route estimate if the phone's 
         <div class="row"><span class="k"><b>YSSY → EGLL</b><br><span style="color:#8e8e93;font-size:12px">Mon 12 Jan · via VHHH</span></span><span class="pill o">Not built</span></div>
       </div>
       <div class="btn">＋ New trip</div>
-      <div class="tabbar"><div class="on"><i>✈︎</i>Trips</div><div><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+      <div class="tabbar"><div class="on"><i>✈︎</i>Trips</div><div><i>⌖</i>Live</div><div><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
     </div>
   </div>
   <div class="cap"><h3>1. Trips</h3><p>Your upcoming flights and whether each pack is on the watch. "Ready" = built and saved on the phone, not yet sent.
@@ -213,6 +221,7 @@ whenever it has a good fix, and falls back to the route estimate if the phone's 
         <div class="row"><span class="k">Cities</span><span class="v">6</span></div>
         <div class="row"><span class="k">Landmarks</span><span class="v">23</span></div>
         <div class="row"><span class="k">Countries</span><span class="v">Australia</span></div>
+        <div class="row"><span class="k">Offline map</span><span class="v">3.2 MB ✓</span></div>
       </div>
     </div>
   </div>
@@ -243,7 +252,7 @@ whenever it has a good fix, and falls back to the route estimate if the phone's 
         <div class="row"><span class="k">Pause when watch has GPS</span><span class="tog"></span></div>
         <div class="row"><span class="k">Lock Screen status</span><span class="tog"></span></div>
       </div>
-      <div class="tabbar"><div><i>✈︎</i>Trips</div><div><i>◎</i>Relay</div><div class="on"><i>⚙︎</i>Settings</div></div>
+      <div class="tabbar"><div><i>✈︎</i>Trips</div><div><i>⌖</i>Live</div><div><i>◎</i>Relay</div><div class="on"><i>⚙︎</i>Settings</div></div>
     </div>
   </div>
   <div class="cap"><h3>4. Settings</h3><p>Set up once. Choosing the watch opens Garmin Connect's device picker (that's how the Garmin iOS SDK works).
@@ -274,7 +283,7 @@ whenever it has a good fix, and falls back to the route estimate if the phone's 
         <div class="row"><span class="k"><span class="dot o"></span> Watch's own GPS</span><span class="v">none</span></div>
       </div>
       <div class="btn red">Stop relay</div>
-      <div class="tabbar"><div><i>✈︎</i>Trips</div><div class="on"><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+      <div class="tabbar"><div><i>✈︎</i>Trips</div><div><i>⌖</i>Live</div><div class="on"><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
     </div>
   </div>
   <div class="cap"><h3>5. Relay running</h3><p>The ring shows the phone's GPS accuracy (green under 50 m, orange under 500 m, red above).
@@ -299,7 +308,7 @@ whenever it has a good fix, and falls back to the route estimate if the phone's 
         <div class="row"><span class="k"><span class="dot o"></span> Location access</span><span class="v">Always</span></div>
       </div>
       <div class="btn red">Stop relay</div>
-      <div class="tabbar"><div><i>✈︎</i>Trips</div><div class="on"><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+      <div class="tabbar"><div><i>✈︎</i>Trips</div><div><i>⌖</i>Live</div><div class="on"><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
     </div>
   </div>
   <div class="cap"><h3>6. Relay searching</h3><p>Shown until the phone gets a fix. Nothing is sent to the watch until then, so the watch keeps
@@ -324,7 +333,7 @@ whenever it has a good fix, and falls back to the route estimate if the phone's 
         <div class="row"><span class="k">Relaying for</span><span class="v">0 h 23 min</span></div>
       </div>
       <div class="btn red">Stop relay</div>
-      <div class="tabbar"><div><i>✈︎</i>Trips</div><div class="on"><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+      <div class="tabbar"><div><i>✈︎</i>Trips</div><div><i>⌖</i>Live</div><div class="on"><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
     </div>
   </div>
   <div class="cap"><h3>7. Relay paused</h3><p>With "Pause when watch has GPS" on, the phone stops sending while the watch reports its own good fix
@@ -347,6 +356,71 @@ whenever it has a good fix, and falls back to the route estimate if the phone's 
   </div>
   <div class="cap"><h3>8. Lock Screen</h3><p>A Live Activity shows the relay is still working without unlocking the phone.
   It turns orange with "No phone GPS" if fixes stop for 30 s.</p></div>
+  </div>
+
+</div>
+
+<h2>iPhone: live map</h2>
+<div class="sub" style="max-width:1000px;margin-bottom:12px">A full-screen map that follows the aircraft during the flight. The position comes from the best source available:
+the phone's own GPS while the relay is on, otherwise the watch's position, which the watch sends to the phone every 10 seconds. There is no internet
+in flight, so the map for the route corridor is downloaded with the pack before you leave (screen 3). The map is drawn from the same open data as the pack:
+coastlines, borders, lakes and rivers (Natural Earth) and cities. Example geometry below is simplified.</div>
+<div class="grid">
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>08:12</span><span class="sr">✈︎ ᛒ 71%</span></div>
+    <div class="live" id="live1"></div>
+    <div class="ov-top"><span class="chip" style="margin:0"><span class="dot b"></span>Watch GPS ±9 m</span><span class="mbtns"><span>➤</span><span>N</span></span></div>
+    <div class="sheet">
+      <div class="handle"></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">YSCB → YMML</b><span class="ms">ETA 08:49 · 37 min</span></div>
+      <div class="bar" style="margin:6px 0 10px"><i style="width:47%"></i></div>
+      <div class="stats" style="margin-bottom:8px">
+        <div><b>36,980</b><span>ft GPS</span></div><div><b>452</b><span>kt</span></div><div><b>249 km</b><span>to go</span></div>
+      </div>
+      <div class="row" style="padding:2px 2px"><span class="k">Next city <b>Albury</b></span><span class="v">4 min · left</span></div>
+    </div>
+    <div class="tabbar"><div><i>✈︎</i>Trips</div><div class="on"><i>⌖</i>Live</div><div><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+  </div>
+  <div class="cap"><h3>9. Live map</h3><p>Follows the aircraft, track up or north up (N button). Flown track solid, route ahead dashed,
+  cities and landmarks labelled, state and country borders dashed. Pinch to zoom; ➤ returns to following. The chip says where the position comes from.
+  Pull the sheet up for the same data as the watch pages.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>14:36</span><span class="sr">✈︎ ᛒ 58%</span></div>
+    <div class="live" id="live2"></div>
+    <div class="ov-top"><span class="chip" style="margin:0"><span class="dot g"></span>Phone GPS ±21 m</span><span class="mbtns"><span>➤</span><span>N</span></span></div>
+    <div class="sheet">
+      <div class="handle"></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px;color:#ff9f0a">Zone ahead · 22 min</b><span class="ms">176 km</span></div>
+      <div style="margin:4px 0 2px">Area covered by <b>EASA CZIB-XXXX</b></div>
+      <div class="ms">FIR XXXX · all levels · inside for about 38 min</div>
+      <div class="ms" style="margin-top:6px">Advisory data 2026-12-04 · information only</div>
+    </div>
+    <div class="tabbar"><div><i>✈︎</i>Trips</div><div class="on"><i>⌖</i>Live</div><div><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+  </div>
+  <div class="cap"><h3>10. Live map: zone ahead</h3><p>Zones from the pack are drawn in orange with their name. The sheet shows the same calm wording and data date as the watch alert;
+  the phone doesn't vibrate or alert separately (the watch does that). Placeholder advisory and FIR names; not a real advisory.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>07:52</span><span class="sr">✈︎ ᛒ 74%</span></div>
+    <div class="live" id="live3"></div>
+    <div class="ov-top"><span class="chip" style="margin:0"><span class="dot o"></span>Route estimate</span><span class="mbtns"><span>➤</span><span>N</span></span></div>
+    <div class="sheet">
+      <div class="handle"></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px;color:#ff9f0a">Position is an estimate</b><span class="ms">about ±150 km</span></div>
+      <div class="ms" style="margin:4px 0 8px">Neither the watch nor the phone has GPS. The estimate assumes typical airliner speeds along the planned route.</div>
+      <div class="btn" style="margin:0;padding:9px;font-size:14px">Start phone GPS relay</div>
+    </div>
+    <div class="tabbar"><div><i>✈︎</i>Trips</div><div class="on"><i>⌖</i>Live</div><div><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+  </div>
+  <div class="cap"><h3>11. Live map: no GPS</h3><p>Aisle seat with the phone in a pocket: the aircraft turns orange and sits inside a shaded "could be anywhere here" area along the route.
+  One tap starts the relay; then hold the phone to the window.</p></div>
   </div>
 
 </div>
@@ -377,10 +451,10 @@ redrawn as if the phone relay had been on for the aisle seat.</div>
         <div class="row"><span class="k"><b>VHHH → YSSY</b><br><span class="ms">Sun 15 Nov · 8:51 · 7,390 km</span></span><span class="src"><i class="sw" style="width:70%"></i><i class="se" style="width:30%"></i></span></div>
         <div class="row"><span class="k"><b>EGLL → VHHH</b><br><span class="ms">Thu 5 Nov · 12:40 · 9,702 km</span></span><span class="src"><i class="sw" style="width:55%"></i><i class="sp" style="width:45%"></i></span></div>
       </div>
-      <div class="tabbar"><div class="on"><i>✈︎</i>Trips</div><div><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+      <div class="tabbar"><div class="on"><i>✈︎</i>Trips</div><div><i>⌖</i>Live</div><div><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
     </div>
   </div>
-  <div class="cap"><h3>9. Past trips</h3><p>Totals for all saved flights, then each flight with its date, flight time and distance.
+  <div class="cap"><h3>12. Past trips</h3><p>Totals for all saved flights, then each flight with its date, flight time and distance.
   The small bar shows where the position came from: <b style="color:#64b5ff">watch GPS</b>, <b style="color:#30d158">phone relay</b>, <b style="color:#ff9f0a">estimate</b>.</p></div>
   </div>
 
@@ -403,7 +477,7 @@ redrawn as if the phone relay had been on for the aisle seat.</div>
       </div>
     </div>
   </div>
-  <div class="cap"><h3>10. Trip: overview</h3><p>The flown track on a map (Apple Maps in the real app), coloured by position source, with the planned great circle dashed.
+  <div class="cap"><h3>13. Trip: overview</h3><p>The flown track on a map (Apple Maps in the real app), coloured by position source, with the planned great circle dashed.
   Taxi, climb-out and the last minutes before landing were estimates here because the phone was still in a pocket.</p></div>
   </div>
 
@@ -422,7 +496,7 @@ redrawn as if the phone relay had been on for the aisle seat.</div>
       <div class="foot" style="margin-top:2px">For information only. Not a medical measurement.</div>
     </div>
   </div>
-  <div class="cap"><h3>11. Trip: charts</h3><p>GPS altitude with cabin altitude underneath, heart rate, and the watch's occasional SpO₂ readings.
+  <div class="cap"><h3>14. Trip: charts</h3><p>GPS altitude with cabin altitude underneath, heart rate, and the watch's occasional SpO₂ readings.
   Scrub with a finger to see values at one moment; the map marker follows.</p></div>
   </div>
 
@@ -449,7 +523,7 @@ redrawn as if the phone relay had been on for the aisle seat.</div>
       <div class="row" style="justify-content:center;color:#ff453a">Delete trip</div>
     </div>
   </div>
-  <div class="cap"><h3>12. Cities, export</h3><p>Cities and landmarks passed, with time and which window they were on.
+  <div class="cap"><h3>15. Cities, export</h3><p>Cities and landmarks passed, with time and which window they were on.
   Export opens the iOS share sheet. Deleting a trip removes it from the phone only, not from Garmin Connect.</p></div>
   </div>
 
@@ -457,7 +531,7 @@ redrawn as if the phone relay had been on for the aisle seat.</div>
 
 <h2>Watch: what changes</h2>
 <div class="sub" style="max-width:1000px;margin-bottom:12px">The watch app gains a phone message handler. Packs from the phone go into the same storage slots as downloaded packs.
-Phone fixes go through the same tracker as watch GPS fixes, marked with their source. The FIT recording gets a "position source" field
+Phone fixes go through the same tracker as watch GPS fixes, marked with their source. While the phone app is open, the watch also sends its own position to the phone every 10 s for the live map. The FIT recording gets a "position source" field
 (watch GPS, phone GPS, dead reckoning, route estimate).</div>
 <div class="grid" id="g-watch"></div>
 
@@ -469,6 +543,8 @@ Phone fixes go through the same tracker as watch GPS fixes, marked with their so
   <tr><td>Message limits</td><td>One fix is about 40 bytes, sent every 5 s. A pack part (≤ 8 KB) may need splitting into smaller messages; the watch confirms each one.</td></tr>
   <tr><td>Background running on iOS</td><td>Needs "Always" location access and the location background mode. App Store review accepts this for an app whose main job is relaying location.</td></tr>
   <tr><td>Distribution</td><td>Apple Developer Program ($99 a year) for TestFlight and the App Store; without it, a personal build from Xcode lasts 7 days.</td></tr>
+  <tr><td>Offline maps</td><td>Apple Maps can't be downloaded for offline use by other apps, so the live map draws its own: Natural Earth coastlines, borders, lakes and rivers for the route corridor, about 1–5 MB per trip. A detailed basemap (roads, terrain) would need a map SDK with offline regions, such as MapLibre, plus a tile provider whose licence allows offline use.</td></tr>
+  <tr><td>Watch to phone messages</td><td>One position every 10 s, about 40 bytes. Only while the phone app is reachable; the watch never waits for it.</td></tr>
   <tr><td>Watch-side cost</td><td>A message handler, a "phone" position source and the pack receiver. Roughly 3–5 KB of extra memory.</td></tr>
 </table>
 
@@ -574,6 +650,79 @@ function fitCheck() {
   });
 }
 document.fonts.ready.then(fitCheck);
+
+
+// ---------- live maps ----------
+(function(){
+  const Wd=282, Ht=530;
+  function mk(lon0,lon1,lat0,lat1){ return (lon,lat)=>[(lon-lon0)/(lon1-lon0)*Wd, (lat-lat0)/(lat1-lat0)*Ht]; }
+  const pth=(P,pts)=>'M '+pts.map(p=>P(...p).map(v=>v.toFixed(1)).join(' ')).join(' L ');
+  const plane=(x,y,deg,col)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg})"><circle r="17" fill="${col}" opacity=".18"/><path d="M0 -12 L3 -3 L12 2 L12 5 L3 2 L2 9 L5 12 L5 13 L0 11.5 L-5 13 L-5 12 L-2 9 L-3 2 L-12 5 L-12 2 L-3 -3 Z" fill="${col}" stroke="#000" stroke-width="1"/></g>`;
+  const lbl=(x,y,t,o={})=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${o.r||3}" fill="${o.c||'#d1d1d6'}"/><text x="${(x+(o.dx??6)).toFixed(1)}" y="${(y+(o.dy??4)).toFixed(1)}" fill="${o.tc||'#d1d1d6'}" font-size="${o.fs||11}" font-weight="${o.fw||500}" text-anchor="${o.a||'start'}" font-family="-apple-system,system-ui" paint-order="stroke" stroke="#16222e" stroke-width="3">${t}</text>`;
+
+  // 1: CBR - MEL, aircraft 47% along
+  {
+    const P=mk(145.4,148.8,-34.3,-38.9);
+    const cbr=[149.19,-35.31], mel=[144.84,-37.67];
+    const pts=[]; for(let i=0;i<=40;i++){const f=i/40; pts.push([cbr[0]+(mel[0]-cbr[0])*f, cbr[1]+(mel[1]-cbr[1])*f - Math.sin(f*Math.PI)*0.12]);}
+    const k=19, ac=P(...pts[k]);
+    const coast=[[150.6,-35.4],[150.2,-35.9],[150.0,-36.7],[149.95,-37.5],[149.4,-37.8],[148.3,-37.8],[147.6,-38.0],[146.9,-38.6],[146.4,-38.85],[146.3,-39.15],[145.9,-38.9],[145.5,-38.55],[145.1,-38.45]];
+    const land='M 0 0 L '+Wd+' 0 '+coast.map(c=>'L '+P(...c).map(v=>v.toFixed(1)).join(' ')).join(' ')+' L 0 '+Ht+' Z';
+    const border=[[149.98,-37.5],[148.2,-36.8],[147.9,-36.0],[147.4,-36.05],[147.0,-36.1],[146.4,-36.0],[146.0,-35.95],[145.5,-35.85],[144.9,-36.1]];
+    const hume=[[148.9,-34.85],[148.0,-35.15],[147.37,-35.12],[146.92,-36.08],[146.31,-36.36],[145.98,-36.55],[145.4,-37.0]];
+    let svg=`<svg width="${Wd}" height="${Ht}"><rect width="${Wd}" height="${Ht}" fill="#16222e"/><path d="${land}" fill="#25313b"/>
+      <path d="${pth(P,border)}" stroke="#6b7680" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>
+      <path d="${pth(P,hume)}" stroke="#3a4752" stroke-width="2" fill="none"/>
+      <text x="${P(147.0,-35.6)[0]}" y="${P(147.0,-35.6)[1]}" fill="#6b7680" font-size="12" font-weight="700" letter-spacing="2" font-family="-apple-system,system-ui">NSW</text>
+      <text x="${P(146.6,-36.9)[0]}" y="${P(146.6,-36.9)[1]}" fill="#6b7680" font-size="12" font-weight="700" letter-spacing="2" font-family="-apple-system,system-ui">VIC</text>
+      <path d="${pth(P,pts.slice(k))}" stroke="#d1d1d6" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
+      <path d="${pth(P,pts.slice(0,k+1))}" stroke="#0a84ff" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    const C=[['Wagga Wagga',147.37,-35.12,{}],['Albury',146.92,-36.08,{a:'end',dx:-6}],['Wangaratta',146.31,-36.36,{dy:15,dx:-4}],['Tumut',148.22,-35.30,{}]];
+    svg+=C.map(c=>{const [x,y]=P(c[1],c[2]);return lbl(x,y,c[0],c[3]);}).join('');
+    const [kx,ky]=P(148.26,-36.46);
+    svg+=`<path d="M ${kx} ${ky-6} L ${kx+5} ${ky+3} L ${kx-5} ${ky+3} Z" fill="#aeb4ba"/><text x="${kx+8}" y="${ky+17}" text-anchor="end" fill="#aeb4ba" font-size="10" font-family="-apple-system,system-ui" paint-order="stroke" stroke="#25313b" stroke-width="3">Mt Kosciuszko</text>`;
+    svg+=plane(ac[0],ac[1],-122,'#0a84ff')+'</svg>';
+    document.getElementById('live1').innerHTML=svg;
+  }
+  // 2: long-haul, zone ahead (abstract geometry)
+  {
+    const route=[[-10,40],[300,330]];
+    const at=f=>[route[0][0]+(route[1][0]-route[0][0])*f, route[0][1]+(route[1][1]-route[0][1])*f];
+    const ac=at(0.28);
+    const zone='M 150 150 L 250 120 L 300 190 L 290 290 L 200 320 L 135 250 Z';
+    let svg=`<svg width="${Wd}" height="${Ht}"><rect width="${Wd}" height="${Ht}" fill="#25313b"/>
+      <path d="M 0 420 Q 60 400 110 440 T 220 470 T 300 450 L 300 ${Ht} L 0 ${Ht} Z" fill="#16222e"/>
+      <path d="M 40 0 Q 70 120 30 200 T 60 400" stroke="#6b7680" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>
+      <path d="M 120 0 Q 160 90 230 100 T 300 140" stroke="#6b7680" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>
+      <path d="M 60 300 Q 150 330 170 420" stroke="#6b7680" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>
+      <defs><pattern id="hz" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ff9f0a" stroke-width="1.5" opacity=".45"/></pattern></defs>
+      <path d="${zone}" fill="url(#hz)" stroke="#ff9f0a" stroke-width="2"/>
+      <text x="215" y="218" fill="#ffb340" font-size="11" font-weight="700" text-anchor="middle" font-family="-apple-system,system-ui" paint-order="stroke" stroke="#25313b" stroke-width="3">CZIB-XXXX</text>
+      <text x="215" y="232" fill="#ffb340" font-size="10" text-anchor="middle" font-family="-apple-system,system-ui" paint-order="stroke" stroke="#25313b" stroke-width="3">FIR XXXX</text>
+      <line x1="${ac[0]}" y1="${ac[1]}" x2="${route[1][0]}" y2="${route[1][1]}" stroke="#d1d1d6" stroke-width="2" stroke-dasharray="6 5"/>
+      <line x1="${route[0][0]}" y1="${route[0][1]}" x2="${ac[0]}" y2="${ac[1]}" stroke="#30d158" stroke-width="4" stroke-linecap="round"/>`;
+    svg+=lbl(30,235,'City A')+lbl(105,330,'City B')+lbl(250,95,'City C',{a:'end',dx:-6});
+    svg+=plane(ac[0],ac[1],47,'#30d158')+'</svg>';
+    document.getElementById('live2').innerHTML=svg;
+  }
+  // 3: no GPS, estimate with uncertainty band
+  {
+    const P=mk(145.4,148.8,-34.3,-38.9);
+    const cbr=[149.19,-35.31], mel=[144.84,-37.67];
+    const pts=[]; for(let i=0;i<=40;i++){const f=i/40; pts.push([cbr[0]+(mel[0]-cbr[0])*f, cbr[1]+(mel[1]-cbr[1])*f]);}
+    const k=7, ac=P(...pts[k]);
+    const coast=[[150.6,-35.4],[150.2,-35.9],[150.0,-36.7],[149.95,-37.5],[149.4,-37.8],[148.3,-37.8],[147.6,-38.0],[146.9,-38.6],[146.4,-38.85],[146.3,-39.15],[145.9,-38.9],[145.5,-38.55],[145.1,-38.45]];
+    const land='M 0 0 L '+Wd+' 0 '+coast.map(c=>'L '+P(...c).map(v=>v.toFixed(1)).join(' ')).join(' ')+' L 0 '+Ht+' Z';
+    const a=P(...pts[3]), b=P(...pts[13]);
+    let svg=`<svg width="${Wd}" height="${Ht}"><rect width="${Wd}" height="${Ht}" fill="#16222e"/><path d="${land}" fill="#25313b"/>
+      <path d="${pth(P,pts)}" stroke="#d1d1d6" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
+      <line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#ff9f0a" stroke-width="34" stroke-linecap="round" opacity=".22"/>`;
+    const C=[['Wagga Wagga',147.37,-35.12,{}],['Albury',146.92,-36.08,{a:'end',dx:-6}],['Tumut',148.22,-35.30,{}]];
+    svg+=C.map(c=>{const [x,y]=P(c[1],c[2]);return lbl(x,y,c[0],c[3]);}).join('');
+    svg+=plane(ac[0],ac[1],-122,'#ff9f0a')+'</svg>';
+    document.getElementById('live3').innerHTML=svg;
+  }
+})();
 
 // ---------- past-trip drawings (phone screens) ----------
 (function(){
