@@ -2,3 +2,4 @@ FlightTrackerNoSDK.xcodeproj/
 build/
 .swiftpm/
 FlightKit/.build/
+build-sdk/

@@ -75,9 +75,8 @@ The watch app id is in `Companion/Services/WatchLink.swift` (`WatchApp.id`). It 
 
 ## Not yet verified
 
-- **The Connect IQ SDK code path** (`ConnectIQLink`) was written from the SDK's headers and has not been
-  compiled here (the package wasn't downloaded). If Xcode reports a name mismatch, it's in that one class.
-- Nothing has run on a real iPhone or in the simulator yet: the app compiles for both, and the shared
-  logic has unit tests, but no screen has been looked at on a device.
+- Nothing has run on a real iPhone or in the simulator yet: the app (with Garmin's SDK) compiles for
+  both, and the shared logic has unit tests, but no screen has been looked at on a device, and the
+  link to the watch hasn't exchanged a message with a real Forerunner.
 - Garmin Connect delivering messages in flight mode, message size limits and background delivery: see
   `docs/phone-protocol.md`.

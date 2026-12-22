@@ -61,7 +61,7 @@ final class ConnectIQLink: NSObject, WatchLink, IQDeviceEventDelegate, IQAppMess
         }
     }
 
-    func chooseDevice() { ciq.showConnectIQDeviceSelection() }
+    func chooseDevice() { ciq.showDeviceSelection() }
 
     func handleURL(_ url: URL) -> Bool {
         guard url.scheme == WatchApp.urlScheme else { return false }
@@ -83,7 +83,7 @@ final class ConnectIQLink: NSObject, WatchLink, IQDeviceEventDelegate, IQAppMess
         device = dev
         deviceName = dev.friendlyName ?? "Garmin watch"
         ciq.register(forDeviceEvents: dev, delegate: self)
-        let a = IQApp(uuid: WatchApp.id, storeUuid: WatchApp.id, device: dev)
+        let a = IQApp(uuid: WatchApp.id, store: WatchApp.id, device: dev)
         app = a
         ciq.register(forAppMessages: a, delegate: self)
         update(ciq.getDeviceStatus(dev))

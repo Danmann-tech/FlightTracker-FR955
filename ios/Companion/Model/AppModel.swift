@@ -65,8 +65,9 @@ final class AppModel {
         packURL = d.string(forKey: "packURL") ?? ""
         autoRelay = d.bool(forKey: "autoRelay")
         #if canImport(ConnectIQ) && !targetEnvironment(simulator)
-        demoMode = d.bool(forKey: "demoMode")
-        link = demoMode ? SimulatedWatch() : ConnectIQLink()
+        let demo = d.bool(forKey: "demoMode")
+        demoMode = demo
+        link = demo ? SimulatedWatch() : ConnectIQLink()
         #else
         demoMode = true
         link = SimulatedWatch()
