@@ -31,7 +31,10 @@ def publish(pack_file: str | Path, site_dir: str | Path, base_url: str,
     for old in folder.glob("*.json"):
         old.unlink()
     index = json.loads(src.read_text(encoding="utf-8"))
-    for name in index.get("parts", []):
+    names = list(index.get("parts", []))
+    if isinstance(index.get("map"), str):
+        names.append(index["map"])
+    for name in names:
         (folder / name).write_bytes((src.parent / name).read_bytes())
     (folder / src.name).write_bytes(src.read_bytes())
     (site / ".nojekyll").touch()

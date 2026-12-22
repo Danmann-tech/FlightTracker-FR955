@@ -11,6 +11,7 @@ import datetime as dt
 from . import advisories as adv
 from . import places as pl
 from . import build as bld
+from . import mapdata as md
 from . import pack as pk
 from . import publish as pub
 from . import sources as src
@@ -45,7 +46,15 @@ def _cmd_build(a: argparse.Namespace) -> int:
     out = Path(a.out)
     for old in out.parent.glob(out.stem + "-*.json"):
         old.unlink()
+    map_name = out.stem + "-map.json"
+    if a.map:
+        m = _map(a, cache, points)
+        res.pack["map"] = map_name
+        res.notes.append(f"offline map: {len(m['land'])} land, {len(m['lakes'])} lake, {len(m['rivers'])} river, "
+                         f"{len(m['states'])} state-border parts")
     index, parts = pk.split(res.pack, out.stem, a.part_bytes, place_rows)
+    if a.map:
+        (out.parent / map_name).write_text(md.dumps(m), encoding="utf-8")
     out.write_text(pk.dumps(index), encoding="utf-8")
     for name, part in parts:
         (out.parent / name).write_text(pk.dumps(part), encoding="utf-8")
@@ -89,6 +98,18 @@ def _places(a: argparse.Namespace, cache: src.Cache, points: list, pack: dict) -
     return {"border": border, "tz": tz, "dtz": dtz}, pl.encode(cities) + pl.encode(marks), notes
 
 
+def _map(a: argparse.Namespace, cache: src.Cache, points: list) -> dict:
+    """Offline vector map of the corridor for the phone app (the watch ignores it)."""
+    def load(key: str) -> bytes | None:
+        f = md.STATES_FILE if key == "states" else pl.NE_FILES[key]
+        try:
+            return cache.get(f + ".geojson", lambda: src.http_get(pl.NE_BASE + f + ".geojson"))
+        except Exception as e:   # the map is optional: never fail the pack for it
+            print(f"WARNING: map layer {key} left out: {e}", file=sys.stderr)
+            return None
+    return md.build_map(points, a.map_km, load)
+
+
 def _cmd_publish(a: argparse.Namespace) -> int:
     url = pub.publish(a.pack, a.site_dir, a.base_url, a.token_file)
     print(f"Copied to {a.site_dir}. After you push it, the pack URL is:\n  {url}")
@@ -122,6 +143,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--max-cities", type=int, default=250)
     b.add_argument("--max-landmarks", type=int, default=200)
     b.add_argument("--max-river-points", type=int, default=150)
+    b.add_argument("--no-map", dest="map", action="store_false",
+                   help="don't write the offline map for the phone app (<out>-map.json)")
+    b.add_argument("--map-km", type=float, default=400.0, help="offline map half-width (default 400)")
     b.add_argument("--date", help="flight date YYYY-MM-DD for time zones and daylight saving (default today)")
     b.add_argument("--cache-dir", default=".cache")
     b.add_argument("--max-age-days", type=float, default=7.0)
