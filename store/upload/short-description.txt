@@ -1,0 +1,1 @@
+A flight companion for airline passengers: GPS altitude and speed, cabin altitude, nearest cities and landmarks with window side, local time and sunset, progress, and calm notices for airspace advisory areas from a zone pack you prepare before departure. Optional iPhone companion for aisle seats.

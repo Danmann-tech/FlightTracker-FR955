@@ -1,0 +1,42 @@
+WARNING: The app is intended only as an in-flight aid and should not be used as a primary information source. If the app contains a barometric altimeter, it will not function in a pressurized aircraft and should not be used in a pressurized aircraft.
+
+Flight Tracker is for passengers on commercial flights. Run it from a window seat with the watch in flight mode (GPS works without a phone or internet).
+
+What it shows
+• GPS altitude, ground speed, true track and fix quality. When GPS is lost, the position is estimated from the last track and speed and marked as an estimate.
+• Cabin altitude from the barometer: in a pressurized cabin this is the cabin's pressure altitude (typically 6,000–8,000 ft), not the aircraft's. Its trend gives the flight phase.
+• The route flown and planned, with a nearby zoom; optionally on the watch's own maps.
+• The nearest cities and landmarks with distance and which window to look out of.
+• Your position, the country below and the next border.
+• Local time below, arrival time, and the next sunrise or sunset at your altitude.
+• Progress, distance and time to go, and a battery forecast.
+• Heart rate and SpO2, for information only.
+• A summary, and a FIT activity with extra fields (GPS and cabin altitude, phase, zone, position source).
+• No GPS at all (aisle seat): an estimate along the planned route, marked as such.
+
+Airspace advisory notices (optional)
+Before departure you can load a "zone pack" with areas covered by conflict-zone advisories (for example EASA or FAA) and restricted areas along your route. The watch then shows factual notices with one vibration: 30 and 10 minutes before an area, on entry and on exit, with the source and the date of the data. These notices are informational. They depend entirely on the data you prepared, may be incomplete or out of date, and say nothing about the safety of your flight. Without a zone pack the app works as a tracker.
+
+iPhone companion (optional)
+A free iPhone app (you build it with Xcode from the project page; it is not in the App Store) sends the zone pack to the watch in one tap and relays the iPhone's GPS when you're not at a window. The watch app works fully without it.
+
+What you need
+• A Forerunner 955 / Solar, and a window seat for GPS (or the iPhone companion).
+• For zone packs, cities, landmarks and time zones: free tools and instructions at https://github.com/Danmann-tech/FlightTracker-FR955. Packs are built with GitHub Actions from your phone and downloaded through Garmin Connect before departure.
+• For SpO2: Pulse Ox on. For the map page: maps for the region on the watch.
+
+Limitations
+• GPS needs a view of the sky. Estimated positions don't follow turns.
+• GPS altitude differs from flight levels by up to several hundred feet.
+• Notices look ahead along your current track, not the airline's planned route.
+• A long flight with GPS uses a lot of battery: check the forecast.
+• Full list: https://github.com/Danmann-tech/FlightTracker-FR955/blob/main/docs/limitations.md
+
+Data sources
+Your own advisory list (from EASA/FAA); FIR outlines: VATSpy data project (CC BY-SA 4.0); restricted areas: OpenAIP (CC BY-NC 4.0); places and countries: Natural Earth (public domain); time zones: timezone-boundary-builder (ODbL, © OpenStreetMap contributors).
+
+Not affiliated with or endorsed by Garmin, EASA, the FAA or any airline.
+
+Privacy: https://github.com/Danmann-tech/FlightTracker-FR955/blob/main/store/privacy.md
+
+Support: https://github.com/Danmann-tech/FlightTracker-FR955/issues

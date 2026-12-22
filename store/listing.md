@@ -1,7 +1,7 @@
 # Connect IQ Store listing
 
 Text to paste into the Connect IQ developer dashboard
-(https://apps.garmin.com/en-US/developer/upload). Fields in angle brackets are yours to fill in.
+(https://apps.garmin.com/en-US/developer/upload). Step-by-step: [UPLOAD.md](UPLOAD.md).
 
 ## App name
 **Flight Tracker** (the name on the watch; `watch/resources/strings/strings.xml`).
@@ -19,7 +19,8 @@ Forerunner® 955 / Solar.
 ## Short description
 A flight companion for airline passengers: GPS altitude and speed, cabin altitude, nearest
 cities and landmarks with window side, local time and sunset, progress, and calm notices for
-airspace advisory areas from a zone pack you prepare before departure.
+airspace advisory areas from a zone pack you prepare before departure. Optional iPhone
+companion for aisle seats.
 
 ## Description
 
@@ -31,55 +32,56 @@ Flight Tracker is for **passengers** on commercial flights. Run it from a window
 watch in flight mode (GPS works without a phone or internet).
 
 **What it shows**
-- GPS altitude (ft and m), ground speed (kt and km/h), true track and GPS fix quality. When the
-  GPS signal is lost, the position is estimated from the last track and speed and clearly marked
-  as an estimate.
-- Cabin altitude from the watch's barometer. In a pressurized cabin this is the **cabin's**
-  pressure altitude (typically 6,000–8,000 ft), not the aircraft's altitude. The app uses its trend
-  to show the flight phase (ground, climb, cruise, descent).
-- A track view of the route flown and planned. An optional page puts it on the watch's own maps.
-- The nearest major cities and landmarks, with distance, direction and which side of the aircraft to look
-  out of, and the next one ahead.
-- Your position in degrees and minutes, the country below and the next border on the planned route.
-- Local time below, arrival time in destination time, and the next sunrise or sunset at your altitude.
-- Flight progress, distance and time to go, and a battery forecast.
-- Heart rate and blood oxygen (SpO2) next to the cabin altitude, for information only.
-- A summary after you save, and a FIT activity in Garmin Connect with extra fields (GPS altitude,
-  cabin altitude, flight phase, zone).
+- GPS altitude, ground speed, true track and fix quality. When GPS is lost, the position is
+  estimated from the last track and speed and marked as an estimate.
+- Cabin altitude from the barometer: in a pressurized cabin this is the **cabin's** pressure
+  altitude (typically 6,000–8,000 ft), not the aircraft's. Its trend gives the flight phase.
+- The route flown and planned, with a nearby zoom; optionally on the watch's own maps.
+- The nearest cities and landmarks with distance and which window to look out of.
+- Your position, the country below and the next border.
+- Local time below, arrival time, and the next sunrise or sunset at your altitude.
+- Progress, distance and time to go, and a battery forecast.
+- Heart rate and SpO2, for information only.
+- A summary, and a FIT activity with extra fields (GPS and cabin altitude, phase, zone, position source).
+- No GPS at all (aisle seat): an estimate along the planned route, marked as such.
 
 **Airspace advisory notices (optional)**
-Before departure you can load a "zone pack" with areas covered by conflict-zone advisories
-(for example EASA Conflict Zone Information Bulletins or FAA notices) and restricted areas along
-your route. The watch then shows factual notices with one vibration: 30 and 10 minutes before an
-area, on entry and on exit, with the source and the date of the data. These notices are
-informational. They depend entirely on the data you prepared, they may be incomplete or out of date,
-and they say nothing about the safety of your flight. Airlines and air traffic control use
-official, current information. Without a zone pack the app works as a tracker.
+Before departure you can load a "zone pack" with areas covered by conflict-zone advisories (for
+example EASA or FAA) and restricted areas along your route. The watch then shows factual notices
+with one vibration: 30 and 10 minutes before an area, on entry and on exit, with the source and the
+date of the data. These notices are informational. They depend entirely on the data you prepared,
+may be incomplete or out of date, and say nothing about the safety of your flight. Without a zone
+pack the app works as a tracker.
+
+**iPhone companion (optional)**
+A free iPhone app (you build it with Xcode from the project page; it is not in the App Store) sends
+the zone pack to the watch in one tap and relays the iPhone's GPS when you're not at a window. The
+watch app works fully without it.
 
 **What you need**
-- A Forerunner 955 / Solar, and a window seat for GPS reception.
-- For the zone pack, cities, landmarks and time zones: a computer with Python to build the pack (free
-  tools and instructions: <your project URL>), a web host for the file (for example GitHub Pages),
-  and the Garmin Connect app on a connected phone to download it before departure. The pack URL is
-  set in the app's settings in Garmin Connect.
-- For SpO2: Pulse Ox switched on in the watch's settings.
-- For the optional map page: maps installed on the watch for the region.
+- A Forerunner 955 / Solar, and a window seat for GPS (or the iPhone companion).
+- For zone packs, cities, landmarks and time zones: free tools and instructions at
+  https://github.com/Danmann-tech/FlightTracker-FR955. Packs are built with GitHub Actions from your phone and downloaded
+  through Garmin Connect before departure.
+- For SpO2: Pulse Ox on. For the map page: maps for the region on the watch.
 
 **Limitations**
-- GPS needs a view of the sky. Expect gaps away from the window. Estimated positions don't follow turns.
-- GPS altitude differs from flight levels (pressure altitude) by up to several hundred feet.
-- The app looks ahead along your current track, not the airline's planned route.
-- Battery: GPS for a long flight uses a lot of battery. Check the battery forecast on the progress page.
-- Full list: <your project URL>/docs/limitations.md
+- GPS needs a view of the sky. Estimated positions don't follow turns.
+- GPS altitude differs from flight levels by up to several hundred feet.
+- Notices look ahead along your current track, not the airline's planned route.
+- A long flight with GPS uses a lot of battery: check the forecast.
+- Full list: https://github.com/Danmann-tech/FlightTracker-FR955/blob/main/docs/limitations.md
 
 **Data sources**
-Your own advisory list (from EASA/FAA), FIR outlines from the VATSpy data project (CC BY-SA 4.0),
-restricted areas from OpenAIP (CC BY-NC 4.0), cities, landmarks and countries from Natural Earth
-(public domain), time zones from timezone-boundary-builder (ODbL, © OpenStreetMap contributors).
+Your own advisory list (from EASA/FAA); FIR outlines: VATSpy data project (CC BY-SA 4.0);
+restricted areas: OpenAIP (CC BY-NC 4.0); places and countries: Natural Earth (public domain);
+time zones: timezone-boundary-builder (ODbL, © OpenStreetMap contributors).
 
 Not affiliated with or endorsed by Garmin, EASA, the FAA or any airline.
 
-Privacy: <your privacy notice URL> · Support: <your support email or issue tracker URL>
+Privacy: https://github.com/Danmann-tech/FlightTracker-FR955/blob/main/store/privacy.md
+
+Support: https://github.com/Danmann-tech/FlightTracker-FR955/issues
 
 ## What's new (version 1.0.0)
 First release.
@@ -90,8 +92,15 @@ First release.
 | Positioning | GPS position, altitude, speed and track |
 | Sensor | barometer (cabin altitude), heart rate, optional accelerometer |
 | Sensor history | latest SpO2 reading from the watch's Pulse Ox |
-| Communications | downloading your zone pack through the Garmin Connect app |
+| Communications | downloading your zone pack through the Garmin Connect app, and messages with the optional iPhone companion app (packs, relayed GPS, trip record) |
 | Fit, FitContributor | recording the flight as an activity with extra fields |
+
+## Links (dashboard fields)
+| Field | Value |
+|---|---|
+| Website / project | https://github.com/Danmann-tech/FlightTracker-FR955 |
+| Privacy policy | https://github.com/Danmann-tech/FlightTracker-FR955/blob/main/store/privacy.md |
+| Support | https://github.com/Danmann-tech/FlightTracker-FR955/issues |
 
 ## Images
 See `store/assets/` and `store/README.md`.

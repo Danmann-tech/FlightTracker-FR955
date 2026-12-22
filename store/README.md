@@ -4,40 +4,31 @@ Everything needed to list Flight Tracker in the Connect IQ Store, first as a bet
 
 | File | Use |
 |---|---|
-| [`listing.md`](listing.md) | name, category, price, short and full description, what's new, permissions |
+| [`listing.md`](listing.md) | name, category, price, short and full description, what's new, permissions, links |
+| [`UPLOAD.md`](UPLOAD.md) | step-by-step upload with every dashboard field |
+| `upload/*.txt` | paste-ready plain text (title, short description, description, what's new) |
 | [`disclaimer.md`](disclaimer.md) | full disclaimer (the app shows a short version on first launch and under Menu › About) |
 | [`privacy.md`](privacy.md) | privacy notice to publish (the store needs a link to your own notice) |
 | `assets/icon-500.png` | store app icon: 500 × 500, sRGB, no transparency, no text, no Garmin branding |
 | `assets/icon-128-mip.png` | optional on-device store icon: 128 × 128, 64-colour MIP palette |
 | `assets/hero-1440x720.png` | hero (cover) image, 1440 × 720, no text outside the watch screens (so one image for all languages) |
-| `assets/screenshots/` | 14 screens at device size (260 × 260) and @2x (520 × 520) |
+| `assets/screenshots/` | 17 screens at device size (260 × 260) and @2x (520 × 520), including the phone screens |
 | [`make_assets.py`](make_assets.py) | rebuilds all images from the mock-up (`tools/zonepack/.venv/bin/python store/make_assets.py`) |
 
 Sizes for the icons and the hero image are from Garmin's Connect IQ brand guidelines
 (developer.garmin.com/brand-guidelines/connect-iq/). The store dashboard shows any other limits
 when you upload.
 
-## Before you upload: fill in
-- [ ] `<your project URL>`, `<your privacy notice URL>`, `<your support email or issue tracker URL>` in `listing.md`
-- [ ] `<date of publication>` and `<your email address>` in `privacy.md`, then publish it (for example as a page on the same GitHub Pages site as the zone pack, or in the project's repository)
-- [ ] Developer name in the dashboard: your real name or an alias that doesn't impersonate anyone (review guideline 4a)
-- [ ] **Screenshots:** the images in `assets/screenshots/` are rendered from the approved mock-up with
-      demo values, not captured from the app. Before a public release, replace them with screenshots
-      of the real app (from the simulator's screenshot function or the watch). The store asks for an
-      accurate description (guideline 4a).
+## Upload
+Step by step, with every field: [UPLOAD.md](UPLOAD.md). Paste-ready plain text is in `upload/`
+(made from `listing.md` by `python3 store/make_texts.py`).
 
-## Build the package
-```bash
-cd watch
-"$SDK/bin/monkeyc" -e -f monkey.jungle -o bin/FlightTracker.iq -y "$KEY" -w -r
-```
-Use **your own** developer key, and keep it: later updates must be signed with the same key.
+Links used in the listing: project https://github.com/Danmann-tech/FlightTracker-FR955, privacy notice
+`store/privacy.md` in that repository, support through its Issues page. Push the repository before the
+listing goes live so they work.
 
-## Upload as a beta
-1. Connect IQ developer dashboard (apps.garmin.com › developer) › Upload an app › choose
-   `FlightTracker.iq`, and mark it as a **beta** app.
-2. After the file is validated, paste the texts from `listing.md` and add the images.
-3. Install the beta from the store on your phone. Then the app's settings (pack URL etc.) work in Garmin Connect.
+**Screenshots:** rendered from the approved mock-ups with demo values, not captured from the app.
+Before a public release, replace them with screenshots of the real app.
 
 ## Review: things to expect
 From the Connect IQ App Review Guidelines (developer.garmin.com/connect-iq/app-review-guidelines/):

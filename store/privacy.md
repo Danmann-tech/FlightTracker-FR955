@@ -1,6 +1,6 @@
 # Privacy notice – Flight Tracker (Connect IQ app)
 
-Last updated: <date of publication>. Contact: <your email address>.
+Last updated: 22 December 2026. Contact: https://github.com/Danmann-tech/FlightTracker-FR955/issues
 
 **Short version:** the app doesn't collect, send or share personal data with the developer or
 anyone else. Everything it measures stays on your watch, or goes to your own Garmin Connect
