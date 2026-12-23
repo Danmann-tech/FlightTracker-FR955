@@ -130,7 +130,7 @@ struct TripDetailView: View {
                 LabeledContent("Detailed map", value: String(format: "On the phone · %.1f MB", Double(TileStore.shared.bytes(model.tileKeys(trip))) / 1_048_576))
                 Button("Delete detailed map", role: .destructive) { model.deleteDetailMap(trip) }
             } else {
-                LabeledContent("Route ±400 km, airports ±50 km", value: String(format: "about %.0f MB", max(1, model.detailMapEstimateMB(trip))))
+                LabeledContent("Route ±400 km, airports ±100 km", value: String(format: "about %.0f MB", max(1, model.detailMapEstimateMB(trip))))
                 Button(counts.have > 0 ? "Finish downloading (\(counts.need - counts.have) tiles)" : "Download detailed map") {
                     Task { await model.downloadDetailMap(trip) }
                 }

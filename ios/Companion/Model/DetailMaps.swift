@@ -20,8 +20,13 @@ extension AppModel {
         return (k.filter { TileStore.shared.has($0) }.count, k.count)
     }
 
-    /// Rough size before downloading: ocean tiles are small, land ones about 10 KB.
-    func detailMapEstimateMB(_ trip: PlannedTrip) -> Double { Double(tileKeys(trip).count) * 7.5 / 1024 }
+    /// Rough size before downloading: route tiles average about 6 KB (much of it ocean),
+    /// Landsat airport tiles about 12 KB.
+    func detailMapEstimateMB(_ trip: PlannedTrip) -> Double {
+        let k = tileKeys(trip)
+        let air = k.filter { $0.layer == .airport }.count
+        return (Double(k.count - air) * 6 + Double(air) * 12) / 1024
+    }
 
     func downloadDetailMap(_ trip: PlannedTrip) async {
         guard tileDownloads[trip.id] == nil else { return }

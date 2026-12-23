@@ -50,8 +50,8 @@ the outlines and, if still too big, leaves out the areas furthest from the route
 many). The key stays in the Keychain and goes only to OpenAIP.
 
 **Detailed maps**: after a pack is sent, the app downloads NASA imagery for the trip from GIBS: Blue Marble
-along the route (±400 km, about 500 m per pixel) and Landsat around both airports (±50 km, about 30 m per
-pixel); about 15–25 MB for a long-haul trip. Wi-Fi only unless allowed in Settings; deleted a week after the
+along the route (±400 km, about 500 m per pixel) and Landsat around both airports (±100 km, about 30 m per
+pixel); about 30 MB for a long-haul trip, 20 MB for a short one. Wi-Fi only unless allowed in Settings; deleted a week after the
 flight. The live map draws it under the outlines.
 
 ## Optional: GitHub build (once)

@@ -17,7 +17,7 @@ final class TileStore: @unchecked Sendable {
     static let shared = TileStore()
     static let routeZooms = 4...8
     static let airportZooms = 9...12
-    static let airportKm = 50.0
+    static let airportKm = 100.0   // covers most of the climb and descent
     static let credit = "Imagery: NASA GIBS"
 
     let dir: URL

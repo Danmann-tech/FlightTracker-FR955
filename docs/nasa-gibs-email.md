@@ -18,8 +18,8 @@ after the flight:
 
 - BlueMarble_NextGeneration (EPSG:3857, levels 4–8) for a corridor 400 km either side of the route:
   about 2,000 tiles for a long-haul flight such as Sydney–Santiago, 100–500 for shorter ones.
-- Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual (2000-12-01, levels 9–12) for 50 km
-  around the departure and arrival airports: about 230 tiles per airport.
+- Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual (2000-12-01, levels 9–12) for 100 km
+  around the departure and arrival airports: about 770 tiles per airport.
 - The app also includes a 4096 × 2048 version of BlueMarble_NextGeneration and VIIRS_Black_Marble
   (2016) as the texture of a 3D globe.
 
