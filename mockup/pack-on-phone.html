@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flight Tracker: pack built on the phone, mock-up v1</title>
+<style>
+  @font-face { font-family: RCB; src: url(fonts/RobotoCondensed-Bold.ttf); }
+  @font-face { font-family: RBK; src: url(fonts/Roboto-Black.ttf); }
+  :root { --bg:#1b1d21; --card:#25282d; --ink:#e8e8e8; --mute:#9aa0a6; --line:#3a3e45; --s:1.5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system, system-ui, sans-serif; }
+  header { padding:24px 32px 8px; max-width:1400px; margin:auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:17px; margin:32px 0 12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  main { padding:0 32px 48px; max-width:1400px; margin:auto; }
+  .sub { color:var(--mute); }
+  .grid { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+  .cap { width:300px; }
+  .cap h3 { font-size:14px; margin:10px 0 2px; }
+  .cap p { margin:2px 0; font-size:13px; color:var(--mute); }
+  table { border-collapse:collapse; font-size:14px; }
+  td, th { border-bottom:1px solid var(--line); padding:6px 12px 6px 0; text-align:left; vertical-align:top; }
+  th { color:var(--mute); font-weight:600; }
+  code { background:#111; padding:1px 4px; border-radius:3px; }
+  ul { margin:6px 0; padding-left:20px; }
+
+  /* ---------- iPhone frame (390 × 844 points, drawn at 300 × 650) ---------- */
+  .phone { width:300px; height:650px; border-radius:46px; background:#000; border:9px solid #3b3d42; position:relative; overflow:hidden;
+           font:13px/1.35 -apple-system, "SF Pro Text", system-ui, sans-serif; color:#fff; }
+  .phone .island { position:absolute; top:9px; left:50%; transform:translateX(-50%); width:86px; height:24px; background:#000; border-radius:14px; z-index:3; }
+  .phone .status { height:40px; display:flex; justify-content:space-between; align-items:center; padding:6px 24px 0; font-size:12.5px; font-weight:600; }
+  .phone .status .sr { display:flex; gap:5px; align-items:center; font-size:11px; }
+  .phone .body { padding:4px 14px 14px; height:calc(100% - 40px); overflow:hidden; position:relative; }
+  .phone .nav { display:flex; justify-content:space-between; align-items:center; color:#0a84ff; font-size:14px; margin:4px 0 2px; min-height:20px; }
+  .phone .nav b { color:#fff; font-size:14px; }
+  .phone .title { font-size:26px; font-weight:700; margin:4px 0 10px; letter-spacing:-.3px; }
+  .phone .group { background:#1c1c1e; border-radius:11px; margin-bottom:12px; overflow:hidden; }
+  .phone .row { display:flex; justify-content:space-between; align-items:center; padding:9px 12px; border-bottom:.5px solid #38383a; gap:8px; }
+  .phone .row:last-child { border-bottom:none; }
+  .phone .row .k { color:#fff; }
+  .phone .row .v { color:#8e8e93; text-align:right; }
+  .phone .label { color:#8e8e93; font-size:11px; text-transform:uppercase; letter-spacing:.3px; margin:0 12px 5px; }
+  .phone .foot { color:#8e8e93; font-size:11px; margin:-6px 12px 12px; }
+  .phone .btn { background:#0a84ff; color:#fff; text-align:center; border-radius:12px; padding:11px; font-weight:600; font-size:15px; margin:6px 0 10px; }
+  .phone .btn.grey { background:#2c2c2e; color:#0a84ff; }
+  .phone .btn.red { background:#2c2c2e; color:#ff453a; }
+  .phone .chip { display:inline-flex; align-items:center; gap:6px; background:#1c1c1e; border-radius:20px; padding:5px 10px; font-size:11.5px; color:#d1d1d6; margin-bottom:10px; }
+  .dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex:none; }
+  .g { background:#30d158; } .o { background:#ff9f0a; } .r { background:#ff453a; } .b { background:#0a84ff; }
+  .phone .trip { padding:12px; }
+  .phone .trip .route { font-size:22px; font-weight:700; letter-spacing:.5px; }
+  .phone .trip .when { color:#8e8e93; font-size:12px; margin-bottom:8px; }
+  .phone .pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:10px; font-weight:600; }
+  .pill.g { background:#0f3d1c; color:#30d158; } .pill.o { background:#3d2a08; color:#ff9f0a; } .pill.b { background:#0a2a4d; color:#64b5ff; }
+  .phone .tog { width:44px; height:26px; border-radius:13px; background:#30d158; position:relative; flex:none; }
+  .phone .tog::after { content:''; position:absolute; right:2px; top:2px; width:22px; height:22px; border-radius:50%; background:#fff; }
+  .phone .tog.off { background:#39393d; } .phone .tog.off::after { right:auto; left:2px; }
+  .phone .step { display:flex; gap:10px; padding:10px 12px; border-bottom:.5px solid #38383a; align-items:flex-start; }
+  .phone .step:last-child { border-bottom:none; }
+  .phone .step .ic { width:20px; height:20px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; margin-top:1px; }
+  .ic.done { background:#30d158; color:#000; } .ic.now { border:2px solid #0a84ff; color:#0a84ff; } .ic.todo { border:2px solid #48484a; }
+  .phone .step .t { font-weight:600; } .phone .step .d { color:#8e8e93; font-size:11.5px; }
+  .phone .bar { height:5px; background:#38383a; border-radius:3px; margin-top:6px; overflow:hidden; }
+  .phone .bar i { display:block; height:100%; background:#0a84ff; }
+  .phone .big { text-align:center; padding:14px 8px 10px; }
+  .phone .big .ring { width:120px; height:120px; border-radius:50%; margin:4px auto 10px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .phone .big .ring b { font-size:30px; letter-spacing:-.5px; }
+  .phone .big .ring span { font-size:11px; color:#8e8e93; }
+  .phone .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px; background:#38383a; border-radius:11px; overflow:hidden; margin-bottom:12px; }
+  .phone .stats div { background:#1c1c1e; padding:8px 4px; text-align:center; }
+  .phone .stats b { display:block; font-size:16px; } .phone .stats span { font-size:10.5px; color:#8e8e93; }
+  .phone .tip { background:#0a2a4d; color:#cfe6ff; border-radius:11px; padding:10px 12px; font-size:12px; margin-bottom:12px; }
+  .phone .tip.warn { background:#3d2a08; color:#ffe1b0; }
+  .phone .tabbar { position:absolute; left:0; right:0; bottom:0; height:62px; background:#121212; border-top:.5px solid #38383a; display:flex; justify-content:space-around; padding-top:8px; font-size:10px; color:#8e8e93; }
+  .phone .tabbar div { text-align:center; } .phone .tabbar .on { color:#0a84ff; }
+  .phone .tabbar i { display:block; font-style:normal; font-size:18px; line-height:20px; }
+  .phone .field { display:flex; justify-content:space-between; padding:9px 12px; border-bottom:.5px solid #38383a; }
+  .phone .field:last-child { border-bottom:none; }
+  .phone .field .v { color:#fff; } .phone .field .ph { color:#5a5a5e; }
+  /* lock screen */
+  .phone.lock { background:linear-gradient(160deg,#1f3b5c 0%,#0d1a2b 55%,#05070b 100%); }
+  .lock .time { text-align:center; font-size:66px; font-weight:600; letter-spacing:-1px; margin-top:24px; line-height:1; }
+  .lock .date { text-align:center; font-size:15px; font-weight:500; margin-top:6px; color:#dfe8f3; }
+  .lock .la { margin:150px 10px 0; background:rgba(28,28,30,.92); border-radius:20px; padding:12px 14px; }
+  .lock .la .h { display:flex; justify-content:space-between; font-size:12px; color:#8e8e93; margin-bottom:4px; }
+  .lock .la .m { display:flex; justify-content:space-between; align-items:baseline; }
+  .lock .la .m b { font-size:20px; }
+  .lock .la .p { height:5px; background:#38383a; border-radius:3px; margin-top:8px; overflow:hidden; }
+  .lock .la .p i { display:block; height:100%; width:42%; background:#30d158; }
+
+  .phone .seg { display:flex; background:#1c1c1e; border-radius:9px; padding:2px; margin-bottom:12px; font-size:12.5px; font-weight:600; }
+  .phone .seg span { flex:1; text-align:center; padding:5px; border-radius:7px; color:#d1d1d6; }
+  .phone .seg span.on { background:#636366; color:#fff; }
+  .phone .ms { color:#8e8e93; font-size:11.5px; font-weight:400; }
+  .phone .src { display:flex; width:44px; height:6px; border-radius:3px; overflow:hidden; background:#38383a; flex:none; }
+  .phone .src i { display:block; height:100%; width:100%; }
+  .sw { background:#0a84ff; } .sp { background:#30d158; } .se { background:#ff9f0a; }
+  .phone .stats div:nth-child(n+4) { border-top:0; }
+  .phone .map { height:170px; border-radius:11px; overflow:hidden; background:#16222e; }
+  .phone .chart { height:96px; padding:4px 8px; }
+  .phone .live { position:absolute; left:0; right:0; top:40px; bottom:62px; overflow:hidden; background:#16222e; }
+  .phone .ov-top { position:absolute; top:50px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:flex-start; }
+  .phone .ov-top .chip { background:rgba(28,28,30,.9); }
+  .phone .mbtns { display:flex; flex-direction:column; gap:6px; }
+  .phone .mbtns span { width:34px; height:34px; border-radius:9px; background:rgba(28,28,30,.9); color:#0a84ff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+  .phone .sheet { position:absolute; left:6px; right:6px; bottom:68px; background:rgba(28,28,30,.96); border-radius:16px; padding:6px 12px 10px; }
+  .phone .sheet .handle { width:36px; height:4px; border-radius:2px; background:#48484a; margin:0 auto 8px; }
+  .phone .sheet .stats { background:#38383a; } .phone .sheet .stats div { background:#2c2c2e; }
+  .phone .seatrow { display:flex; justify-content:center; gap:5px; margin:4px 0 10px; }
+  .phone .seatrow .st { width:30px; height:34px; border-radius:7px 7px 4px 4px; background:#2c2c2e; color:#8e8e93; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .phone .seatrow .st.win { box-shadow: inset 0 0 0 1.5px #48484a; }
+  .phone .seatrow .st.me { background:#0a84ff; color:#fff; box-shadow:none; }
+  .phone .seatrow .aisle { width:18px; }
+  .lock .notif { margin:120px 10px 0; background:rgba(44,44,46,.92); border-radius:18px; padding:10px 14px; font-size:13px; }
+  .lock .notif .h { display:flex; justify-content:space-between; font-size:11px; color:#aeaeb2; margin-bottom:3px; }
+  .lock .appic { display:inline-flex; width:16px; height:16px; border-radius:4px; background:#0a84ff; color:#fff; font-size:10px; align-items:center; justify-content:center; margin-right:4px; }
+  .phone .pgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:8px 0 10px; }
+  .phone .pgrid div { position:relative; aspect-ratio:1; border-radius:6px; overflow:hidden; }
+  .phone .pgrid div.sel { outline:2.5px solid #0a84ff; outline-offset:-2.5px; }
+  .phone .pgrid svg { width:100%; height:100%; display:block; }
+  .phone .pgrid span { position:absolute; left:3px; top:3px; background:rgba(0,0,0,.6); color:#fff; font-size:9.5px; font-weight:700; border-radius:8px; padding:0 4px; }
+  /* ---------- watch ---------- */
+  .wcard { background:var(--card); border-radius:10px; padding:14px; width:calc(var(--s) * 260px + 28px); }
+  .wcard svg { width:calc(var(--s) * 260px); height:calc(var(--s) * 260px); display:block; }
+  .wcard h3 { font-size:14px; margin:10px 0 2px; }
+  .wcard p { margin:2px 0; font-size:13px; color:var(--mute); }
+  .fit { font-size:12px; margin-top:6px; } .fit.ok { color:#55FF55; } .fit.bad { color:#FF5555; }
+  text.over { outline:1px solid red; }
+
+  /* ---------- flow diagram ---------- */
+  .flow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0 4px; }
+  .flow .n { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-width:150px; }
+  .flow .n b { display:block; } .flow .n span { color:var(--mute); font-size:12.5px; }
+  .flow .a { color:var(--mute); font-size:12.5px; text-align:center; min-width:90px; }
+  .flow .a::after { content:'⟶'; display:block; font-size:20px; color:#00AAFF; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pack built on the phone: mock-up v1</h1>
+  <div class="sub" style="max-width:1000px">The iPhone app builds the trip pack itself, in a few seconds, with no GitHub account, token or internet needed.
+  The places, map outlines, airports and time zones ship inside the app. Conflict-zone advisories come from one small public list that you keep up to date,
+  so every user gets them without a token. The GitHub build stays as an option for the fullest data (OpenAIP restricted areas with your key).
+  The pack format doesn't change, so <b>the watch app needs no changes</b>. Route used throughout: Sydney (YSSY) to Santiago (SCEL).</div>
+</header>
+<main>
+
+<h2>How the pieces connect</h2>
+<div class="flow">
+  <div class="n"><b>You</b><span>edit advisories.yaml<br>and push</span></div>
+  <div class="a">GitHub Action<br>publishes</div>
+  <div class="n"><b>advisories.json</b><span>on GitHub Pages, public<br>about 5–20 KB, no token</span></div>
+  <div class="a">checked when<br>online</div>
+  <div class="n"><b>iPhone app</b><span>built-in places, map, airports, time zones<br>builds the pack on the phone</span></div>
+  <div class="a">Bluetooth, as<br>today</div>
+  <div class="n"><b>Watch app</b><span>unchanged</span></div>
+</div>
+<p class="sub" style="max-width:1000px">The phone keeps the last advisories list it downloaded, so a build at the gate without internet still works and says how old the list is.
+OpenAIP restricted, prohibited and danger areas need an API key, so they're included only if the user adds their own free key, or when the pack is built on GitHub.</p>
+
+<h2>iPhone: building a pack</h2>
+<div class="grid">
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>18:43</span><span class="sr">5G ▮▮▮ 82%</span></div>
+    <div class="body">
+      <div class="nav"><span>Cancel</span><b>New trip</b><span style="opacity:.4">Build</span></div>
+      <div style="height:12px"></div>
+      <div class="label">Route</div>
+      <div class="group">
+        <div class="field"><span>From</span><span class="v">YSSY · Sydney</span></div>
+        <div class="field"><span>To</span><span class="v">SCEL · Santiago</span></div>
+        <div class="field"><span>Via</span><span class="ph">optional</span></div>
+      </div>
+      <div class="label">Flight</div>
+      <div class="group">
+        <div class="field"><span>Date</span><span class="v">Sat 10 Jan 2027</span></div>
+        <div class="field"><span>Seat</span><span class="v">41K · right window ›</span></div>
+      </div>
+      <div class="label">Build on</div>
+      <div class="seg"><span class="on">This phone</span><span>GitHub</span></div>
+      <div class="foot" style="margin-top:-6px">A few seconds, works offline. Choose GitHub for OpenAIP restricted areas without your own key.</div>
+      <div class="btn">Build pack</div>
+    </div>
+  </div>
+  <div class="cap"><h3>1. New trip</h3><p>Same fields as today, plus "Build on". <b>This phone</b> is the default and the only choice until a GitHub repository is set up in Settings,
+  so a new user never sees GitHub at all. The corridor width moves to Settings.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>18:43</span><span class="sr">5G ▮▮▮ 82%</span></div>
+    <div class="body">
+      <div class="nav"><span>‹ Trips</span><b>YSSY → SCEL</b><span></span></div>
+      <div style="height:12px"></div>
+      <div class="group">
+        <div class="step"><div class="ic done">✓</div><div><div class="t">Advisories checked</div><div class="d">Flight Tracker list · reviewed 20 Dec · 0 on this route</div></div></div>
+        <div class="step"><div class="ic done">✓</div><div><div class="t">Built on this phone</div><div class="d">2.6 s · 11.8 KB · 2 parts</div></div></div>
+        <div class="step"><div class="ic now">3</div><div style="flex:1"><div class="t">Sending to watch</div><div class="d">Part 1 of 2 · 3.9 of 11.8 KB</div><div class="bar"><i style="width:33%"></i></div></div></div>
+        <div class="step"><div class="ic todo"></div><div><div class="t" style="color:#8e8e93">Watch confirms</div><div class="d">Checks the pack and saves it</div></div></div>
+      </div>
+      <div class="label">Pack contents</div>
+      <div class="group">
+        <div class="row"><span class="k">Conflict zones</span><span class="v">0</span></div>
+        <div class="row"><span class="k">Restricted areas</span><span class="v">Not included ⓘ</span></div>
+        <div class="row"><span class="k">Cities · landmarks</span><span class="v">34 · 24</span></div>
+        <div class="row"><span class="k">Countries</span><span class="v">Australia, Chile</span></div>
+        <div class="row"><span class="k">Time zones</span><span class="v">6</span></div>
+        <div class="row"><span class="k">Offline map</span><span class="v">1.9 MB ✓</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="cap"><h3>2. Build and send</h3><p>"Built on GitHub" becomes "Built on this phone", which takes seconds. The advisories check comes first and is skipped quietly when offline (next screen).
+  "Restricted areas: Not included" explains, when tapped, that they need an OpenAIP key or a GitHub build.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>06:12</span><span class="sr">✈︎ 64%</span></div>
+    <div class="body">
+      <div class="nav"><span>‹ Trips</span><b>YSSY → SCEL</b><span></span></div>
+      <div style="height:12px"></div>
+      <div class="group">
+        <div class="step"><div class="ic" style="background:#ff9f0a;color:#000">!</div><div><div class="t">Advisories: saved list</div><div class="d">No internet. Using the list saved 18 Dec (5 days old)</div></div></div>
+        <div class="step"><div class="ic done">✓</div><div><div class="t">Built on this phone</div><div class="d">2.4 s · 11.8 KB · 2 parts</div></div></div>
+        <div class="step"><div class="ic done">✓</div><div><div class="t">Sent to watch</div><div class="d">Confirmed 06:12</div></div></div>
+      </div>
+      <div class="tip warn">The watch shows "data 18 Dec" with every notice, so you can see how old the list is. Rebuild when you're back online to refresh it.</div>
+      <div class="btn grey">Rebuild when online</div>
+      <div class="foot" style="margin-top:2px">If no list has ever been saved, the pack has no conflict-zone notices and says so here and on the watch.</div>
+    </div>
+  </div>
+  <div class="cap"><h3>3. Built offline</h3><p>Already in flight mode at the gate: the pack still builds and sends. Only the advisories can be out of date, and the screen says how old they are.
+  "Rebuild when online" checks the list again as soon as there's a connection and sends a new pack only if it changed.</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>18:40</span><span class="sr">5G ▮▮▮ 82%</span></div>
+    <div class="body">
+      <div class="title" style="margin-top:8px">Trips</div>
+      <div class="seg"><span class="on">Upcoming</span><span>Past</span></div>
+      <div class="chip"><span class="dot g"></span>Forerunner 955 · connected</div>
+      <div class="label">Next</div>
+      <div class="group trip">
+        <div class="route">YSSY → SCEL</div>
+        <div class="when">Sydney → Santiago · Sat 10 Jan · 11,350 km</div>
+        <span class="pill g">On watch</span> <span class="pill b">Built on phone</span>
+        <div style="margin-top:8px;color:#8e8e93;font-size:12px">Seat 41K · right window<br>34 cities · 24 landmarks · 0 zones · data 20 Dec</div>
+      </div>
+      <div class="label">Later</div>
+      <div class="group">
+        <div class="row"><span class="k"><b>SCEL → YSSY</b><br><span style="color:#8e8e93;font-size:12px">Sun 25 Jan · built on GitHub</span></span><span class="pill b">Ready</span></div>
+        <div class="row"><span class="k"><b>YSSY → YSCB</b><br><span style="color:#8e8e93;font-size:12px">Fri 30 Jan</span></span><span class="pill o">Not built</span></div>
+      </div>
+      <div class="btn">＋ New trip</div>
+      <div class="tabbar"><div class="on"><i>✈︎</i>Trips</div><div><i>⌖</i>Live</div><div><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+    </div>
+  </div>
+  <div class="cap"><h3>4. Trips</h3><p>Each trip says where its pack was built. Everything after the build (send, live map, relay, trip record) is the same for both.</p></div>
+  </div>
+
+</div>
+
+<h2>iPhone: settings and data</h2>
+<div class="grid">
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>18:46</span><span class="sr">5G ▮▮▮ 81%</span></div>
+    <div class="body">
+      <div class="nav"><span></span><b>Settings</b><span></span></div>
+      <div style="height:12px"></div>
+      <div class="label">Pack builder</div>
+      <div class="group">
+        <div class="row"><span class="k">Corridor width</span><span class="v">400 km ›</span></div>
+        <div class="row"><span class="k">Built-in data</span><span class="v">Dec 2026 ›</span></div>
+      </div>
+      <div class="label">Advisories</div>
+      <div class="group">
+        <div class="row"><span class="k">List</span><span class="v">Flight Tracker ›</span></div>
+        <div class="row"><span class="k">Last checked</span><span class="v">Today 18:40</span></div>
+        <div class="row"><span class="k">Reviewed</span><span class="v">20 Dec 2026</span></div>
+      </div>
+      <div class="label">Restricted areas (optional)</div>
+      <div class="group">
+        <div class="row"><span class="k">OpenAIP API key</span><span class="v">Not set ›</span></div>
+      </div>
+      <div class="foot">Free from openaip.net. Saved in the Keychain and sent only to OpenAIP.</div>
+      <div class="label">GitHub build (optional)</div>
+      <div class="group">
+        <div class="row"><span class="k">Repository</span><span class="v">Not set ›</span></div>
+      </div>
+      <div class="tabbar"><div><i>✈︎</i>Trips</div><div><i>⌖</i>Live</div><div><i>◎</i>Relay</div><div class="on"><i>⚙︎</i>Settings</div></div>
+    </div>
+  </div>
+  <div class="cap"><h3>5. Settings</h3><p>Nothing here is needed to build a pack. GitHub moves to an optional section at the bottom.
+  "List" can point to another advisories URL, for someone who keeps their own list. Watch and relay settings are unchanged (scrolled off).</p></div>
+  </div>
+
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>18:47</span><span class="sr">5G ▮▮▮ 81%</span></div>
+    <div class="body">
+      <div class="nav"><span>‹ Settings</span><b>Built-in data</b><span></span></div>
+      <div style="height:12px"></div>
+      <div class="label">In the app</div>
+      <div class="group">
+        <div class="row"><span class="k">Cities, landmarks, map</span><span class="v">Natural Earth 5.1</span></div>
+        <div class="row"><span class="k">Airports</span><span class="v">3,262 · OurAirports</span></div>
+        <div class="row"><span class="k">Time zones</span><span class="v">2026 release</span></div>
+        <div class="row"><span class="k">Size</span><span class="v">9.6 MB</span></div>
+      </div>
+      <div class="foot">Updated with each app update. Places and borders change slowly, so this stays useful for years.</div>
+      <div class="label">Downloaded</div>
+      <div class="group">
+        <div class="row"><span class="k">Advisories</span><span class="v">7 entries · 14 KB</span></div>
+        <div class="row"><span class="k">Saved trip maps</span><span class="v">3 · 5.4 MB</span></div>
+      </div>
+      <div class="label">Credits</div>
+      <div class="group">
+        <div class="row" style="font-size:11.5px;color:#8e8e93;display:block">Natural Earth and OurAirports: public domain. Time zones: timezone-boundary-builder, ODbL, © OpenStreetMap contributors. Restricted areas: OpenAIP, CC BY-NC.</div>
+      </div>
+    </div>
+  </div>
+  <div class="cap"><h3>6. Built-in data</h3><p>Shows what ships with the app and how old it is, plus the credits the licences ask for.</p></div>
+  </div>
+
+</div>
+
+<h2>Phone build compared with the GitHub build</h2>
+<table style="max-width:1000px">
+  <tr><th></th><th>Built on this phone</th><th>Built on GitHub (today)</th></tr>
+  <tr><td>Setup</td><td>None</td><td>Your own repository, two secrets and a token</td></tr>
+  <tr><td>Time</td><td>2–5 s</td><td>1–2 min, then a download</td></tr>
+  <tr><td>Needs internet</td><td>No (only to refresh advisories)</td><td>Yes</td></tr>
+  <tr><td>Cities, landmarks, countries, time zones, map</td><td>Same rules, data as of the app version</td><td>Fresh on each build (changes very little)</td></tr>
+  <tr><td>Conflict-zone advisories</td><td>From the public list</td><td>From the repository's advisories.yaml</td></tr>
+  <tr><td>OpenAIP restricted areas</td><td>Only with the user's own key</td><td>With the repository's key</td></tr>
+  <tr><td>Watch side</td><td colspan="2">Identical pack format, identical alerts</td></tr>
+</table>
+
+<h2>What the mock-up leaves open</h2>
+<table style="max-width:1000px">
+  <tr><th>Question</th><th>Plan</th></tr>
+  <tr><td>App size</td><td>About 10 MB more: the Natural Earth layers simplified and packed into a compact binary file, plus simplified time-zone borders. The full GeoJSON files would be about 40 MB, so they're reduced at build time by a Python script, like the airports list.</td></tr>
+  <tr><td>Same results as the Python builder</td><td>The place selection, border and time-zone steps are ported to Swift in FlightKit. Tests build packs for several routes (short, long-haul, across the date line) on both sides and compare them.</td></tr>
+  <tr><td>Advisories list</td><td>The Action compiles advisories.yaml (FIR names turned into shapes) into advisories.json on Pages, which the phone clips to the route. Making it public means store users rely on you to keep it current. The app warns when the list's "reviewed" date is more than 30 days old.</td></tr>
+  <tr><td>OpenAIP with the user's key</td><td>The phone would call OpenAIP directly with the user's key, so each user follows OpenAIP's terms themselves. Optional; left out if no key is set.</td></tr>
+  <tr><td>Time zones offline</td><td>iOS gives the offset for a zone name and date, but not which zone a point is in, so simplified zone borders ship with the app (about 1–2 MB). Close to a border the result can be off by one zone for a few kilometres, which doesn't matter in the air.</td></tr>
+  <tr><td>Watch changes</td><td>None. The pack index records "built on phone" and the data dates, which the watch already shows.</td></tr>
+</table>
+
+</main>
+</body>
+</html>
