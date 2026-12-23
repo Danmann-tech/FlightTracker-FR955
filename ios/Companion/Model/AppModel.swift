@@ -53,6 +53,12 @@ final class AppModel {
     var zoneList: ZoneList?
     var zonesChecked: Date? { didSet { UserDefaults.standard.set(zonesChecked, forKey: "zonesChecked") } }
     @ObservationIgnored var worldCache: WorldData?
+    /// Detailed map downloads in progress: trip -> (done, total).
+    var mapJobs: [UUID: (done: Int, total: Int)] = [:]
+    @ObservationIgnored var tileDownloads: [UUID: TileDownload] = [:]
+    @ObservationIgnored var tileKeyCache: [UUID: [TileStore.Key]] = [:]
+    var mapsOnCellular: Bool { didSet { UserDefaults.standard.set(mapsOnCellular, forKey: "mapsOnCellular") } }
+    var autoDetailMaps: Bool { didSet { UserDefaults.standard.set(autoDetailMaps, forKey: "autoDetailMaps") } }
     var token: String {
         get { Keychain.get("token") ?? "" }
         set { Keychain.set(newValue, for: "token") }
@@ -73,6 +79,9 @@ final class AppModel {
         packURL = d.string(forKey: "packURL") ?? ""
         zonesURL = d.string(forKey: "zonesURL") ?? AppModel.defaultZonesURL
         zonesChecked = d.object(forKey: "zonesChecked") as? Date
+        d.register(defaults: ["autoDetailMaps": true])
+        mapsOnCellular = d.bool(forKey: "mapsOnCellular")
+        autoDetailMaps = d.bool(forKey: "autoDetailMaps")
         autoRelay = d.bool(forKey: "autoRelay")
         #if canImport(ConnectIQ) && !targetEnvironment(simulator)
         let demo = d.bool(forKey: "demoMode")
@@ -101,6 +110,7 @@ final class AppModel {
     var simulated: SimulatedWatch? { link as? SimulatedWatch }
 
     func start() {
+        cleanUpDetailMaps()
         guard !started else { return }
         started = true
         link.onMessage = { [weak self] m in self?.received(m) }

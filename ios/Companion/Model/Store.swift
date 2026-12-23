@@ -15,6 +15,8 @@ struct PlannedTrip: Codable, Identifiable, Hashable {
     var corridorKm = 400
     /// Build the pack with the GitHub workflow instead of on the phone (nil = on the phone).
     var buildOnGitHub: Bool?
+    /// When the detailed map (NASA imagery) finished downloading.
+    var detailMapDone: Date?
     var pack: PackSummary?
     var sentToWatch: Date?
     var packDateOnWatch: String?

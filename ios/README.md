@@ -5,10 +5,11 @@ SwiftUI app (iOS 17+) that goes with the watch app. Built from the mock-up in
 
 | Tab | What it does |
 |---|---|
-| **Trips** | Upcoming flights: from, to, via, departure, seat and aircraft, corridor width. **Build pack** runs the repository's GitHub workflow, downloads the pack and its offline map, and sends it to the watch in parts. Seat screen: window side, what you'll see on each side and when, where the sun is. **Past**: flights the watch sent after Save & exit, with totals. |
+| **Trips** | Upcoming flights: from, to, via, departure, seat and aircraft, corridor width. **Build pack** makes the pack on the phone in a few seconds (works offline) and sends it to the watch in parts, then downloads the trip's detailed map. A 3D globe shows the route. Optionally a trip can be built with the GitHub workflow instead. Seat screen: window side, what you'll see on each side and when, where the sun is. **Past**: flights the watch sent after Save & exit, with totals. |
 | **Live** | Offline map that follows the aircraft (track up or north up, pinch to zoom, drag to pan). Position from the phone's GPS while relaying, otherwise from the watch every 10 s. Zones in orange with the same calm wording as the watch; a shaded band when the position is only a route estimate. |
 | **Relay** | Sends the iPhone's GPS to the watch every 5 s when the watch can't see the sky. Searching, relaying and paused states, accuracy ring, battery used, Lock Screen Live Activity. Shows which source the watch is using (its own GPS or this phone), both errors, and how the flight has been split. Each fix carries the time it was taken. **Auto relay** starts it by itself when the watch has had no fix for 2 minutes. |
-| **Settings** | Watch (Garmin Connect's device picker), GitHub repository, token (Keychain), pack URL, relay options, demo mode. |
+| **Live** (globe) | The same Live tab can show a 3D globe: NASA day and night images with the day/night line for now, the route, the flown track and the aircraft. **Past** shows every saved flight on a globe. |
+| **Settings** | Watch (Garmin Connect's device picker), advisories list, detailed maps, built-in data, optional GitHub build (repository, token, pack URL), relay options, demo mode. |
 
 Past trip pages: map coloured by position source (Apple Maps), photos taken between takeoff and
 landing placed on the map (read-only Photos access, nothing uploaded), altitude and cabin, heart rate
@@ -34,9 +35,25 @@ the app uses a simulated watch that flies Canberra–Melbourne ten times faster 
 bundled pack and offline map. Settings › Demo watch: start and end a flight, switch the watch's GPS off
 to see auto relay start.
 
-## Pack builder setup (once)
+## Building packs on the phone
 
-The app starts the same workflow as `docs/hosting-actions.md`, so set that up first. Then in Settings:
+Nothing to set up. The app carries the world data (cities, landmarks, rivers, countries and time zones on a
+0.25° grid, a simplified world map, NASA globe images; about 5 MB, made by `ios/tools/make_world.py`) and
+builds packs with `FlightKit/PackMaker`, which follows the Python builder's rules (tests compare the two).
+Conflict-zone advisories come from `zones.json`, which the GitHub Actions publish from
+`tools/zonepack/advisories.yaml` (every pack build, and the **Publish advisories** workflow whenever the file
+changes). The phone downloads it when online and keeps it for building offline; the trip screen says how
+old it is. Restricted areas (OpenAIP) need the GitHub build.
+
+**Detailed maps**: after a pack is sent, the app downloads NASA imagery for the trip from GIBS: Blue Marble
+along the route (±400 km, about 500 m per pixel) and Landsat around both airports (±50 km, about 30 m per
+pixel); about 15–25 MB for a long-haul trip. Wi-Fi only unless allowed in Settings; deleted a week after the
+flight. The live map draws it under the outlines.
+
+## Optional: GitHub build (once)
+
+Only needed for OpenAIP restricted areas. The app starts the same workflow as `docs/hosting-actions.md`, so
+set that up first. Then in Settings, under GitHub build:
 
 - **Repository**: `your-name/FlightTracker-FR955`.
 - **Access token**: github.com › Settings › Developer settings › Fine-grained tokens › Generate.
@@ -44,7 +61,7 @@ The app starts the same workflow as `docs/hosting-actions.md`, so set that up fi
   added automatically). Nothing else. The token stays in the iPhone's Keychain (this device only).
 - **Pack URL**: from the workflow's summary page, `https://your-name.github.io/FlightTracker-FR955/<PACK_TOKEN>/pack.json`.
 
-Build pack takes about 2 minutes. Pages may serve the previous pack for a few minutes afterwards; the app
+A GitHub build takes about 2 minutes. Pages may serve the previous pack for a few minutes afterwards; the app
 checks the route and build time and waits. Packs stay on the phone, so you can send them again in flight.
 
 ## Code
@@ -53,7 +70,8 @@ checks the route and build time and waits. Packs stay on the phone, so you can s
 |---|---|
 | `FlightKit/` | Swift package with everything testable on a Mac: geometry, pack and map parsing, watch messages, trip records, seat maps, sun, view planner, zone look-ahead, GPX. `swift test --package-path ios/FlightKit` (16 tests). |
 | `Companion/Model/` | `AppModel` (watch messages, auto relay, pack build/send, trip import), `Store` (JSON files in Application Support), demo data. |
-| `Companion/Services/` | `WatchLink` (Connect IQ SDK and the simulated watch), `PackBuilder` (GitHub API and Pages), `Relay` (Core Location, Live Activity), `Keychain`. |
+| `Companion/Services/` | `WatchLink` (Connect IQ SDK and the simulated watch), `PackBuilder` (GitHub API and Pages), `TileStore` (detailed map imagery), `Relay` (Core Location, Live Activity), `Keychain`. |
+| `Companion/Resources/World/` | Built-in world data (`ios/tools/make_world.py`). |
 | `Companion/Views/` | The screens. `MapCanvas` draws the offline map. |
 | `Widgets/` | Live Activity extension. |
 | `Shared/` | Types used by the app and the extension. |

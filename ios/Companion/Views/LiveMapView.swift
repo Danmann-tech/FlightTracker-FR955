@@ -83,6 +83,7 @@ struct LiveMapView: View {
 
     private func scene(_ pack: Pack?, _ live: LivePosition?) -> MapScene {
         var s = MapScene()
+        s.imagery = true
         s.base = base?.1
         if let p = pack {
             s.route = p.route

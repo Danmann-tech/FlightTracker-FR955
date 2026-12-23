@@ -65,6 +65,7 @@ struct TripDetailView: View {
                     Button("Cancel sending", role: .destructive) { model.cancelSend(trip) }
                 }
             }
+            detailMapSection(trip)
             if let p = trip.pack {
                 Section("Pack contents") {
                     LabeledContent("Zones", value: "\(p.zones)")
@@ -109,6 +110,31 @@ struct TripDetailView: View {
         case .build, .download: return t.pack != nil ? .done : .waiting
         case .send, .confirm: return t.packState == .onWatch ? .done : .waiting
         case .done: return .done
+        }
+    }
+
+    @ViewBuilder
+    private func detailMapSection(_ trip: PlannedTrip) -> some View {
+        let counts = model.detailMapCounts(trip)
+        Section {
+            if let j = model.mapJobs[trip.id] {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Downloading detailed map").font(.subheadline.weight(.semibold))
+                    ProgressView(value: j.total > 0 ? Double(j.done) / Double(j.total) : 0)
+                    Text(j.total > 0 ? "\(j.done) of \(j.total) tiles" : "Starting").font(.caption).foregroundStyle(.secondary)
+                }
+                Button("Stop", role: .destructive) { model.cancelDetailMap(trip) }
+            } else if counts.need > 0 && counts.have >= counts.need {
+                LabeledContent("Detailed map", value: String(format: "On the phone · %.1f MB", Double(TileStore.shared.bytes(model.tileKeys(trip))) / 1_048_576))
+                Button("Delete detailed map", role: .destructive) { model.deleteDetailMap(trip) }
+            } else {
+                LabeledContent("Route ±400 km, airports ±50 km", value: String(format: "about %.0f MB", max(1, model.detailMapEstimateMB(trip))))
+                Button(counts.have > 0 ? "Finish downloading (\(counts.need - counts.have) tiles)" : "Download detailed map") {
+                    Task { await model.downloadDetailMap(trip) }
+                }
+            }
+        } header: { Text("Detailed map") } footer: {
+            Text("NASA imagery for the phone's live map in flight mode: about 500 m per pixel along the route and 30 m around the airports. The pack works without it. \(model.mapsOnCellular ? "" : "Downloads on Wi-Fi only (Settings › Maps).")")
         }
     }
 

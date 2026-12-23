@@ -324,3 +324,27 @@ final class SubsolarTests: XCTestCase {
         }
     }
 }
+
+final class TileMathTests: XCTestCase {
+    func testTileXYRoundTrip() {
+        let p = LatLon(-33.946, 151.177)
+        let (x, y) = TileMath.tileXY(p, 11)
+        XCTAssertEqual(Int(x), 1884); XCTAssertEqual(Int(y), 1229)   // Sydney airport (checked against NASA's tile)
+        let q = TileMath.latLon(x: x, y: y, z: 11)
+        XCTAssertEqual(q.lat, p.lat, accuracy: 1e-6); XCTAssertEqual(q.lon, p.lon, accuracy: 1e-6)
+    }
+
+    func testTripTileCounts() {
+        let syd = LatLon(-33.946, 151.177), scl = LatLon(-33.393, -70.786)
+        let t = TileMath.tiles(route: [syd, scl], corridorKm: 400, airports: [syd, scl],
+                               routeZooms: 4...8, airportZooms: 9...12, airportKm: 50)
+        let route = t.filter { !$0.airport }.count, air = t.filter(\.airport).count
+        print("SYD-SCL tiles: route \(route), airports \(air)")
+        XCTAssertTrue((1500...3200).contains(route), "\(route)")   // independent estimate: about 2,200
+        XCTAssertTrue((300...600).contains(air), "\(air)")        // about 230 per airport (50 km plus edge tiles)
+        XCTAssertTrue(t.allSatisfy { $0.x >= 0 && $0.x < 1 << $0.z && $0.y >= 0 && $0.y < 1 << $0.z })
+        // The corridor crosses the antimeridian: tiles at both ends of the x range.
+        let z8 = t.filter { !$0.airport && $0.z == 8 }.map(\.x)
+        XCTAssertTrue(z8.contains { $0 < 5 } && z8.contains { $0 > 250 })
+    }
+}

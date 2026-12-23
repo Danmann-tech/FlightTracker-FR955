@@ -61,8 +61,8 @@ watch app works fully without it.
 **What you need**
 - A Forerunner 955 / Solar, and a window seat for GPS (or the iPhone companion).
 - For zone packs, cities, landmarks and time zones: free tools and instructions at
-  https://github.com/Danmann-tech/FlightTracker-FR955. Packs are built with GitHub Actions from your phone and downloaded
-  through Garmin Connect before departure.
+  https://github.com/Danmann-tech/FlightTracker-FR955. The iPhone companion app builds packs on the phone (or with
+  GitHub Actions) and sends them to the watch before departure.
 - For SpO2: Pulse Ox on. For the map page: maps for the region on the watch.
 
 **Limitations**

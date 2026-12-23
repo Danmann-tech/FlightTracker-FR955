@@ -13,7 +13,8 @@ A Connect IQ app for passengers on commercial flights, plus the tools that prepa
 | [`docs/`](docs/) | Plan, API notes, hosting, report, limitations |
 
 Before each trip: update `tools/zonepack/advisories.yaml` from the official EASA and FAA pages,
-then build the pack and send it to the watch: one tap in the iPhone app ([ios/README.md](ios/README.md)), or
+and push (the **Publish advisories** workflow updates the list the iPhone app uses), then build the pack and send it
+to the watch: one tap in the iPhone app, built on the phone ([ios/README.md](ios/README.md)), or
 from the GitHub app with [docs/hosting-actions.md](docs/hosting-actions.md) and **Download zones** on the watch.
 Messages between the phone and the watch: [docs/phone-protocol.md](docs/phone-protocol.md).
 

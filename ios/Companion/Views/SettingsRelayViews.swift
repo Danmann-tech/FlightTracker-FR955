@@ -46,6 +46,12 @@ struct SettingsView: View {
                 }
             }
             Section {
+                Toggle("Download after building a pack", isOn: $model.autoDetailMaps)
+                Toggle("Use mobile data", isOn: $model.mapsOnCellular)
+            } header: { Text("Detailed maps") } footer: {
+                Text("NASA imagery for each trip's route and airports, kept for flight mode and deleted a week after the flight. Tracks, photos and charts stay. The globe and the world map work without it.")
+            }
+            Section {
                 NavigationLink("Built-in data") { BuiltInDataView() }
                 LabeledContent("Advisories reviewed", value: model.savedZoneList()?.date ?? "not downloaded")
                 LabeledContent("Last checked", value: model.zonesChecked?.formatted(date: .abbreviated, time: .shortened) ?? "never")

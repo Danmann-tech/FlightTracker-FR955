@@ -61,3 +61,15 @@ cd ~/Developer/FlightTracker-FR955
 PATH="$PWD/tools/zonepack/.venv/bin:$PATH" ORIGIN=YSCB DEST=YMML PACK_TOKEN=$(cat tools/zonepack/.zonepack-token) bash tools/zonepack/ci_build.sh
 ```
 The result is in `_site/`.
+
+## Advisories for the iPhone app (zones.json)
+
+The iPhone app builds packs itself and needs only the advisory zones. Every pack build also writes
+`zones.json` at the site root (`https://<user>.github.io/<repo>/zones.json`, public, no token). The
+**Publish advisories** workflow (`.github/workflows/publish-zones.yml`) rebuilds it whenever
+`tools/zonepack/advisories.yaml` changes on `main`, or when you run it by hand (Actions › Publish
+advisories › Run workflow). Pages replaces the whole site on each deploy, so that workflow copies the
+live trip pack back in (it has the `PACK_TOKEN` secret). To try it locally:
+```bash
+PATH="$PWD/tools/zonepack/.venv/bin:$PATH" SITE_DIR=/tmp/site bash tools/zonepack/ci_zones.sh
+```

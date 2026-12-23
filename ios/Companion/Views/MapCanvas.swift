@@ -14,6 +14,8 @@ struct MapScene {
     /// Route estimate: shade the route this far either side of the aircraft (km along the route).
     var uncertaintyKm: Double?
     var highlightZone: String?
+    /// Draw downloaded NASA imagery (TileStore) under the outlines.
+    var imagery = false
 }
 
 /// Simple local projection around a centre point (good for the few hundred km
@@ -32,6 +34,15 @@ struct MapProjection {
         let y = -(p.lat - center.lat) * ky
         let r = rotationDeg * .pi / 180
         return CGPoint(x: size.width / 2 + x * cos(r) - y * sin(r), y: size.height / 2 + x * sin(r) + y * cos(r))
+    }
+
+    /// The point under a screen position.
+    func latLon(_ pt: CGPoint) -> LatLon {
+        let r = -rotationDeg * .pi / 180
+        let x0 = Double(pt.x - size.width / 2), y0 = Double(pt.y - size.height / 2)
+        let cr = Foundation.cos(r), sr = Foundation.sin(r)
+        let x = x0 * cr - y0 * sr, y = x0 * sr + y0 * cr
+        return LatLon(center.lat - y / ky, center.lon + x / kx)
     }
 
     /// Moves the centre by a screen translation (for panning).
@@ -57,10 +68,11 @@ struct MapCanvas: View {
         Canvas { ctx, size in
             let pr = MapProjection(center: center, kmPerPoint: kmPerPoint, rotationDeg: rotationDeg, size: size)
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Self.sea))
+            let photo = scene.imagery && drawTiles(ctx, pr, size)
             if let b = scene.base {
-                for ring in b.land { ctx.fill(path(ring, pr, closed: true), with: .color(Self.land)) }
-                for ring in b.land { ctx.stroke(path(ring, pr, closed: true), with: .color(.white.opacity(0.22)), lineWidth: 0.8) }
-                for ring in b.lakes { ctx.fill(path(ring, pr, closed: true), with: .color(Self.sea)) }
+                if !photo { for ring in b.land { ctx.fill(path(ring, pr, closed: true), with: .color(Self.land)) } }
+                for ring in b.land { ctx.stroke(path(ring, pr, closed: true), with: .color(.white.opacity(photo ? 0.35 : 0.22)), lineWidth: 0.8) }
+                if !photo { for ring in b.lakes { ctx.fill(path(ring, pr, closed: true), with: .color(Self.sea)) } }
                 for line in b.rivers { ctx.stroke(path(line, pr), with: .color(Color(red: 0.25, green: 0.45, blue: 0.65)), lineWidth: 1) }
                 for line in b.states {
                     ctx.stroke(path(line, pr), with: .color(.white.opacity(0.25)), style: StrokeStyle(lineWidth: 0.8, dash: [4, 3]))
@@ -158,5 +170,61 @@ struct MapCanvas: View {
             }
             ctx.draw(resolved, in: rect)
         }
+    }
+}
+
+
+extension MapCanvas {
+    /// Draws the downloaded tiles covering the view, at the zoom that matches the scale; where a
+    /// tile is missing, the nearest coarser one stands in. Returns true if anything was drawn.
+    func drawTiles(_ ctx: GraphicsContext, _ pr: MapProjection, _ size: CGSize) -> Bool {
+        let store = TileStore.shared
+        guard !store.isEmpty else { return false }
+        let corners = [CGPoint.zero, CGPoint(x: size.width, y: 0), CGPoint(x: 0, y: size.height), CGPoint(x: size.width, y: size.height)].map(pr.latLon)
+        // Zoom whose pixels are about the size of a screen point.
+        let kmPerPx = { (z: Int) in 40075 * cos(pr.center.lat * .pi / 180) / (256 * Double(1 << z)) }
+        var z = 4
+        while z < 12 && kmPerPx(z + 1) >= pr.kmPerPoint * 0.7 { z += 1 }
+        let layerFor = { (z: Int) in z >= TileStore.airportZooms.lowerBound ? TileStore.Layer.airport : TileStore.Layer.route }
+        let n = 1 << z
+        let xs = corners.map { (Geo.nearLon($0.lon, pr.center.lon) + 180) / 360 * Double(n) }
+        let ys = corners.map { TileStore.tileXY($0, z).1 }
+        let x0 = Int(floor(xs.min()!)), x1 = Int(floor(xs.max()!))
+        let y0 = max(0, Int(floor(ys.min()!))), y1 = min(n - 1, Int(floor(ys.max()!)))
+        guard (x1 - x0 + 1) * (y1 - y0 + 1) <= 120 else { return false }
+        var drew = false
+        for y in y0...y1 {
+            for xu in x0...x1 {
+                let x = ((xu % n) + n) % n
+                // This tile, or the nearest coarser one that is on the phone.
+                var zz = z, tx = x, ty = y
+                var img: UIImage?
+                while zz >= 1 {
+                    let layer = layerFor(zz)
+                    if let i = store.image(TileStore.Key(layer: layer, z: zz, x: tx, y: ty)) { img = i; break }
+                    if zz == TileStore.routeZooms.lowerBound { break }
+                    zz -= 1; tx /= 2; ty /= 2
+                }
+                guard let image = img, let cg = image.cgImage else { continue }
+                let d = Double(1 << (z - zz))
+                let sub = CGRect(x: Double(x - tx * Int(d)) / d * 256, y: Double(y - ty * Int(d)) / d * 256, width: 256 / d, height: 256 / d)
+                guard let piece = cg.cropping(to: sub.integral) else { continue }
+                // Corners of this tile on screen (in the route's longitude frame).
+                func corner(_ cx: Int, _ cy: Int) -> CGPoint {
+                    let p = TileStore.latLon(x: Double(xu + cx), y: Double(y + cy), z: z)
+                    return pr.point(LatLon(p.lat, Double(xu + cx) / Double(n) * 360 - 180))
+                }
+                let tl = corner(0, 0), tr = corner(1, 0), bl = corner(0, 1)
+                var c = ctx
+                c.concatenate(CGAffineTransform(a: tr.x - tl.x, b: tr.y - tl.y, c: bl.x - tl.x, d: bl.y - tl.y, tx: tl.x, ty: tl.y))
+                c.draw(Image(decorative: piece, scale: 1), in: CGRect(x: 0, y: 0, width: 1, height: 1))
+                drew = true
+            }
+        }
+        if drew {
+            ctx.draw(Text(TileStore.credit).font(.system(size: 9)).foregroundColor(.white.opacity(0.8)),
+                     at: CGPoint(x: 8, y: size.height - 8), anchor: .bottomLeading)
+        }
+        return drew
     }
 }
