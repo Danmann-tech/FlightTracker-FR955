@@ -110,6 +110,28 @@ def _map(a: argparse.Namespace, cache: src.Cache, points: list) -> dict:
     return md.build_map(points, a.map_km, load)
 
 
+def _cmd_zones(a: argparse.Namespace) -> int:
+    """All active advisory zones, as pack zone entries, for the phone app to pick from."""
+    cache = src.Cache(a.cache_dir, max_age_days=a.max_age_days)
+    af = adv.load(a.advisories)
+    firs = src.load_firs(cache, a.fir_file)
+    zones, warnings, notes = bld.advisory_zones(af, firs, src.lookup_fir)
+    entries = []
+    for z in zones:
+        entries.extend(pk.zone_entries(z, a.tol_km, conservative=True))
+    out = {"v": 1, "date": af.reviewed.isoformat(),
+           "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+           "src": [src.ATTRIBUTION["vatspy"] if not a.fir_file else "FIR boundaries: local file"],
+           "zones": entries}
+    Path(a.out).write_text(pk.dumps(out), encoding="utf-8")
+    for w in warnings:
+        print(f"WARNING: {w}", file=sys.stderr)
+    for n in notes:
+        print(f"note: {n}")
+    print(f"Wrote {a.out}: {len(entries)} zone entries, {len(pk.dumps(out)):,} bytes, reviewed {af.reviewed}")
+    return 0
+
+
 def _cmd_publish(a: argparse.Namespace) -> int:
     url = pub.publish(a.pack, a.site_dir, a.base_url, a.token_file)
     print(f"Copied to {a.site_dir}. After you push it, the pack URL is:\n  {url}")
@@ -151,6 +173,15 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--max-age-days", type=float, default=7.0)
     b.add_argument("--refresh", action="store_true", help="ignore cached downloads")
     b.set_defaults(func=_cmd_build)
+
+    z = sub.add_parser("zones", help="all active advisory zones, for the phone app (zones.json)")
+    z.add_argument("--advisories", default="advisories.yaml")
+    z.add_argument("--fir-file", help="local FIR GeoJSON instead of VATSpy")
+    z.add_argument("--tol-km", type=float, default=2.0, help="simplification tolerance (zones grow outwards)")
+    z.add_argument("--out", default="zones.json")
+    z.add_argument("--cache-dir", default=".cache")
+    z.add_argument("--max-age-days", type=float, default=7.0)
+    z.set_defaults(func=_cmd_zones)
 
     u = sub.add_parser("publish", help="copy a pack into a GitHub Pages folder")
     u.add_argument("--pack", default="pack.json")

@@ -1,0 +1,58 @@
+# Publish the advisory zones (zones.json) that the iPhone app downloads to build packs
+# itself. Runs when advisories.yaml changes, or by hand. GitHub Pages replaces the whole
+# site on every deploy, so this copies the current trip pack back in from the live site.
+name: Publish advisories
+
+on:
+  push:
+    branches: [main]
+    paths: ["tools/zonepack/advisories.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Reuse downloaded data
+        uses: actions/cache@v4
+        with:
+          path: tools/zonepack/.cache
+          key: zonepack-data-${{ hashFiles('tools/zonepack/src/zonepack/places.py', 'tools/zonepack/src/zonepack/sources.py') }}
+          restore-keys: zonepack-data-
+
+      - name: Install the zone pack tool
+        run: pip install ./tools/zonepack
+
+      - name: Build zones.json and keep the current pack
+        env:
+          PACK_TOKEN: ${{ secrets.PACK_TOKEN }}
+        run: bash tools/zonepack/ci_zones.sh
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

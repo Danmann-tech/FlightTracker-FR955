@@ -61,6 +61,8 @@ if [[ -n "${GITHUB_REPOSITORY:-}" ]]; then
 fi
 mkdir -p "$site"
 url="$(zonepack publish --pack out/pack.json --site-dir "$site" --base-url "$base" --token-file "$tokfile" | grep -o 'https://[^ ]*pack.json' | head -1)"
+# All active advisory zones, public, for the phone app to build packs itself (no token needed).
+zonepack zones --advisories "$adv" --out "$site/zones.json"
 echo "Pack URL: $url"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   {

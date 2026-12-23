@@ -232,3 +232,84 @@ final class ZoneAheadTests: XCTestCase {
         XCTAssertEqual(list.search("YSCB").first?.city, "Canberra")
     }
 }
+
+/// The phone's pack maker against packs from the Python builder (Fixtures/python-packs.json,
+/// same routes, date and advisories) and the app's built-in world data.
+final class PackMakerTests: XCTestCase {
+    static let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+    static let world: WorldData? = try? WorldData(folder: ios.appendingPathComponent("Companion/Resources/World"))
+
+    struct Ref: Decodable { let o, d: String; let points: [[Double]]; let border: [[Mixed]]; let tz: [[Int]]; let dtz: Int; let places: [String] }
+    enum Mixed: Decodable {
+        case i(Int), s(String)
+        init(from d: Decoder) throws { let c = try d.singleValueContainer(); if let v = try? c.decode(Int.self) { self = .i(v) } else { self = .s(try c.decode(String.self)) } }
+        var int: Int { if case .i(let v) = self { return v }; return 0 }
+        var str: String { if case .s(let v) = self { return v }; return "" }
+    }
+
+    func refs() throws -> [Ref] {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/python-packs.json")
+        return try JSONDecoder().decode([Ref].self, from: Data(contentsOf: url))
+    }
+
+    let jan10 = Date(timeIntervalSince1970: 1_799_539_200)   // 2027-01-10 00:00 UTC
+
+    func testMatchesPythonBuilder() throws {
+        let world = try XCTUnwrap(Self.world, "run ios/tools/make_world.py first")
+        for r in try refs() {
+            let m = PackMaker(world: world)
+            let res = try m.make(origin: r.o, dest: r.d, points: r.points.map { LatLon($0[0], $0[1]) }, date: jan10, zones: nil)
+            let ix = try XCTUnwrap(JSONSerialization.jsonObject(with: res.index) as? [String: Any])
+            // Compare kilometre by kilometre: the grid moves changes by up to a cell (28 km) and
+            // ignores tiny islands, so whole lists can differ by a short stretch.
+            func at<T>(_ segs: [(Int, T)], _ km: Int) -> T { segs.last { $0.0 <= km }?.1 ?? segs[0].1 }
+            let border = (ix["border"] as? [[Any]] ?? []).map { (($0[0] as? NSNumber)?.intValue ?? 0, $0[1] as? String ?? "") }
+            let refBorder = r.border.map { ($0[0].int, $0[1].str) }
+            let tz = (ix["tz"] as? [[Any]] ?? []).map { (($0[0] as? NSNumber)?.intValue ?? 0, ($0[1] as? NSNumber)?.intValue ?? 0) }
+            let refTz = r.tz.map { ($0[0], $0[1]) }
+            let total = max(refBorder.last!.0, refTz.last!.0) + 200
+            let kms = Array(stride(from: 0, through: total, by: 10))
+            let bOK = kms.filter { at(border, $0) == at(refBorder, $0) }.count
+            let tOK = kms.filter { at(tz, $0) == at(refTz, $0) }.count
+            XCTAssertGreaterThanOrEqual(Double(bOK), Double(kms.count) * 0.97, "\(r.o)-\(r.d) countries \(border) vs \(refBorder)")
+            XCTAssertGreaterThanOrEqual(Double(tOK), Double(kms.count) * 0.95, "\(r.o)-\(r.d) time zones \(tz) vs \(refTz)")
+            XCTAssertEqual(Set(border.map(\.1)), Set(refBorder.map(\.1)), "\(r.o)-\(r.d) the same countries")
+            XCTAssertEqual(ix["dtz"] as? Int, r.dtz)
+            var names: [String] = []
+            for p in res.parts {
+                XCTAssertLessThanOrEqual(p.count, 8000)
+                let part = try XCTUnwrap(JSONSerialization.jsonObject(with: p) as? [String: Any])
+                names += (part["places"] as? [[Any]] ?? []).compactMap { $0.first as? String }
+            }
+            let common = Set(names).intersection(r.places).count
+            XCTAssertGreaterThanOrEqual(Double(common), Double(Set(r.places).count) * 0.9, "\(r.o)-\(r.d) places")
+            // The app reads it like a downloaded pack.
+            let pack = try Pack(index: res.index, parts: res.parts, map: res.map)
+            XCTAssertEqual(pack.places.count, names.count)
+            XCTAssertFalse((try? BaseMap(data: res.map))?.land.isEmpty ?? true, "\(r.o)-\(r.d) map")
+            print("\(r.o)-\(r.d): \(res.cities) cities, \(res.landmarks) landmarks, \(res.parts.count) parts, map \(res.map.count / 1000) KB, \(String(format: "%.2f", res.seconds)) s")
+        }
+    }
+
+    func testPicksZonesNearTheRouteOnly() throws {
+        let world = try XCTUnwrap(Self.world)
+        // Sydney–Santiago crosses the antimeridian near 55°S, 178°W.
+        func square(_ id: String, _ lat: Double, _ lon: Double) -> [String: Any] {
+            let p = [(lat - 1, lon - 1), (lat - 1, lon + 1), (lat + 1, lon + 1), (lat + 1, lon - 1)]
+                .flatMap { [Int($0.0 * 1000), Int(Geo.normLon($0.1) * 1000)] }
+            return ["id": id, "t": "C", "n": "FIR \(id)", "s": "TEST", "f": 0, "fr": 0, "c": 99999, "cr": 2, "p": p]
+        }
+        let list = try ZoneList(data: JSONSerialization.data(withJSONObject: [
+            "v": 1, "date": "2027-01-05", "src": ["test"],
+            "zones": [square("ON-ROUTE", -55.8, -177.7), square("FAR", 10, 0), square("NEAR-SYD", -36.2, 153.0)]]))
+        let res = try PackMaker(world: world).make(origin: "YSSY", dest: "SCEL",
+            points: [LatLon(-33.946, 151.177), LatLon(-33.393, -70.786)], date: jan10, zones: list)
+        let pack = try Pack(index: res.index, parts: res.parts, map: res.map)
+        XCTAssertEqual(Set(pack.zones.map(\.id)), ["ON-ROUTE", "NEAR-SYD"])
+        XCTAssertEqual(pack.date, "2027-01-05")
+        // The antimeridian zone sits in the route's frame (west longitudes as > 180).
+        let z = try XCTUnwrap(pack.zones.first { $0.id == "ON-ROUTE" })
+        XCTAssertGreaterThan(z.ring.map(\.lon).min() ?? 0, 170)
+    }
+}

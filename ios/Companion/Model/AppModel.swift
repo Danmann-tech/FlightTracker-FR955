@@ -47,6 +47,12 @@ final class AppModel {
     var packURL: String { didSet { UserDefaults.standard.set(packURL, forKey: "packURL") } }
     var autoRelay: Bool { didSet { UserDefaults.standard.set(autoRelay, forKey: "autoRelay"); updateArming() } }
     var demoMode: Bool { didSet { UserDefaults.standard.set(demoMode, forKey: "demoMode") } }
+    /// The published advisory zones the phone builds packs with (no token needed).
+    var zonesURL: String { didSet { UserDefaults.standard.set(zonesURL, forKey: "zonesURL") } }
+    /// Last downloaded zone list (kept for building offline) and when it was checked.
+    var zoneList: ZoneList?
+    var zonesChecked: Date? { didSet { UserDefaults.standard.set(zonesChecked, forKey: "zonesChecked") } }
+    @ObservationIgnored var worldCache: WorldData?
     var token: String {
         get { Keychain.get("token") ?? "" }
         set { Keychain.set(newValue, for: "token") }
@@ -65,6 +71,8 @@ final class AppModel {
         d.register(defaults: ["autoRelay": true, "sendEvery": 5.0, "pauseWhenWatchGPS": true, "liveActivity": true])
         repo = d.string(forKey: "repo") ?? ""
         packURL = d.string(forKey: "packURL") ?? ""
+        zonesURL = d.string(forKey: "zonesURL") ?? AppModel.defaultZonesURL
+        zonesChecked = d.object(forKey: "zonesChecked") as? Date
         autoRelay = d.bool(forKey: "autoRelay")
         #if canImport(ConnectIQ) && !targetEnvironment(simulator)
         let demo = d.bool(forKey: "demoMode")
@@ -222,11 +230,10 @@ final class AppModel {
 
     func builder() -> PackBuilder { PackBuilder(repo: repo, token: token, packURL: packURL) }
 
-    /// Build on GitHub, download, then send to the watch.
+    /// Build (on the phone, or on GitHub if the trip says so), then send to the watch.
     func buildAndSend(_ trip: PlannedTrip) async {
-        if demoMode && repo.isEmpty {
-            await demoBuild(trip)
-            await sendPack(trip)
+        if !usesGitHub(trip) {
+            await buildOnPhone(trip)
             return
         }
         var job = PackJob()
@@ -258,15 +265,17 @@ final class AppModel {
         }
     }
 
-    private func setStatus(_ id: UUID, _ s: String) { jobs[id]?.status = s }
+    func setStatus(_ id: UUID, _ s: String) { jobs[id]?.status = s }
 
-    private func saveDownloaded(_ trip: PlannedTrip, _ ix: Data, _ parts: [Data], _ map: Data?, run: PackBuilder.Run?) throws {
+    func saveDownloaded(_ trip: PlannedTrip, _ ix: Data, _ parts: [Data], _ map: Data?, run: PackBuilder.Run?,
+                        onPhone: Bool = false, advisoriesNote: String? = nil, stale: Bool = false) throws {
         try store.savePack(index: ix, parts: parts, map: map, for: trip.id)
         guard let p = store.pack(for: trip.id) else { throw BuildError.download("The saved pack can't be read") }
         var t = store.trips.first { $0.id == trip.id } ?? trip
         t.pack = PackSummary(builtAt: Date(), runNumber: run?.number, buildSeconds: run?.seconds, dataDate: p.date,
                              sizeBytes: p.sizeBytes, parts: p.partData.count, zones: p.zoneIds.count, cities: p.cities.count,
-                             landmarks: p.landmarks.count, countries: p.countries, mapBytes: map?.count ?? 0)
+                             landmarks: p.landmarks.count, countries: p.countries, mapBytes: map?.count ?? 0,
+                             onPhone: onPhone ? true : nil, advisoriesNote: advisoriesNote, advisoriesStale: stale ? true : nil)
         store.upsert(t)
     }
 

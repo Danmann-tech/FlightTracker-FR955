@@ -24,11 +24,16 @@ struct TripDetailView: View {
         return List {
             Section {
                 StepRow(n: 1, title: buildTitle(trip, job), detail: buildDetail(trip, job), state: state(.build, trip, job))
-                StepRow(n: 2, title: "Downloaded", detail: downloadDetail(trip, job), state: state(.download, trip, job))
+                StepRow(n: 2, title: phone(trip) ? (trip.pack != nil || (job?.step.rawValue ?? 0) > 1 ? "Built on this phone" : "Build on this phone") : "Downloaded",
+                        detail: downloadDetail(trip, job), state: state(.download, trip, job))
                 StepRow(n: 3, title: "Sending to watch", detail: sendDetail(trip, job), state: state(.send, trip, job),
                         progress: job.flatMap { $0.totalBytes > 0 && $0.step == .send ? Double($0.sentBytes) / Double($0.totalBytes) : nil })
                 StepRow(n: 4, title: "Watch confirms", detail: trip.packState == .onWatch ? "Checked and saved · \(trip.sentToWatch?.formatted(date: .omitted, time: .shortened) ?? "")" : "Checks the pack and saves it",
                         state: state(.confirm, trip, job))
+                if trip.pack?.advisoriesStale == true && job == nil {
+                    Label("The advisories may be out of date. Rebuild when you're online to refresh them.", systemImage: "clock.badge.exclamationmark")
+                        .foregroundStyle(.orange).font(.subheadline)
+                }
                 if let e = job?.error {
                     Label(e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.subheadline)
                 }
@@ -38,11 +43,13 @@ struct TripDetailView: View {
             Section {
                 if trip.pack == nil {
                     Button("Build pack") { Task { await model.buildAndSend(trip) } }.disabled(busy)
-                    Button("Download pack built elsewhere") { Task { await model.downloadOnly(trip) } }.disabled(busy)
+                    if model.gitHubConfigured {
+                        Button("Download pack built elsewhere") { Task { await model.downloadOnly(trip) } }.disabled(busy)
+                    }
                 } else {
                     Button(trip.packState == .onWatch ? "Send to watch again" : "Send to watch") { Task { await model.sendPack(trip) } }
                         .disabled(busy)
-                    Button("Rebuild with today's data") { Task { await model.buildAndSend(trip) } }.disabled(busy)
+                    Button(phone(trip) ? "Rebuild (checks for new advisories)" : "Rebuild with today's data") { Task { await model.buildAndSend(trip) } }.disabled(busy)
                 }
                 if busy && (job?.step == .send || job?.step == .confirm) {
                     Button("Cancel sending", role: .destructive) { model.cancelSend(trip) }
@@ -54,7 +61,8 @@ struct TripDetailView: View {
                     LabeledContent("Cities", value: "\(p.cities)")
                     LabeledContent("Landmarks", value: "\(p.landmarks)")
                     LabeledContent("Countries", value: p.countries.joined(separator: ", "))
-                    LabeledContent("Advisory data", value: p.dataDate)
+                    LabeledContent("Advisory data", value: p.dataDate == "none" ? "none saved" : p.dataDate)
+                    LabeledContent("Restricted areas", value: p.onPhone == true ? "not included" : "with the GitHub build")
                     LabeledContent("Offline map", value: p.mapBytes == 0 ? "none"
                                    : p.mapBytes >= 1_048_576 ? String(format: "%.1f MB ✓", Double(p.mapBytes) / 1_048_576)
                                    : "\(max(1, p.mapBytes / 1024)) KB ✓")
@@ -94,13 +102,20 @@ struct TripDetailView: View {
         }
     }
 
+    private func phone(_ t: PlannedTrip) -> Bool { t.pack.map { $0.onPhone == true } ?? !model.usesGitHub(t) }
+
     private func buildTitle(_ t: PlannedTrip, _ j: PackJob?) -> String {
+        if phone(t) {
+            if j?.step == .build && j?.error == nil { return "Checking advisories" }
+            return t.pack != nil || (j?.step.rawValue ?? 0) > 0 ? (t.pack?.advisoriesStale == true ? "Advisories: saved list" : "Advisories checked") : "Check advisories"
+        }
         if j?.step == .build && j?.error == nil { return "Building on GitHub" }
         return t.pack != nil || (j?.step.rawValue ?? 0) > 0 ? "Built on GitHub" : "Build on GitHub"
     }
 
     private func buildDetail(_ t: PlannedTrip, _ j: PackJob?) -> String {
         if let j, j.step == .build { return j.status.isEmpty ? "Starting" : j.status }
+        if phone(t) { return t.pack?.advisoriesNote ?? "Downloads the latest list if there's internet" }
         guard let p = t.pack else { return "Runs the Build zone pack workflow" }
         var s = p.builtAt.formatted(date: .abbreviated, time: .shortened)
         if let sec = p.buildSeconds { s = "\(sec / 60) min \(sec % 60) s" }
@@ -110,7 +125,10 @@ struct TripDetailView: View {
 
     private func downloadDetail(_ t: PlannedTrip, _ j: PackJob?) -> String {
         if let j, j.step == .download { return j.status }
-        guard let p = t.pack else { return "Pack and offline map from GitHub Pages" }
+        guard let p = t.pack else { return phone(t) ? "A few seconds, no internet needed" : "Pack and offline map from GitHub Pages" }
+        if p.onPhone == true {
+            return String(format: "%.1f KB", Double(p.sizeBytes) / 1024) + " · \(p.parts) part\(p.parts == 1 ? "" : "s") · " + p.builtAt.formatted(date: .abbreviated, time: .shortened)
+        }
         return String(format: "%.1f KB", Double(p.sizeBytes) / 1024) + " · \(p.parts) part\(p.parts == 1 ? "" : "s") · advisories \(shortDate(p.dataDate))"
     }
 

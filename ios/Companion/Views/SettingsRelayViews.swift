@@ -46,6 +46,16 @@ struct SettingsView: View {
                 }
             }
             Section {
+                NavigationLink("Built-in data") { BuiltInDataView() }
+                LabeledContent("Advisories reviewed", value: model.savedZoneList()?.date ?? "not downloaded")
+                LabeledContent("Last checked", value: model.zonesChecked?.formatted(date: .abbreviated, time: .shortened) ?? "never")
+                TextField("Advisories list URL", text: $model.zonesURL)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+                Button("Check for new advisories") { Task { await model.checkAdvisories() } }
+            } header: { Text("Packs") } footer: {
+                Text("Packs are built on this phone from the map data in the app and the advisories list, which you keep up to date in the project's advisories.yaml. Nothing else is needed.")
+            }
+            Section {
                 TextField("you/flight-tracker", text: $model.repo)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                 SecureField(model.hasToken ? "Saved in Keychain" : "Access token", text: $tokenText)
@@ -57,8 +67,8 @@ struct SettingsView: View {
                 }
                 TextField("Pack URL (https://…/pack.json)", text: $model.packURL)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-            } header: { Text("Pack builder") } footer: {
-                Text("A fine-grained token that can only run this repository's workflows (Actions: read and write). It never leaves the Keychain except to start the workflow. The pack URL is on the workflow's summary page.")
+            } header: { Text("GitHub build (optional)") } footer: {
+                Text("Only needed to build packs on GitHub, which adds OpenAIP restricted areas. A fine-grained token that can only run this repository's workflows (Actions: read and write). It never leaves the Keychain except to start the workflow. The pack URL is on the workflow's summary page.")
             }
             Section {
                 Toggle("Auto relay", isOn: $model.autoRelay)
@@ -315,4 +325,40 @@ struct SourceSection: View {
     private func share(_ k: PosSource) -> CGFloat { total == 0 ? 0 : CGFloat(counts[k] ?? 0) / CGFloat(total) }
     private func pct(_ k: PosSource) -> Int { Int((share(k) * 100).rounded()) }
     private func color(_ k: PosSource) -> Color { k == .phone ? .green : k == .watch ? .blue : .orange }
+}
+
+
+/// What ships inside the app for building packs and drawing maps, and the credits.
+@MainActor
+struct BuiltInDataView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("Cities, landmarks, map", value: "Natural Earth 5.1")
+                LabeledContent("Airports", value: "\(model.airports?.all.count ?? 0) · OurAirports")
+                LabeledContent("Countries, time zones", value: "0.25° grid")
+                LabeledContent("Globe", value: "NASA Blue Marble, Black Marble")
+                LabeledContent("Size", value: sizeText)
+            } header: { Text("In the app") } footer: {
+                Text("Updated with each app update. Places and borders change slowly, so this stays useful for years.")
+            }
+            Section("Downloaded") {
+                LabeledContent("Advisories", value: model.savedZoneList().map { "\($0.entries.count) zones · reviewed \($0.date)" } ?? "none")
+            }
+            Section("Credits") {
+                Text("Natural Earth and OurAirports: public domain. Time zones: timezone-boundary-builder, ODbL, © OpenStreetMap contributors. FIR boundaries: VATSpy data project, CC BY-SA 4.0. Imagery: we acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("Built-in data")
+    }
+
+    private var sizeText: String {
+        let names = ["places.json", "grid.json", "map.json", "day.jpg", "night.jpg", "airports.json"]
+        let bytes = names.compactMap { Bundle.main.url(forResource: $0, withExtension: nil) }
+            .compactMap { (try? $0.resourceValues(forKeys: [.fileSizeKey]))?.fileSize }.reduce(0, +)
+        return String(format: "%.1f MB", Double(bytes) / 1_048_576)
+    }
 }

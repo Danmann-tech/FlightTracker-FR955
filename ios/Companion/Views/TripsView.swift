@@ -171,11 +171,24 @@ struct NewTripView: View {
             } header: { Text("Flight") } footer: {
                 Text("The date sets the time zones and daylight saving. The seat sets your window side; an aisle or middle seat turns auto relay on for this trip.")
             }
+            if model.gitHubConfigured {
+                Section {
+                    Picker("Build on", selection: Binding(get: { trip.buildOnGitHub ?? false }, set: { trip.buildOnGitHub = $0 })) {
+                        Text("This phone").tag(false)
+                        Text("GitHub").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                } header: { Text("Build on") } footer: {
+                    Text("This phone: a few seconds, works offline. GitHub: also includes OpenAIP restricted areas (with your repository's key), about 2 minutes.")
+                }
+            }
             if !editing {
                 Section {
                     Button("Build pack") { save(build: true) }.disabled(!valid)
                 } footer: {
-                    Text("Runs your \"Build zone pack\" workflow on GitHub. Usually about 2 minutes.")
+                    Text((trip.buildOnGitHub ?? false) && model.gitHubConfigured
+                         ? "Runs your \"Build zone pack\" workflow on GitHub. Usually about 2 minutes."
+                         : "Built on this phone in a few seconds, then sent to the watch. Checks for new advisories if there's internet.")
                 }
             }
         }

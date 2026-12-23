@@ -13,6 +13,8 @@ struct PlannedTrip: Codable, Identifiable, Hashable {
     var aircraft: String = ""
     var flipSide = false          // the seat map got the side wrong for this airline
     var corridorKm = 400
+    /// Build the pack with the GitHub workflow instead of on the phone (nil = on the phone).
+    var buildOnGitHub: Bool?
     var pack: PackSummary?
     var sentToWatch: Date?
     var packDateOnWatch: String?
@@ -49,6 +51,11 @@ struct PackSummary: Codable, Hashable {
     var landmarks: Int
     var countries: [String]
     var mapBytes: Int
+    /// Built on the phone (nil = on GitHub, packs saved before this existed).
+    var onPhone: Bool?
+    /// Where the advisories came from, e.g. "Flight Tracker list · reviewed 20 Dec · 0 on this route".
+    var advisoriesNote: String?
+    var advisoriesStale: Bool?
 }
 
 /// Everything the app keeps: planned trips, their packs (as downloaded) and past trips.
@@ -59,6 +66,7 @@ final class Store {
     var past: [TripRecord] = []
 
     private let root: URL
+    var rootURL: URL { root }
     private var packCache: [UUID: Pack] = [:]
 
     init(root: URL? = nil) {
