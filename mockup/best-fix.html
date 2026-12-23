@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flight Tracker: use the more accurate fix, mock-up v1</title>
+<style>
+  @font-face { font-family: RCB; src: url(fonts/RobotoCondensed-Bold.ttf); }
+  @font-face { font-family: RBK; src: url(fonts/Roboto-Black.ttf); }
+  :root { --bg:#1b1d21; --card:#25282d; --ink:#e8e8e8; --mute:#9aa0a6; --line:#3a3e45; --s:1.5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system, system-ui, sans-serif; }
+  header { padding:24px 32px 8px; max-width:1400px; margin:auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:17px; margin:32px 0 12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  main { padding:0 32px 48px; max-width:1400px; margin:auto; }
+  .sub { color:var(--mute); }
+  .grid { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+  .cap { width:300px; }
+  .cap h3 { font-size:14px; margin:10px 0 2px; }
+  .cap p { margin:2px 0; font-size:13px; color:var(--mute); }
+  table { border-collapse:collapse; font-size:14px; }
+  td, th { border-bottom:1px solid var(--line); padding:6px 12px 6px 0; text-align:left; vertical-align:top; }
+  th { color:var(--mute); font-weight:600; }
+  code { background:#111; padding:1px 4px; border-radius:3px; }
+  ul { margin:6px 0; padding-left:20px; }
+
+  /* ---------- iPhone frame (390 × 844 points, drawn at 300 × 650) ---------- */
+  .phone { width:300px; height:650px; border-radius:46px; background:#000; border:9px solid #3b3d42; position:relative; overflow:hidden;
+           font:13px/1.35 -apple-system, "SF Pro Text", system-ui, sans-serif; color:#fff; }
+  .phone .island { position:absolute; top:9px; left:50%; transform:translateX(-50%); width:86px; height:24px; background:#000; border-radius:14px; z-index:3; }
+  .phone .status { height:40px; display:flex; justify-content:space-between; align-items:center; padding:6px 24px 0; font-size:12.5px; font-weight:600; }
+  .phone .status .sr { display:flex; gap:5px; align-items:center; font-size:11px; }
+  .phone .body { padding:4px 14px 14px; height:calc(100% - 40px); overflow:hidden; position:relative; }
+  .phone .nav { display:flex; justify-content:space-between; align-items:center; color:#0a84ff; font-size:14px; margin:4px 0 2px; min-height:20px; }
+  .phone .nav b { color:#fff; font-size:14px; }
+  .phone .title { font-size:26px; font-weight:700; margin:4px 0 10px; letter-spacing:-.3px; }
+  .phone .group { background:#1c1c1e; border-radius:11px; margin-bottom:12px; overflow:hidden; }
+  .phone .row { display:flex; justify-content:space-between; align-items:center; padding:9px 12px; border-bottom:.5px solid #38383a; gap:8px; }
+  .phone .row:last-child { border-bottom:none; }
+  .phone .row .k { color:#fff; }
+  .phone .row .v { color:#8e8e93; text-align:right; }
+  .phone .label { color:#8e8e93; font-size:11px; text-transform:uppercase; letter-spacing:.3px; margin:0 12px 5px; }
+  .phone .foot { color:#8e8e93; font-size:11px; margin:-6px 12px 12px; }
+  .phone .btn { background:#0a84ff; color:#fff; text-align:center; border-radius:12px; padding:11px; font-weight:600; font-size:15px; margin:6px 0 10px; }
+  .phone .btn.grey { background:#2c2c2e; color:#0a84ff; }
+  .phone .btn.red { background:#2c2c2e; color:#ff453a; }
+  .phone .chip { display:inline-flex; align-items:center; gap:6px; background:#1c1c1e; border-radius:20px; padding:5px 10px; font-size:11.5px; color:#d1d1d6; margin-bottom:10px; }
+  .dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex:none; }
+  .g { background:#30d158; } .o { background:#ff9f0a; } .r { background:#ff453a; } .b { background:#0a84ff; }
+  .phone .trip { padding:12px; }
+  .phone .trip .route { font-size:22px; font-weight:700; letter-spacing:.5px; }
+  .phone .trip .when { color:#8e8e93; font-size:12px; margin-bottom:8px; }
+  .phone .pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:10px; font-weight:600; }
+  .pill.g { background:#0f3d1c; color:#30d158; } .pill.o { background:#3d2a08; color:#ff9f0a; } .pill.b { background:#0a2a4d; color:#64b5ff; }
+  .phone .tog { width:44px; height:26px; border-radius:13px; background:#30d158; position:relative; flex:none; }
+  .phone .tog::after { content:''; position:absolute; right:2px; top:2px; width:22px; height:22px; border-radius:50%; background:#fff; }
+  .phone .tog.off { background:#39393d; } .phone .tog.off::after { right:auto; left:2px; }
+  .phone .step { display:flex; gap:10px; padding:10px 12px; border-bottom:.5px solid #38383a; align-items:flex-start; }
+  .phone .step:last-child { border-bottom:none; }
+  .phone .step .ic { width:20px; height:20px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; margin-top:1px; }
+  .ic.done { background:#30d158; color:#000; } .ic.now { border:2px solid #0a84ff; color:#0a84ff; } .ic.todo { border:2px solid #48484a; }
+  .phone .step .t { font-weight:600; } .phone .step .d { color:#8e8e93; font-size:11.5px; }
+  .phone .bar { height:5px; background:#38383a; border-radius:3px; margin-top:6px; overflow:hidden; }
+  .phone .bar i { display:block; height:100%; background:#0a84ff; }
+  .phone .big { text-align:center; padding:14px 8px 10px; }
+  .phone .big .ring { width:120px; height:120px; border-radius:50%; margin:4px auto 10px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .phone .big .ring b { font-size:30px; letter-spacing:-.5px; }
+  .phone .big .ring span { font-size:11px; color:#8e8e93; }
+  .phone .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px; background:#38383a; border-radius:11px; overflow:hidden; margin-bottom:12px; }
+  .phone .stats div { background:#1c1c1e; padding:8px 4px; text-align:center; }
+  .phone .stats b { display:block; font-size:16px; } .phone .stats span { font-size:10.5px; color:#8e8e93; }
+  .phone .tip { background:#0a2a4d; color:#cfe6ff; border-radius:11px; padding:10px 12px; font-size:12px; margin-bottom:12px; }
+  .phone .tip.warn { background:#3d2a08; color:#ffe1b0; }
+  .phone .tabbar { position:absolute; left:0; right:0; bottom:0; height:62px; background:#121212; border-top:.5px solid #38383a; display:flex; justify-content:space-around; padding-top:8px; font-size:10px; color:#8e8e93; }
+  .phone .tabbar div { text-align:center; } .phone .tabbar .on { color:#0a84ff; }
+  .phone .tabbar i { display:block; font-style:normal; font-size:18px; line-height:20px; }
+  .phone .field { display:flex; justify-content:space-between; padding:9px 12px; border-bottom:.5px solid #38383a; }
+  .phone .field:last-child { border-bottom:none; }
+  .phone .field .v { color:#fff; } .phone .field .ph { color:#5a5a5e; }
+  /* lock screen */
+  .phone.lock { background:linear-gradient(160deg,#1f3b5c 0%,#0d1a2b 55%,#05070b 100%); }
+  .lock .time { text-align:center; font-size:66px; font-weight:600; letter-spacing:-1px; margin-top:24px; line-height:1; }
+  .lock .date { text-align:center; font-size:15px; font-weight:500; margin-top:6px; color:#dfe8f3; }
+  .lock .la { margin:150px 10px 0; background:rgba(28,28,30,.92); border-radius:20px; padding:12px 14px; }
+  .lock .la .h { display:flex; justify-content:space-between; font-size:12px; color:#8e8e93; margin-bottom:4px; }
+  .lock .la .m { display:flex; justify-content:space-between; align-items:baseline; }
+  .lock .la .m b { font-size:20px; }
+  .lock .la .p { height:5px; background:#38383a; border-radius:3px; margin-top:8px; overflow:hidden; }
+  .lock .la .p i { display:block; height:100%; width:42%; background:#30d158; }
+
+  .phone .seg { display:flex; background:#1c1c1e; border-radius:9px; padding:2px; margin-bottom:12px; font-size:12.5px; font-weight:600; }
+  .phone .seg span { flex:1; text-align:center; padding:5px; border-radius:7px; color:#d1d1d6; }
+  .phone .seg span.on { background:#636366; color:#fff; }
+  .phone .ms { color:#8e8e93; font-size:11.5px; font-weight:400; }
+  .phone .src { display:flex; width:44px; height:6px; border-radius:3px; overflow:hidden; background:#38383a; flex:none; }
+  .phone .src i { display:block; height:100%; width:100%; }
+  .sw { background:#0a84ff; } .sp { background:#30d158; } .se { background:#ff9f0a; }
+  .phone .stats div:nth-child(n+4) { border-top:0; }
+  .phone .map { height:170px; border-radius:11px; overflow:hidden; background:#16222e; }
+  .phone .chart { height:96px; padding:4px 8px; }
+  .phone .live { position:absolute; left:0; right:0; top:40px; bottom:62px; overflow:hidden; background:#16222e; }
+  .phone .ov-top { position:absolute; top:50px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:flex-start; }
+  .phone .ov-top .chip { background:rgba(28,28,30,.9); }
+  .phone .mbtns { display:flex; flex-direction:column; gap:6px; }
+  .phone .mbtns span { width:34px; height:34px; border-radius:9px; background:rgba(28,28,30,.9); color:#0a84ff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+  .phone .sheet { position:absolute; left:6px; right:6px; bottom:68px; background:rgba(28,28,30,.96); border-radius:16px; padding:6px 12px 10px; }
+  .phone .sheet .handle { width:36px; height:4px; border-radius:2px; background:#48484a; margin:0 auto 8px; }
+  .phone .sheet .stats { background:#38383a; } .phone .sheet .stats div { background:#2c2c2e; }
+  .phone .seatrow { display:flex; justify-content:center; gap:5px; margin:4px 0 10px; }
+  .phone .seatrow .st { width:30px; height:34px; border-radius:7px 7px 4px 4px; background:#2c2c2e; color:#8e8e93; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .phone .seatrow .st.win { box-shadow: inset 0 0 0 1.5px #48484a; }
+  .phone .seatrow .st.me { background:#0a84ff; color:#fff; box-shadow:none; }
+  .phone .seatrow .aisle { width:18px; }
+  .lock .notif { margin:120px 10px 0; background:rgba(44,44,46,.92); border-radius:18px; padding:10px 14px; font-size:13px; }
+  .lock .notif .h { display:flex; justify-content:space-between; font-size:11px; color:#aeaeb2; margin-bottom:3px; }
+  .lock .appic { display:inline-flex; width:16px; height:16px; border-radius:4px; background:#0a84ff; color:#fff; font-size:10px; align-items:center; justify-content:center; margin-right:4px; }
+  .phone .pgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:8px 0 10px; }
+  .phone .pgrid div { position:relative; aspect-ratio:1; border-radius:6px; overflow:hidden; }
+  .phone .pgrid div.sel { outline:2.5px solid #0a84ff; outline-offset:-2.5px; }
+  .phone .pgrid svg { width:100%; height:100%; display:block; }
+  .phone .pgrid span { position:absolute; left:3px; top:3px; background:rgba(0,0,0,.6); color:#fff; font-size:9.5px; font-weight:700; border-radius:8px; padding:0 4px; }
+  /* ---------- watch ---------- */
+  .wcard { background:var(--card); border-radius:10px; padding:14px; width:calc(var(--s) * 260px + 28px); }
+  .wcard svg { width:calc(var(--s) * 260px); height:calc(var(--s) * 260px); display:block; }
+  .wcard h3 { font-size:14px; margin:10px 0 2px; }
+  .wcard p { margin:2px 0; font-size:13px; color:var(--mute); }
+  .fit { font-size:12px; margin-top:6px; } .fit.ok { color:#55FF55; } .fit.bad { color:#FF5555; }
+  text.over { outline:1px solid red; }
+
+  /* ---------- flow diagram ---------- */
+  .flow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0 4px; }
+  .flow .n { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-width:150px; }
+  .flow .n b { display:block; } .flow .n span { color:var(--mute); font-size:12.5px; }
+  .flow .a { color:var(--mute); font-size:12.5px; text-align:center; min-width:90px; }
+  .flow .a::after { content:'⟶'; display:block; font-size:20px; color:#00AAFF; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Use the more accurate fix: mock-up v1</h1>
+  <div class="sub" style="max-width:1000px">Today the watch always prefers its own GPS if it has had a fix in the last 10 seconds, and uses the phone only when it has none.
+  With this change the watch compares the two and uses whichever is more accurate right now. Optionally, it pauses its own GPS while the phone is clearly better, to save battery.
+  Example: Sydney (YSSY) to Santiago (SCEL), window seat, phone on the window sill for most of the flight.</div>
+</header>
+<main>
+
+<h2>The rule</h2>
+<div class="flow" style="align-items:stretch">
+  <div class="n" style="max-width:300px"><b>1. Estimate each error in metres</b><span>Phone: the accuracy iOS reports.<br>
+    Watch: Connect IQ gives only a grade, so the app turns it into metres: good ≈ 20 m, usable ≈ 80 m, poor ≈ 300 m.
+    The app then widens that estimate if the watch's fixes jump about more than the aircraft could move.<br>
+    Both: add the distance flown since the fix (a 5 s old fix at 900 km/h is 1.25 km behind).</span></div>
+  <div class="n" style="max-width:300px"><b>2. Switch only when clearly better</b><span>Switch when the other source has been at least 30 % better for 15 seconds, and at most once a minute.
+    This stops flip-flopping when both are about the same.<br>
+    If the current source stops giving fixes for 10 s, switch at once.</span></div>
+  <div class="n" style="max-width:300px"><b>3. Check they agree</b><span>When both have fixes but are further apart than their errors allow, trust the one that fits the recent track
+    (where the aircraft should be by now) and note the other as doubtful for 2 minutes.</span></div>
+  <div class="n" style="max-width:300px"><b>4. Optional: pause watch GPS</b><span>Off by default. When the phone has been under 30 m for 5 minutes, the watch turns its GPS off.
+    It turns it back on for 2 minutes every 15 minutes, and immediately if the phone's fixes stop for 20 s.</span></div>
+</div>
+
+<h2>One flight, both sources</h2>
+<div style="background:var(--card);border-radius:10px;padding:14px 16px;max-width:1240px">
+  <svg id="timeline" width="1200" height="330"></svg>
+</div>
+<p class="sub" style="max-width:1000px">Estimated error of each source (log scale) and which one the watch used. Typical moments: the phone put away for taxi and takeoff, then on the sill;
+your arm under a blanket while asleep; the phone in a pocket on the way to the toilet; the phone stowed again for landing.
+With "Pause watch GPS" on, the watch's GPS would be off for most of the cruise (hatched).</p>
+
+<h2>Watch</h2>
+<div class="grid" id="g-watch"></div>
+
+<h2>iPhone</h2>
+<div class="grid">
+  <div>
+  <div class="phone"><div class="island"></div>
+    <div class="status"><span>16:20</span><span class="sr">✈︎ 61%</span></div>
+    <div class="body">
+      <div class="nav"><span></span><b>Relay</b><span></span></div>
+      <div class="big">
+        <div class="ring" style="border:8px solid #30d158"><b>±12 m</b><span>this phone</span></div>
+        <div style="font-weight:600">Watch is using this phone</div>
+        <div class="ms">More accurate than the watch's own GPS</div>
+      </div>
+      <div class="label">Right now</div>
+      <div class="group">
+        <div class="row"><span class="k"><span class="dot sp"></span> Phone</span><span class="v">±12 m · in use</span></div>
+        <div class="row"><span class="k"><span class="dot sw"></span> Watch</span><span class="v">about 80 m · usable</span></div>
+        <div class="row"><span class="k">Watch GPS</span><span class="v">Paused 41 min</span></div>
+      </div>
+      <div class="foot">The watch turns its GPS back on every 15 minutes to check, and at once if this phone stops sending.</div>
+      <div class="label">This flight</div>
+      <div class="group">
+        <div class="row" style="display:block"><div class="src" style="width:100%;height:8px;display:flex"><i class="sw" style="width:4%"></i><i class="sp" style="width:52%"></i><i class="sw" style="width:6%"></i><i class="sp" style="width:33%"></i><i class="sw" style="width:5%"></i></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#8e8e93;margin-top:4px"><span>Phone 85 %</span><span>Watch 15 %</span><span>Estimate 0 %</span></div></div>
+      </div>
+      <div class="tabbar"><div><i>✈︎</i>Trips</div><div><i>⌖</i>Live</div><div class="on"><i>◎</i>Relay</div><div><i>⚙︎</i>Settings</div></div>
+    </div>
+  </div>
+  <div class="cap"><h3>Relay screen</h3><p>Shows which source the watch is using and why, both errors side by side, and how the flight has been split so far.
+  The same split goes into the trip record afterwards.</p></div>
+  </div>
+</div>
+
+<h2>What the mock-up leaves open</h2>
+<table style="max-width:1000px">
+  <tr><th>Question</th><th>Plan</th></tr>
+  <tr><td>Watch accuracy in metres</td><td>Connect IQ reports only a grade, so the 20 / 80 / 300 m figures are starting guesses. The first flights' trip records (both sources logged side by side) will show the real spread, and the numbers get tuned from that.</td></tr>
+  <tr><td>Garmin Connect track while the watch GPS is paused</td><td>The activity's map on Garmin Connect comes only from the watch's own GPS, so it has gaps while the GPS is paused. The phone's trip record still has every position.
+  This is why pausing is off by default.</td></tr>
+  <tr><td>Battery saved</td><td>Depends on the GPS mode: roughly 2–5 % of the watch's battery an hour. Over a 12-hour flight with 9 hours paused, that's about 20–40 %.</td></tr>
+  <tr><td>Phone accuracy honesty</td><td>iOS's reported accuracy is usually fair at a window but can be optimistic when the signal bounces around the cabin. The agreement check (rule 3) catches the worst cases.</td></tr>
+  <tr><td>Altitude</td><td>Altitude comes with whichever fix is in use. Cabin altitude and flight phase stay on the watch's barometer, unchanged.</td></tr>
+  <tr><td>Tests</td><td>New unit tests in PhoneTests.mc: switching needs 15 s of being clearly better, the one-minute limit, an immediate switch when fixes stop, the disagreement check, and pause and resume.</td></tr>
+</table>
+</main>
+<script>
+const C = { W:'#FFFFFF', G:'#AAAAAA', D:'#555555', K:'#000000', B:'#00AAFF', O:'#FFAA00', Y:'#FFFF55', GR:'#55FF55' };
+const F = { xt:'700 17.8px RCB', ti:'700 24.6px RCB', sm:'700 27.4px RCB', md:'700 32.9px RCB',
+  lg:'700 34.2px RCB', nm:'700 39.7px RCB', nmed:'700 45.2px RCB', nh:'900 67.1px RBK' };
+function t(x, y, f, fill, s, anchor='middle', extra='') {
+  return `<text x="${x}" y="${y}" style="font:${F[f]}" fill="${fill}" text-anchor="${anchor}" ${extra}>${s}</text>`;
+}
+const BTN = { start:-48, back:44, up:180, down:136 };
+function hint(btn, col=C.W) {
+  const a = BTN[btn], r = 127, d = 9, rad = x => x*Math.PI/180;
+  const p = q => [130 + r*Math.cos(rad(q)), 130 + r*Math.sin(rad(q))].map(v=>v.toFixed(1)).join(' ');
+  return `<path d="M ${p(a-d)} A ${r} ${r} 0 0 1 ${p(a+d)}" stroke="${col}" stroke-width="5" fill="none"/>`;
+}
+function bars(x, yb, n, col=C.W) {
+  let s = '';
+  for (let i = 0; i < 4; i++) { const h = 6 + i*3; s += `<rect x="${x + i*8}" y="${yb - h}" width="5" height="${h}" fill="${i < n ? col : C.D}"/>`; }
+  return s;
+}
+function band(col, label) { return `<rect x="0" y="0" width="260" height="64" fill="${col}"/>` + t(130, 50, 'xt', C.K, label); }
+// small phone glyph: 9 × 14 px
+function phoneIcon(x, y, col) {
+  return `<rect x="${x}" y="${y}" width="9" height="14" rx="2" fill="none" stroke="${col}" stroke-width="2"/><rect x="${x+3}" y="${y+10}" width="3" height="2" fill="${col}"/>`;
+}
+function screen(body) {
+  return `<svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+    <defs><clipPath id="c"><circle cx="130" cy="130" r="130"/></clipPath></defs>
+    <rect width="260" height="260" fill="#2a2a2a"/>
+    <g clip-path="url(#c)"><rect width="260" height="260" fill="#000"/>${body}</g>
+    <circle cx="130" cy="130" r="129.5" fill="none" stroke="#444" stroke-width="1"/></svg>`;
+}
+const W = [];
+const add = (title, desc, body) => W.push({title, desc, body});
+
+add('Main data: phone chosen', 'Unchanged layout. The top line shows which source is in use and its error. The watch\'s own fix bars are on the position page.',
+  phoneIcon(78,21,C.GR) + t(93,34,'xt',C.GR,'PHONE ±12 m','start') +
+  t(130,58,'xt',C.G,'GPS ALT · FT') +
+  t(130,112,'nh',C.W,'38,990') +
+  t(130,136,'ti',C.G,'11,884 m') +
+  `<line x1="34" y1="148" x2="226" y2="148" stroke="${C.D}"/><line x1="130" y1="156" x2="130" y2="212" stroke="${C.D}"/>` +
+  t(84,166,'xt',C.G,'GS · KT') + t(176,166,'xt',C.G,'TRACK') +
+  t(84,198,'nm',C.W,'489') + t(176,198,'nm',C.W,'118°') +
+  t(84,216,'xt',C.G,'905 km/h') + t(176,216,'xt',C.G,'true') +
+  `<text x="130" y="240" style="font:${F.xt}" text-anchor="middle" fill="${C.G}">CABIN <tspan fill="${C.W}">6,100 ft</tspan></text>`);
+
+add('Position page: both sources', 'A new section on the position page: both sources with their error, which one is in use, and the setting.',
+  t(130,40,'xt',C.G,'POSITION SOURCE') +
+  `<rect x="40" y="56" width="180" height="40" rx="8" fill="#003300" stroke="${C.GR}" stroke-width="2"/>` +
+  phoneIcon(54,69,C.GR) + t(72,83,'ti',C.W,'Phone','start') + t(208,83,'ti',C.GR,'±12 m','end') +
+  `<rect x="40" y="104" width="180" height="40" rx="8" fill="none" stroke="${C.D}" stroke-width="2"/>` +
+  t(56,131,'ti',C.G,'Watch','start') + t(208,131,'ti',C.G,'~80 m','end') +
+  t(130,172,'xt',C.G,'Using the more accurate fix') +
+  t(130,194,'xt',C.W,'Switched 14 min ago') +
+  t(130,222,'xt',C.G,'Watch GPS: on'));
+
+add('Toast: switched to phone', 'Shown once when the source changes, with the reason. No vibration: nothing has gone wrong.',
+  band(C.GR,'USING PHONE GPS') +
+  phoneIcon(124,96,C.GR) +
+  t(130,146,'ti',C.W,'More accurate') +
+  t(130,172,'ti',C.W,'±12 m vs ~80 m') +
+  t(130,206,'xt',C.G,'Watch GPS stays on') + hint('back'));
+
+add('Toast: back to watch', 'The phone went into a pocket or stopped sending: the watch switches at once (no 15 s wait) and says why.',
+  band(C.B,'USING WATCH GPS') +
+  bars(116,118,3,C.B) +
+  t(130,150,'ti',C.W,'Phone fixes stopped') +
+  t(130,176,'ti',C.W,'Watch ~20 m') +
+  t(130,206,'xt',C.G,'Phone used when better') + hint('back'));
+
+add('Toast: watch GPS paused', 'Only with "Pause watch GPS" on. After 5 minutes of the phone under 30 m.',
+  band(C.G,'WATCH GPS PAUSED') +
+  phoneIcon(124,92,C.GR) +
+  t(130,142,'ti',C.W,'Phone ±9 m for 5 min') +
+  t(130,168,'ti',C.W,'Saves watch battery') +
+  t(130,200,'xt',C.G,'Checks again every 15 min') +
+  t(130,220,'xt',C.G,'Garmin map has gaps') + hint('back'));
+
+add('Settings: position source', 'Hold UP › Settings. "Best fix" is the new default. "Watch first" is today\'s behaviour.',
+  t(130,44,'xt',C.G,'POSITION SOURCE') +
+  `<line x1="20" y1="100" x2="240" y2="100" stroke="${C.D}"/><line x1="20" y1="158" x2="240" y2="158" stroke="${C.D}"/>` +
+  t(130,84,'ti',C.G,'Watch first') +
+  t(130,132,'md',C.W,'Best fix') +
+  t(130,150,'xt',C.G,'the more accurate one') +
+  t(130,192,'ti',C.G,'Phone first') +
+  t(130,226,'xt',C.G,'Pause watch GPS: off'));
+
+for (const s of W) {
+  const card = document.createElement('div');
+  card.className = 'wcard';
+  card.innerHTML = screen(s.body) + `<h3>${s.title}</h3><p>${s.desc}</p><div class="fit"></div>`;
+  document.getElementById('g-watch').appendChild(card);
+}
+
+// ---------- timeline ----------
+(function () {
+  const svg = document.getElementById('timeline');
+  const X0 = 70, X1 = 1180, Y0 = 20, Y1 = 220, T = 12.25;
+  const x = h => X0 + (X1 - X0) * h / T;
+  const ly = m => Y1 - (Y1 - Y0) * (Math.log10(m) - Math.log10(5)) / (Math.log10(1000) - Math.log10(5));
+  let rnd = 7; const r = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
+  const seg = [ // [from h, to h, watch error m (null = no fix), phone (null = none), note]
+    [0, 0.35, 22, null, 'Phone away for takeoff'],
+    [0.35, 2.0, 75, 11, 'Phone on the sill'],
+    [2.0, 2.8, null, 10, 'Asleep, arm under a blanket'],
+    [2.8, 7.0, 85, 9, ''],
+    [7.0, 7.4, 20, null, 'Phone in a pocket'],
+    [7.4, 11.6, 80, 12, ''],
+    [11.6, 12.25, 25, null, 'Phone stowed for landing'],
+  ];
+  let h = '';
+  // grid
+  for (const m of [10, 30, 100, 300, 1000]) h += `<line x1="${X0}" x2="${X1}" y1="${ly(m)}" y2="${ly(m)}" stroke="#3a3e45"/><text x="${X0-8}" y="${ly(m)+4}" fill="#9aa0a6" font-size="11" text-anchor="end">${m} m</text>`;
+  for (let t = 0; t <= 12; t += 2) h += `<text x="${x(t)}" y="${Y1+16}" fill="#9aa0a6" font-size="11" text-anchor="middle">${t} h</text>`;
+  // pause hatching
+  h += `<defs><pattern id="ph" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#00AAFF" stroke-width="1.2" opacity=".35"/></pattern></defs>`;
+  for (const [a, b] of [[0.6, 2.0], [2.8, 6.9], [7.7, 11.5]]) h += `<rect x="${x(a)}" y="${Y0}" width="${x(b)-x(a)}" height="${Y1-Y0}" fill="url(#ph)"/>`;
+  // lines
+  const series = (idx, col) => {
+    let d = '', on = false;
+    for (const s of seg) {
+      if (s[idx] == null) { on = false; continue; }
+      for (let t = s[0]; t <= s[1] + 1e-6; t += 0.05) {
+        const v = s[idx] * (0.7 + 0.6 * r());
+        d += (on ? ' L ' : ' M ') + x(t).toFixed(1) + ' ' + ly(v).toFixed(1); on = true;
+      }
+      on = false;
+    }
+    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>`;
+  };
+  h += series(2, '#00AAFF') + series(3, '#30d158');
+  // chosen source band (with the 15 s hysteresis, invisible at this scale)
+  const band = [[0, 0.36, '#00AAFF'], [0.36, 7.0, '#30d158'], [7.0, 7.42, '#00AAFF'], [7.42, 11.6, '#30d158'], [11.6, 12.25, '#00AAFF']];
+  for (const [a, b, c] of band) h += `<rect x="${x(a)}" y="${Y1+30}" width="${x(b)-x(a)}" height="14" fill="${c}"/>`;
+  h += `<text x="${X0-8}" y="${Y1+41}" fill="#9aa0a6" font-size="11" text-anchor="end">in use</text>`;
+  // notes
+  seg.forEach((s, i) => { if (!s[4]) return;
+    const row = i === 1 ? 1 : 0, last = i === seg.length - 1, tx = last ? x(T) : x(s[0]) + 3, y = Y1 + 74 + row * 16;
+    h += `<line x1="${x(s[0])}" x2="${x(s[0])}" y1="${Y1+48}" y2="${y-10}" stroke="#9aa0a6"/><text x="${tx}" y="${y}" fill="#c8ccd1" font-size="11" text-anchor="${last ? 'end' : 'start'}">${s[4]}</text>`; });
+  // legend
+  h += `<rect x="${X1-370}" y="${Y0-14}" width="14" height="3" fill="#00AAFF"/><text x="${X1-350}" y="${Y0-9}" fill="#c8ccd1" font-size="11">Watch (estimated from its grade)</text>`;
+  h += `<rect x="${X1-160}" y="${Y0-14}" width="14" height="3" fill="#30d158"/><text x="${X1-140}" y="${Y0-9}" fill="#c8ccd1" font-size="11">Phone (reported by iOS)</text>`;
+  h += `<rect x="${X0}" y="${Y0-18}" width="12" height="10" fill="url(#ph)" stroke="#00AAFF" stroke-width=".5"/><text x="${X0+18}" y="${Y0-9}" fill="#c8ccd1" font-size="11">Watch GPS paused (optional)</text>`;
+  svg.innerHTML = h;
+})();
+function fitCheck() {
+  document.querySelectorAll('.wcard').forEach(card => {
+    const bad = [];
+    card.querySelectorAll('svg text').forEach(tx => {
+      const b = tx.getBBox();
+      const y0 = b.y + b.height*0.18, y1 = b.y + b.height*0.82;
+      const out = [[b.x,y0],[b.x+b.width,y0],[b.x,y1],[b.x+b.width,y1]].some(([x,y]) => Math.hypot(x-130, y-130) > 128);
+      tx.classList.toggle('over', out);
+      if (out) bad.push(tx.textContent);
+    });
+    const f = card.querySelector('.fit');
+    f.className = 'fit ' + (bad.length ? 'bad' : 'ok');
+    f.textContent = bad.length ? '✗ Clipped by round edge: ' + bad.join(' | ') : '✓ All text inside the round edge';
+  });
+}
+document.fonts.ready.then(fitCheck);
+</script>
+</body></html>
