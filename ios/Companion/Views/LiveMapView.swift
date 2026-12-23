@@ -15,6 +15,7 @@ struct LiveMapView: View {
     @State private var dragStart: LatLon?
     @State private var base: (UUID?, BaseMap)?
     @State private var sheetOpen = true
+    @State private var globe = false
 
     var body: some View {
         let trip = model.store.current ?? model.store.upcoming.first
@@ -24,9 +25,23 @@ struct LiveMapView: View {
             let center = following ? (live?.point ?? routeMid(pack)) : (manualCenter ?? live?.point ?? routeMid(pack))
             let rot = northUp || live == nil ? 0 : -(live?.trackDeg ?? 0)
             ZStack(alignment: .top) {
-                MapCanvas(scene: scene(pack, live), center: center, kmPerPoint: kmPerPoint, rotationDeg: rot)
-                    .ignoresSafeArea(edges: .top)
-                    .gesture(pan(center, rot, geo.size).simultaneously(with: zoom))
+                if globe {
+                    GlobeView(lines: globeLines(pack), dots: pack.map { [$0.route.first!, $0.route.last!] } ?? [],
+                              plane: live.map { ($0.point, $0.trackDeg) }, center: live?.point ?? routeMid(pack),
+                              time: Date(), distance: 3.0, onZoomedIn: { globe = false })
+                        .ignoresSafeArea(edges: .top)
+                } else {
+                    MapCanvas(scene: scene(pack, live), center: center, kmPerPoint: kmPerPoint, rotationDeg: rot)
+                        .ignoresSafeArea(edges: .top)
+                        .gesture(pan(center, rot, geo.size).simultaneously(with: zoom))
+                }
+                Picker("View", selection: $globe) {
+                    Text("Globe").tag(true)
+                    Text("Map").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 170)
+                .padding(.top, 8)
                 HStack(alignment: .top) {
                     SourceChip(live: live)
                     Spacer()
@@ -35,7 +50,7 @@ struct LiveMapView: View {
                             following = true; manualCenter = nil
                         }
                         mapButton(northUp ? "n.circle.fill" : "n.circle") { northUp.toggle() }
-                        mapButton("plus") { kmPerPoint = max(0.2, kmPerPoint / 1.6) }
+                        mapButton("plus") { kmPerPoint = max(0.05, kmPerPoint / 1.6) }
                         mapButton("minus") { kmPerPoint = min(60, kmPerPoint * 1.6) }
                     }
                 }
@@ -51,6 +66,14 @@ struct LiveMapView: View {
             if let d = pack?.mapData, let m = try? BaseMap(data: d) { base = (trip?.id, m) } else { base = nil }
             if let p = pack { kmPerPoint = max(0.6, min(8, Geo.lengthKm(p.route) / 600)) }
         }
+    }
+
+    /// Planned route dashed, the track flown so far solid.
+    private func globeLines(_ p: Pack?) -> [GlobeView.Line] {
+        var out: [GlobeView.Line] = []
+        if let r = p?.route { out.append(.init(points: r, color: .white, dashed: true)) }
+        if model.flown.count >= 2 { out.append(.init(points: model.flown, color: .systemBlue)) }
+        return out
     }
 
     private func routeMid(_ p: Pack?) -> LatLon {

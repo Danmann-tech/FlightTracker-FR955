@@ -313,3 +313,14 @@ final class PackMakerTests: XCTestCase {
         XCTAssertGreaterThan(z.ring.map(\.lon).min() ?? 0, 170)
     }
 }
+
+final class SubsolarTests: XCTestCase {
+    func testSubsolarPoint() {
+        // At the subsolar point the sun is overhead.
+        for t in [1_799_560_862.0, 1_781_000_000.0, 1_765_000_000.0] {
+            let d = Date(timeIntervalSince1970: t)
+            let s = Sun.subsolar(at: d)
+            XCTAssertGreaterThan(Sun.position(at: d, s).elevation, 89.5)
+        }
+    }
+}

@@ -21,6 +21,14 @@ struct PastTripsSection: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         }
+        if !past.isEmpty {
+            Section {
+                GlobeView(lines: past.map { .init(points: $0.samples.map(\.point), color: .systemYellow) },
+                          center: past.first?.samples.last?.point ?? LatLon(-25, 135), distance: 3.4)
+                    .frame(height: 250)
+                    .listRowInsets(EdgeInsets())
+            }
+        }
         if past.isEmpty {
             Section { Text("Trips arrive here when you choose Save & exit on the watch with the phone nearby.").foregroundStyle(.secondary) }
         }

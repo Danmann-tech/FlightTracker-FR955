@@ -21,7 +21,17 @@ struct TripDetailView: View {
     private func content(_ trip: PlannedTrip) -> some View {
         let job = model.jobs[trip.id]
         let busy = job != nil && job?.error == nil && job?.step != .done && !(job?.step == .send && job?.status == "Saved on the phone")
+        let route = model.store.pack(for: trip.id)?.route ?? ((try? model.routePoints(trip)).map { Geo.routeLine($0, stepKm: 100) } ?? [])
         return List {
+            if route.count >= 2 {
+                Section {
+                    GlobeView(lines: [.init(points: route, color: .systemBlue)], dots: [route.first!, route.last!],
+                              center: RouteAlong(route).pointAt(RouteAlong(route).totalKm / 2).0, time: trip.departure,
+                              distance: max(2.4, min(4.2, 2.2 + Geo.lengthKm(route) / 6000)))
+                        .frame(height: 230)
+                        .listRowInsets(EdgeInsets())
+                }
+            }
             Section {
                 StepRow(n: 1, title: buildTitle(trip, job), detail: buildDetail(trip, job), state: state(.build, trip, job))
                 StepRow(n: 2, title: phone(trip) ? (trip.pack != nil || (job?.step.rawValue ?? 0) > 1 ? "Built on this phone" : "Build on this phone") : "Downloaded",
