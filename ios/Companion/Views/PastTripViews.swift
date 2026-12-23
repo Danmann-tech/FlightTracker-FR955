@@ -24,6 +24,7 @@ struct PastTripsSection: View {
         if !past.isEmpty {
             Section {
                 GlobeView(lines: past.map { .init(points: $0.samples.map(\.point), color: .systemYellow) },
+                          labels: pastLabels(past),
                           center: past.first?.samples.last?.point ?? LatLon(-25, 135), distance: 3.4)
                     .frame(height: 250)
                     .listRowInsets(EdgeInsets())
@@ -52,6 +53,18 @@ struct PastTripsSection: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
         .padding(.horizontal, 2)
     }
+}
+
+/// One label per place flown to or from (by name, so a return flight doesn't repeat it).
+@MainActor
+func pastLabels(_ past: [TripRecord]) -> [GlobeView.Label] {
+    var out: [GlobeView.Label] = []
+    for r in past {
+        for (name, p) in [(r.originName, r.samples.first?.point), (r.destName, r.samples.last?.point)] {
+            if let p, !name.isEmpty, !out.contains(where: { $0.text == name }) { out.append(.init(point: p, text: name, major: true)) }
+        }
+    }
+    return out
 }
 
 @MainActor

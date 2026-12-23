@@ -26,6 +26,8 @@ struct TripDetailView: View {
             if route.count >= 2 {
                 Section {
                     GlobeView(lines: [.init(points: route, color: .systemBlue)], dots: [route.first!, route.last!],
+                              labels: [.init(point: route.first!, text: model.airports?.find(trip.origin)?.shortName ?? trip.origin, major: true),
+                                       .init(point: route.last!, text: model.airports?.find(trip.dest)?.shortName ?? trip.dest, major: true)],
                               center: RouteAlong(route).pointAt(RouteAlong(route).totalKm / 2).0, time: trip.departure,
                               distance: max(2.4, min(4.2, 2.2 + Geo.lengthKm(route) / 6000)))
                         .frame(height: 230)
@@ -73,7 +75,7 @@ struct TripDetailView: View {
                     LabeledContent("Landmarks", value: "\(p.landmarks)")
                     LabeledContent("Countries", value: p.countries.joined(separator: ", "))
                     LabeledContent("Advisory data", value: p.dataDate == "none" ? "none saved" : p.dataDate)
-                    LabeledContent("Restricted areas", value: p.onPhone == true ? "not included" : "with the GitHub build")
+                    LabeledContent("Restricted areas", value: restrictedText(p))
                     LabeledContent("Offline map", value: p.mapBytes == 0 ? "none"
                                    : p.mapBytes >= 1_048_576 ? String(format: "%.1f MB ✓", Double(p.mapBytes) / 1_048_576)
                                    : "\(max(1, p.mapBytes / 1024)) KB ✓")
@@ -136,6 +138,12 @@ struct TripDetailView: View {
         } header: { Text("Detailed map") } footer: {
             Text("NASA imagery for the phone's live map in flight mode: about 500 m per pixel along the route and 30 m around the airports. The pack works without it. \(model.mapsOnCellular ? "" : "Downloads on Wi-Fi only (Settings › Maps).")")
         }
+    }
+
+    private func restrictedText(_ p: PackSummary) -> String {
+        guard p.onPhone == true else { return "with the GitHub build" }
+        guard let n = p.restrictedAreas else { return "not included (OpenAIP key in Settings)" }
+        return "\(n)" + ((p.restrictedLeftOut ?? 0) > 0 ? " · \(p.restrictedLeftOut!) further away left out (size limit)" : "")
     }
 
     private func phone(_ t: PlannedTrip) -> Bool { t.pack.map { $0.onPhone == true } ?? !model.usesGitHub(t) }

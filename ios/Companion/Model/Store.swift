@@ -58,6 +58,9 @@ struct PackSummary: Codable, Hashable {
     /// Where the advisories came from, e.g. "Flight Tracker list · reviewed 20 Dec · 0 on this route".
     var advisoriesNote: String?
     var advisoriesStale: Bool?
+    /// OpenAIP restricted areas in the pack, and how many near the route were left out (size limit).
+    var restrictedAreas: Int?
+    var restrictedLeftOut: Int?
 }
 
 /// Everything the app keeps: planned trips, their packs (as downloaded) and past trips.

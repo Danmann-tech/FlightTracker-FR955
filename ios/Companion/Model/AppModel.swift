@@ -64,6 +64,14 @@ final class AppModel {
         set { Keychain.set(newValue, for: "token") }
     }
     var hasToken: Bool { Keychain.get("token") != nil }
+    /// The user's own OpenAIP API key, for restricted areas in packs built on the phone.
+    var openAIPKey: String {
+        get { Keychain.get("openaip") ?? "" }
+        set { Keychain.set(newValue, for: "openaip"); openAIPChanged.toggle() }
+    }
+    var openAIPChanged = false
+    var openAIPChecked: Date? { didSet { UserDefaults.standard.set(openAIPChecked, forKey: "openaipChecked") } }
+    @ObservationIgnored var openAIPCache: [[String: Any]]?
 
     private var assembler = TripAssembler()
     private var ackWaiter: (part: Int, cont: CheckedContinuation<(Bool, String)?, Never>)?
@@ -79,6 +87,7 @@ final class AppModel {
         packURL = d.string(forKey: "packURL") ?? ""
         zonesURL = d.string(forKey: "zonesURL") ?? AppModel.defaultZonesURL
         zonesChecked = d.object(forKey: "zonesChecked") as? Date
+        openAIPChecked = d.object(forKey: "openaipChecked") as? Date
         d.register(defaults: ["autoDetailMaps": true])
         mapsOnCellular = d.bool(forKey: "mapsOnCellular")
         autoDetailMaps = d.bool(forKey: "autoDetailMaps")
@@ -278,14 +287,16 @@ final class AppModel {
     func setStatus(_ id: UUID, _ s: String) { jobs[id]?.status = s }
 
     func saveDownloaded(_ trip: PlannedTrip, _ ix: Data, _ parts: [Data], _ map: Data?, run: PackBuilder.Run?,
-                        onPhone: Bool = false, advisoriesNote: String? = nil, stale: Bool = false) throws {
+                        onPhone: Bool = false, advisoriesNote: String? = nil, stale: Bool = false,
+                        restricted: Int? = nil, leftOut: Int? = nil) throws {
         try store.savePack(index: ix, parts: parts, map: map, for: trip.id)
         guard let p = store.pack(for: trip.id) else { throw BuildError.download("The saved pack can't be read") }
         var t = store.trips.first { $0.id == trip.id } ?? trip
         t.pack = PackSummary(builtAt: Date(), runNumber: run?.number, buildSeconds: run?.seconds, dataDate: p.date,
                              sizeBytes: p.sizeBytes, parts: p.partData.count, zones: p.zoneIds.count, cities: p.cities.count,
                              landmarks: p.landmarks.count, countries: p.countries, mapBytes: map?.count ?? 0,
-                             onPhone: onPhone ? true : nil, advisoriesNote: advisoriesNote, advisoriesStale: stale ? true : nil)
+                             onPhone: onPhone ? true : nil, advisoriesNote: advisoriesNote, advisoriesStale: stale ? true : nil,
+                             restrictedAreas: restricted, restrictedLeftOut: leftOut)
         store.upsert(t)
     }
 

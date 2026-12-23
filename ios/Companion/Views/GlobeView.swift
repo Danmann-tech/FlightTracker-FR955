@@ -12,6 +12,12 @@ private func rad(_ d: Double) -> Double { d * .pi / 180 }
 /// The sphere is built here (not SCNSphere) so the image and the lines use the same mapping:
 /// (lat, lon) -> (cos lat sin lon, sin lat, cos lat cos lon), texture u = (lon + 180) / 360.
 struct GlobeView: UIViewRepresentable {
+    struct Label: Equatable {
+        var point: LatLon
+        var text: String
+        var major = false
+    }
+
     struct Line: Equatable {
         var points: [LatLon]
         var color: UIColor
@@ -20,6 +26,8 @@ struct GlobeView: UIViewRepresentable {
 
     var lines: [Line] = []
     var dots: [LatLon] = []
+    /// Place names (cities, airports), drawn facing the viewer and hidden behind the globe.
+    var labels: [Label] = []
     var plane: (point: LatLon, trackDeg: Double)?
     /// Where the globe faces when not dragged (and follows, e.g. the aircraft).
     var center: LatLon
@@ -47,7 +55,7 @@ struct GlobeView: UIViewRepresentable {
         let c = context.coordinator
         c.onZoomedIn = onZoomedIn
         c.setTime(time)
-        c.setOverlays(lines: lines, dots: dots, plane: plane)
+        c.setOverlays(lines: lines, dots: dots, labels: labels, plane: plane)
         c.follow(center)
     }
 
@@ -57,7 +65,15 @@ struct GlobeView: UIViewRepresentable {
         let cameraNode = SCNNode()
         let globe = SCNNode()
         let overlay = SCNNode()
-        var distance = 3.6 { didSet { cameraNode.position = SCNVector3(0, 0, Float(distance)) } }
+        var distance = 3.6 {
+            didSet {
+                cameraNode.position = SCNVector3(0, 0, Float(distance))
+                labelNodes.forEach { $0.scale = Self.labelScale(distance) }
+                updateLabels()
+            }
+        }
+        private var labelNodes: [SCNNode] = []
+        private var lastLabels: [Label] = []
         var onZoomedIn: (() -> Void)?
         private var lat0 = 0.0, lon0 = 0.0
         private var draggedAt: Date?
@@ -109,6 +125,13 @@ struct GlobeView: UIViewRepresentable {
             let qx = simd_quatf(angle: Float(rad(lat0)), axis: SIMD3(1, 0, 0))
             let qy = simd_quatf(angle: Float(rad(-lon0)), axis: SIMD3(0, 1, 0))
             globe.simdOrientation = qx * qy
+            updateLabels()
+        }
+
+        /// Shows only the labels on the side facing the camera (in front of the horizon).
+        func updateLabels() {
+            let horizon = Float(1 / distance) + 0.03
+            for n in labelNodes { n.isHidden = n.simdWorldPosition.z / 1.012 < horizon }
         }
 
         @objc func pan(_ g: UIPanGestureRecognizer) {
@@ -128,9 +151,9 @@ struct GlobeView: UIViewRepresentable {
             if g.state == .ended && distance < 1.4 { onZoomedIn?(); distance = 1.8 }
         }
 
-        func setOverlays(lines: [Line], dots: [LatLon], plane: (point: LatLon, trackDeg: Double)?) {
-            if lines != lastLines || dots != lastDots {
-                lastLines = lines; lastDots = dots
+        func setOverlays(lines: [Line], dots: [LatLon], labels: [Label], plane: (point: LatLon, trackDeg: Double)?) {
+            if lines != lastLines || dots != lastDots || labels != lastLabels {
+                lastLines = lines; lastDots = dots; lastLabels = labels
                 overlay.childNodes.forEach { $0.removeFromParentNode() }
                 for l in lines where l.points.count >= 2 { overlay.addChildNode(Self.lineNode(l)) }
                 for d in dots {
@@ -140,6 +163,14 @@ struct GlobeView: UIViewRepresentable {
                     n.simdPosition = Self.vec(d, r: 1.004)
                     overlay.addChildNode(n)
                 }
+                labelNodes = labels.map { l in
+                    let n = Self.labelNode(l)
+                    n.simdPosition = Self.vec(l.point, r: 1.012)
+                    n.scale = Self.labelScale(distance)
+                    overlay.addChildNode(n)
+                    return n
+                }
+                updateLabels()
                 planeNode = nil
             }
             if let p = plane {
@@ -217,6 +248,43 @@ struct GlobeView: UIViewRepresentable {
             m.diffuse.contents = l.color
             g.firstMaterial = m
             return SCNNode(geometry: g)
+        }
+
+        /// Labels keep about the same size on screen as you zoom.
+        static func labelScale(_ distance: Double) -> SCNVector3 {
+            let s = Float((distance - 1) / 2.6)
+            return SCNVector3(s, s, s)
+        }
+
+        /// Text on a plane that always faces the camera, anchored at its left middle.
+        static func labelNode(_ l: Label) -> SCNNode {
+            let font = UIFont.systemFont(ofSize: l.major ? 30 : 24, weight: l.major ? .bold : .semibold)
+            let text = l.text as NSString
+            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.white]
+            let ts = text.size(withAttributes: attrs)
+            let size = CGSize(width: ceil(ts.width) + 24, height: ceil(ts.height) + 8)
+            let img = UIGraphicsImageRenderer(size: size).image { ctx in
+                let shadow = NSShadow(); shadow.shadowColor = UIColor.black; shadow.shadowBlurRadius = 4
+                var a = attrs; a[.shadow] = shadow
+                UIColor.white.setFill()
+                ctx.cgContext.fillEllipse(in: CGRect(x: 2, y: size.height / 2 - 4, width: 8, height: 8))
+                text.draw(at: CGPoint(x: 16, y: 4), withAttributes: a)
+            }
+            let k: CGFloat = 0.0016   // world units per image point at the default distance
+            let plane = SCNPlane(width: size.width * k, height: size.height * k)
+            let m = SCNMaterial()
+            m.lightingModel = .constant
+            m.diffuse.contents = img
+            m.isDoubleSided = true
+            m.readsFromDepthBuffer = false     // drawn on top; hidden behind the globe by updateLabels()
+            plane.firstMaterial = m
+            let inner = SCNNode(geometry: plane)
+            inner.renderingOrder = 10
+            inner.position = SCNVector3(Float(size.width * k / 2) - Float(6 * k), 0, 0)   // dot on the place
+            let n = SCNNode()
+            n.addChildNode(inner)
+            n.constraints = [SCNBillboardConstraint()]
+            return n
         }
 
         static let planeImage: UIImage = {

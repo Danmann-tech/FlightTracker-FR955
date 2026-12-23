@@ -42,6 +42,36 @@ extension AppModel {
         }
     }
 
+    private var openAIPFile: URL { store.rootURL.appendingPathComponent("openaip.json") }
+
+    /// OpenAIP restricted, danger and prohibited areas (pack zone entries), downloaded with the
+    /// user's key at most once a week and kept for building offline. Empty without a key.
+    func restrictedAreas(status: @escaping @MainActor (String) -> Void) async -> (entries: [[String: Any]], note: String?) {
+        let key = openAIPKey
+        guard !key.isEmpty else { return ([], nil) }
+        if openAIPCache == nil, let d = try? Data(contentsOf: openAIPFile) {
+            openAIPCache = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]]
+        }
+        let old = openAIPChecked.map { Date().timeIntervalSince($0) > 7 * 86_400 } ?? true
+        if old || openAIPCache == nil {
+            do {
+                let raw = try await OpenAIP.fetchAll(key: key) { page, total in
+                    Task { @MainActor in status("Downloading restricted areas · page \(page) of \(total)") }
+                }
+                let entries = try await Task.detached { () throws -> [[String: Any]] in
+                    let items = (try JSONSerialization.jsonObject(with: raw)) as? [[String: Any]] ?? []
+                    return OpenAIP.entries(items)
+                }.value
+                try? JSONSerialization.data(withJSONObject: entries).write(to: openAIPFile, options: .atomic)
+                openAIPCache = entries
+                openAIPChecked = Date()
+            } catch {
+                if openAIPCache == nil { return ([], "Restricted areas: \(error.localizedDescription)") }
+            }
+        }
+        return (openAIPCache ?? [], nil)
+    }
+
     /// The built-in world data (loaded once, off the main thread).
     func world() async throws -> WorldData {
         if let w = worldCache { return w }
@@ -87,6 +117,8 @@ extension AppModel {
             note = "No advisory list saved: no conflict-zone notices"
             stale = true
         }
+        let (areas, areaProblem) = await restrictedAreas { [weak self] s in self?.setStatus(trip.id, s) }
+        if let p = areaProblem { note += " · " + p }
         jobs[trip.id]?.status = note
         jobs[trip.id]?.step = .download
         jobs[trip.id]?.status = "Building"
@@ -97,10 +129,12 @@ extension AppModel {
             opts.corridorKm = Double(trip.corridorKm)
             let origin = trip.origin, dest = trip.dest, date = trip.departure, options = opts
             let res = try await Task.detached(priority: .userInitiated) {
-                try PackMaker(world: w, options: options).make(origin: origin, dest: dest, points: pts, date: date, zones: list)
+                try PackMaker(world: w, options: options).make(origin: origin, dest: dest, points: pts, date: date, zones: list,
+                                                               restricted: areas)
             }.value
-            note += " · \(res.zoneCount) on this route"
-            try saveDownloaded(trip, res.index, res.parts, res.map, run: nil, onPhone: true, advisoriesNote: note, stale: stale)
+            note += " · \(res.zoneCount - res.restrictedAreas) on this route"
+            try saveDownloaded(trip, res.index, res.parts, res.map, run: nil, onPhone: true, advisoriesNote: note, stale: stale,
+                               restricted: openAIPKey.isEmpty ? nil : res.restrictedAreas, leftOut: res.droppedAreas)
             jobs[trip.id]?.status = String(format: "%.1f s", res.seconds)
         } catch {
             jobs[trip.id]?.error = error.localizedDescription

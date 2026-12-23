@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var tokenText = ""
+    @State private var openAIPText = ""
     @AppStorage("sendEvery") private var sendEvery = 5.0
     @AppStorage("pauseWhenWatchGPS") private var pauseWhenWatchGPS = true
     @AppStorage("liveActivity") private var liveActivity = true
@@ -58,8 +59,16 @@ struct SettingsView: View {
                 TextField("Advisories list URL", text: $model.zonesURL)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                 Button("Check for new advisories") { Task { await model.checkAdvisories() } }
+                SecureField(model.openAIPKey.isEmpty ? "OpenAIP API key (optional)" : "OpenAIP key saved in Keychain", text: $openAIPText)
+                    .onSubmit { if !openAIPText.isEmpty { model.openAIPKey = openAIPText; openAIPText = "" } }
+                if !openAIPText.isEmpty {
+                    Button("Save OpenAIP key") { model.openAIPKey = openAIPText; openAIPText = "" }
+                } else if !model.openAIPKey.isEmpty {
+                    LabeledContent("Restricted areas", value: model.openAIPChecked.map { "downloaded \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "download with the next pack")
+                    Button("Remove OpenAIP key", role: .destructive) { model.openAIPKey = "" }
+                }
             } header: { Text("Packs") } footer: {
-                Text("Packs are built on this phone from the map data in the app and the advisories list, which you keep up to date in the project's advisories.yaml. Nothing else is needed.")
+                Text("Packs are built on this phone from the map data in the app and the advisories list, which you keep up to date in the project's advisories.yaml. Nothing else is needed. With a free OpenAIP key (openaip.net) packs also get restricted, danger and prohibited areas; the key stays in the Keychain and is sent only to OpenAIP.")
             }
             Section {
                 TextField("you/flight-tracker", text: $model.repo)

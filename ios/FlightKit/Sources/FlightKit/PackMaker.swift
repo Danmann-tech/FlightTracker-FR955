@@ -15,6 +15,8 @@ public struct PackMaker: Sendable {
         /// islands near the route (Auckland Islands, Macquarie Island) look bigger than they are;
         /// the Python builder samples exact points and uses 40 km.
         public var tzMinKm = 80.0
+        /// Zone entries plus the route must stay within this (the Python builder's 30 KB budget).
+        public var zoneBudget = 30_000
         public init() {}
     }
 
@@ -23,6 +25,9 @@ public struct PackMaker: Sendable {
         public var parts: [Data]
         public var map: Data
         public var zoneCount: Int, cities: Int, landmarks: Int
+        /// Restricted areas near the route left out to keep within the budget.
+        public var droppedAreas = 0
+        public var restrictedAreas = 0
         public var countries: [String]
         public var seconds: Double
     }
@@ -36,8 +41,9 @@ public struct PackMaker: Sendable {
     static let placesOverhead = #"{"v":1,"part":999,"zones":[],"places":[]}"#.utf8.count
 
     /// points: origin, any waypoints, destination. date: the flight date (time zones, daylight saving).
+    /// restricted: extra zone entries (OpenAIP R/D/P areas), kept within the size budget nearest first.
     public func make(origin: String, dest: String, points: [LatLon], date: Date, zones: ZoneList?,
-                     built: Date = Date()) throws -> Result {
+                     restricted: [[String: Any]] = [], built: Date = Date()) throws -> Result {
         let t0 = Date()
         guard points.count >= 2 else { throw PackError.invalid("route needs two points") }
         // Route stored in the pack: 100 km steps, longitudes unwrapped, 1/1000 degree.
@@ -62,13 +68,16 @@ public struct PackMaker: Sendable {
 
         // Zones from the published list that come within the corridor.
         let corridor = NearRoute(Geo.routeLine(points, stepKm: 50), maxKm: options.corridorKm / 2)
-        let zoneEntries = (zones?.entries ?? []).compactMap { pickZone($0, corridor: corridor, frame: packRoute) }
+        let advisory = (zones?.entries ?? []).compactMap { pickZone($0, corridor: corridor, frame: packRoute)?.0 }
+        let nearAreas = restricted.compactMap { pickZone($0, corridor: corridor, frame: packRoute) }.sorted { $0.1 < $1.1 }
+        let (areas, dropped) = fitBudget(advisory: advisory, areas: nearAreas.map { $0.0 }, routeBytes: (try? Self.json(routeE3).count) ?? 0)
+        let zoneEntries = advisory + areas
 
         var index: [String: Any] = [
             "v": 1, "date": zones?.date ?? "none",
             "route": ["o": origin.uppercased(), "d": dest.uppercased(), "p": routeE3],
             "built": Self.iso(built),
-            "src": (zones?.sources ?? []) + ["Places and countries: Natural Earth, public domain",
+            "src": (zones?.sources ?? []) + (restricted.isEmpty ? [] : [OpenAIP.attribution]) + ["Places and countries: Natural Earth, public domain",
                                              "Time zones: timezone-boundary-builder, ODbL, (c) OpenStreetMap contributors",
                                              "Built on the phone"],
             "border": border.map { [$0.0, $0.1] }, "tz": tz.map { [$0.0, $0.1] }, "dtz": dtz,
@@ -86,24 +95,27 @@ public struct PackMaker: Sendable {
 
         let map = try Self.json(cutMap(points: points))
         return Result(index: try Self.json(index), parts: parts, map: map, zoneCount: zoneEntries.count,
-                      cities: cities.count, landmarks: marks.count,
+                      cities: cities.count, landmarks: marks.count, droppedAreas: dropped, restrictedAreas: areas.count,
                       countries: border.map { $0.1 }.filter { !$0.isEmpty }, seconds: Date().timeIntervalSince(t0))
     }
 
     // MARK: zones
 
     /// The entry with its longitudes moved next to the route, or nil if it isn't near the corridor.
-    func pickZone(_ e: [String: Any], corridor: NearRoute, frame: [LatLon]) -> [String: Any]? {
+    func pickZone(_ e: [String: Any], corridor: NearRoute, frame: [LatLon]) -> ([String: Any], Double)? {
         guard let p = (e["p"] as? [Any])?.compactMap({ ($0 as? NSNumber)?.intValue }), p.count >= 6 else { return nil }
         var ring = stride(from: 0, to: p.count - 1, by: 2).map { LatLon(Double(p[$0]) / 1000, Double(p[$0 + 1]) / 1000) }
+        // Quick reject: nowhere near the route's latitudes.
+        guard ring.contains(where: { $0.lat >= corridor.latLo - 5 && $0.lat <= corridor.latHi + 5 }) else { return nil }
         // Into the route's longitude frame: shift by whole turns towards the nearest route point.
         let first = ring[0]
         let ref = frame.min { Geo.distanceKm($0, first) < Geo.distanceKm($1, first) }!.lon
         let shifted = Geo.nearLon(first.lon, ref) - first.lon
         ring = Geo.unwrap(ring.map { LatLon($0.lat, $0.lon + shifted) })
-        let hit = Self.densify(ring, stepKm: 50).contains { corridor.test($0) }
-            || frame.contains { Geo.inside($0, ring: ring) }
-        guard hit else { return nil }
+        let dense = Self.densify(ring, stepKm: 50)
+        let inside = frame.contains { Geo.inside($0, ring: ring) }
+        guard inside || dense.contains(where: { corridor.test($0) }) else { return nil }
+        let dist = inside ? 0 : dense.map { q in frame.map { Geo.distanceKm($0, q) }.min() ?? 1e9 }.min() ?? 1e9
         var out = e
         out["p"] = Self.encodeRing(ring)
         // Keep every entry within one part (it already is, unless a list zone is huge).
@@ -111,7 +123,37 @@ public struct PackMaker: Sendable {
         while (try? Self.json(out))?.count ?? 0 > options.partBytes - Self.partOverhead - 10, tol < 200 {
             out["p"] = Self.encodeRing(Self.simplify(ring, tolKm: tol)); tol *= 1.5
         }
-        return out
+        return (out, dist)
+    }
+
+    /// Restricted areas within the budget: simplify them more and more, then leave out the
+    /// furthest from the route. Advisory zones are always kept. Returns (kept, left out).
+    func fitBudget(advisory: [[String: Any]], areas: [[String: Any]], routeBytes: Int) -> ([[String: Any]], Int) {
+        func size(_ es: [[String: Any]]) -> Int { es.reduce(0) { $0 + ((try? Self.json($1).count) ?? 0) + 1 } }
+        let room = options.zoneBudget - routeBytes - size(advisory) - 400
+        var kept = areas
+        for tol in [0.0, 1.0, 2.0, 4.0, 8.0] {
+            if tol > 0 {
+                kept = areas.map { e in
+                    var o = e
+                    let p = (e["p"] as? [Int]) ?? []
+                    let ring = stride(from: 0, to: p.count - 1, by: 2).map { LatLon(Double(p[$0]) / 1000, Double(p[$0 + 1]) / 1000) }
+                    let r = Self.simplify(ring, tolKm: tol)
+                    if r.count >= 3 { o["p"] = Self.encodeRing(r) }
+                    return o
+                }
+            }
+            if size(kept) <= room { return (kept, 0) }
+        }
+        // Still too big at 8 km: nearest first until the budget is used.
+        var out: [[String: Any]] = []
+        var used = 0
+        for e in kept {
+            let b = ((try? Self.json(e).count) ?? 0) + 1
+            if used + b > room { break }
+            out.append(e); used += b
+        }
+        return (out, kept.count - out.count)
     }
 
     // MARK: map

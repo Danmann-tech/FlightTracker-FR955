@@ -348,3 +348,52 @@ final class TileMathTests: XCTestCase {
         XCTAssertTrue(z8.contains { $0 < 5 } && z8.contains { $0 > 250 })
     }
 }
+
+final class OpenAIPTests: XCTestCase {
+    func item(_ id: String, type: Int, lat: Double, lon: Double, size: Double = 0.2, vertices: Int = 4) -> [String: Any] {
+        let ring = (0...vertices).map { i -> [Double] in
+            let a = Double(i % vertices) / Double(vertices) * 2 * .pi
+            return [lon + size * cos(a), lat + size * sin(a)]
+        }
+        return ["_id": "0000000000\(id)", "name": "AREA \(id)", "type": type,
+                "lowerLimit": ["value": 0, "unit": 1, "referenceDatum": 0],
+                "upperLimit": ["value": 95, "unit": 6, "referenceDatum": 2],
+                "geometry": ["type": "Polygon", "coordinates": [ring]]]
+    }
+
+    func testEntriesLikeThePythonBuilder() {
+        var m = item("12345678", type: 3, lat: -35.3, lon: 149.1)
+        m["upperLimit"] = ["value": 1500, "unit": 0, "referenceDatum": 1]   // metres MSL
+        let e = OpenAIP.entries([m, item("x", type: 7, lat: 0, lon: 0)])     // type 7 isn't R/D/P
+        XCTAssertEqual(e.count, 1)
+        XCTAssertEqual(e[0]["id"] as? String, "OA-12345678")
+        XCTAssertEqual(e[0]["t"] as? String, "P")
+        XCTAssertEqual(e[0]["c"] as? Int, 4921); XCTAssertEqual(e[0]["cr"] as? Int, 1)
+        XCTAssertEqual(e[0]["f"] as? Int, 0); XCTAssertEqual(e[0]["fr"] as? Int, 0)
+        let fl = OpenAIP.entries([item("1", type: 1, lat: 0, lon: 0)])
+        XCTAssertEqual(fl[0]["c"] as? Int, 9500); XCTAssertEqual(fl[0]["cr"] as? Int, 2)
+    }
+
+    func testRestrictedAreasStayWithinBudget() throws {
+        let world = try XCTUnwrap(PackMakerTests.world)
+        // 400 detailed areas along Canberra–Melbourne: far more than 30 KB.
+        let cbr = LatLon(-35.307, 149.195), mel = LatLon(-37.673, 144.843)
+        let items = (0..<400).map { i -> [String: Any] in
+            let p = Geo.interpolate(cbr, mel, Double(i) / 400)
+            return item(String(format: "%08d", i), type: 2, lat: p.lat + 0.3, lon: p.lon, size: 0.05, vertices: 40)
+        } + [item("FARAWAY1", type: 1, lat: 10, lon: 10)]
+        let res = try PackMaker(world: world).make(origin: "YSCB", dest: "YMML", points: [cbr, mel],
+                                                   date: Date(timeIntervalSince1970: 1_799_539_200), zones: nil,
+                                                   restricted: OpenAIP.entries(items))
+        let pack = try Pack(index: res.index, parts: res.parts, map: res.map)
+        let zoneBytes = pack.zones.count * 0 + res.parts.reduce(0) { total, d in
+            total + ((try? JSONSerialization.jsonObject(with: d) as? [String: Any])?["zones"] as? [Any] ?? [])
+                .reduce(0) { $0 + ((try? JSONSerialization.data(withJSONObject: $1).count) ?? 0) }
+        }
+        print("areas kept \(res.restrictedAreas), left out \(res.droppedAreas), zone bytes \(zoneBytes)")
+        XCTAssertLessThanOrEqual(zoneBytes, 30_000)
+        XCTAssertGreaterThan(res.restrictedAreas, 50)
+        XCTAssertFalse(pack.zones.contains { $0.id == "OA-FARAWAY1" })
+        XCTAssertTrue(res.parts.allSatisfy { $0.count <= 8000 })
+    }
+}

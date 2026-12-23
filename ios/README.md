@@ -8,7 +8,7 @@ SwiftUI app (iOS 17+) that goes with the watch app. Built from the mock-up in
 | **Trips** | Upcoming flights: from, to, via, departure, seat and aircraft, corridor width. **Build pack** makes the pack on the phone in a few seconds (works offline) and sends it to the watch in parts, then downloads the trip's detailed map. A 3D globe shows the route. Optionally a trip can be built with the GitHub workflow instead. Seat screen: window side, what you'll see on each side and when, where the sun is. **Past**: flights the watch sent after Save & exit, with totals. |
 | **Live** | Offline map that follows the aircraft (track up or north up, pinch to zoom, drag to pan). Position from the phone's GPS while relaying, otherwise from the watch every 10 s. Zones in orange with the same calm wording as the watch; a shaded band when the position is only a route estimate. |
 | **Relay** | Sends the iPhone's GPS to the watch every 5 s when the watch can't see the sky. Searching, relaying and paused states, accuracy ring, battery used, Lock Screen Live Activity. Shows which source the watch is using (its own GPS or this phone), both errors, and how the flight has been split. Each fix carries the time it was taken. **Auto relay** starts it by itself when the watch has had no fix for 2 minutes. |
-| **Live** (globe) | The same Live tab can show a 3D globe: NASA day and night images with the day/night line for now, the route, the flown track and the aircraft. **Past** shows every saved flight on a globe. |
+| **Live** (globe) | The same Live tab can show a 3D globe: NASA day and night images with the day/night line for now, the route, the flown track, the aircraft, and the names of the airports and the biggest cities on the way. **Past** shows every saved flight on a globe. |
 | **Settings** | Watch (Garmin Connect's device picker), advisories list, detailed maps, built-in data, optional GitHub build (repository, token, pack URL), relay options, demo mode. |
 
 Past trip pages: map coloured by position source (Apple Maps), photos taken between takeoff and
@@ -43,7 +43,11 @@ builds packs with `FlightKit/PackMaker`, which follows the Python builder's rule
 Conflict-zone advisories come from `zones.json`, which the GitHub Actions publish from
 `tools/zonepack/advisories.yaml` (every pack build, and the **Publish advisories** workflow whenever the file
 changes). The phone downloads it when online and keeps it for building offline; the trip screen says how
-old it is. Restricted areas (OpenAIP) need the GitHub build.
+old it is. **Restricted areas**: with a free OpenAIP API key (openaip.net) in Settings › Packs, the app
+downloads all restricted, danger and prohibited areas at most once a week (kept for offline builds) and adds
+those near the route. Like the Python builder it keeps the zones within 30 KB for the watch: it simplifies
+the outlines and, if still too big, leaves out the areas furthest from the route (the trip screen says how
+many). The key stays in the Keychain and goes only to OpenAIP.
 
 **Detailed maps**: after a pack is sent, the app downloads NASA imagery for the trip from GIBS: Blue Marble
 along the route (±400 km, about 500 m per pixel) and Landsat around both airports (±50 km, about 30 m per
@@ -52,7 +56,7 @@ flight. The live map draws it under the outlines.
 
 ## Optional: GitHub build (once)
 
-Only needed for OpenAIP restricted areas. The app starts the same workflow as `docs/hosting-actions.md`, so
+Not needed any more; it remains for building with your repository's own OpenAIP key and data. The app starts the same workflow as `docs/hosting-actions.md`, so
 set that up first. Then in Settings, under GitHub build:
 
 - **Repository**: `your-name/FlightTracker-FR955`.

@@ -27,6 +27,7 @@ struct LiveMapView: View {
             ZStack(alignment: .top) {
                 if globe {
                     GlobeView(lines: globeLines(pack), dots: pack.map { [$0.route.first!, $0.route.last!] } ?? [],
+                              labels: globeLabels(pack),
                               plane: live.map { ($0.point, $0.trackDeg) }, center: live?.point ?? routeMid(pack),
                               time: Date(), distance: 3.0, onZoomedIn: { globe = false })
                         .ignoresSafeArea(edges: .top)
@@ -73,6 +74,18 @@ struct LiveMapView: View {
         var out: [GlobeView.Line] = []
         if let r = p?.route { out.append(.init(points: r, color: .white, dashed: true)) }
         if model.flown.count >= 2 { out.append(.init(points: model.flown, color: .systemBlue)) }
+        return out
+    }
+
+    /// The two airports and the biggest cities along the route (the pack lists them by size).
+    private func globeLabels(_ p: Pack?) -> [GlobeView.Label] {
+        guard let p, p.route.count >= 2 else { return [] }
+        let name = { (code: String) in model.airports?.find(code)?.shortName ?? code }
+        var out: [GlobeView.Label] = [.init(point: p.route.first!, text: name(p.origin), major: true),
+                                      .init(point: p.route.last!, text: name(p.dest), major: true)]
+        for c in p.cities.prefix(14) where !out.contains(where: { Geo.distanceKm($0.point, c.point) < 150 }) {
+            out.append(.init(point: c.point, text: c.name))
+        }
         return out
     }
 
