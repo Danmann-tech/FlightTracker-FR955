@@ -24,4 +24,9 @@
     <string id="SetPTime">Page: local time</string>
     <string id="SetPProgress">Page: progress and battery</string>
     <string id="SetPYou">Page: heart rate and SpO2</string>
+    <string id="SetPosSource">Position source (with the phone relay)</string>
+    <string id="SrcBest">Best fix: the more accurate one</string>
+    <string id="SrcWatch">Watch first</string>
+    <string id="SrcPhone">Phone first</string>
+    <string id="SetPauseGps">Pause watch GPS while the phone is better (map on Garmin Connect has gaps)</string>
 </strings>

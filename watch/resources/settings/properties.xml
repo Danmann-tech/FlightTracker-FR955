@@ -18,4 +18,6 @@
     <property id="pTime" type="boolean">true</property>
     <property id="pProgress" type="boolean">true</property>
     <property id="pYou" type="boolean">true</property>
+    <property id="posSource" type="number">0</property>
+    <property id="pauseWatchGps" type="boolean">false</property>
 </properties>

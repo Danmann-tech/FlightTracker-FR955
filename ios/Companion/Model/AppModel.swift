@@ -36,6 +36,8 @@ final class AppModel {
     private(set) var status: WatchStatus?
     /// Positions the watch reported during this flight (for the live map's flown track).
     private(set) var flown: [LatLon] = []
+    /// Status reports this flight by position source (watch, phone, estimate), for the split bar.
+    private(set) var sourceCounts: [PosSource: Int] = [:]
     var jobs: [UUID: PackJob] = [:]
     var lastImported: TripRecord?
     var banner: String?
@@ -166,7 +168,8 @@ final class AppModel {
                 if let last = flown.last, Geo.distanceKm(last, s.position) < 1 {} else { flown.append(s.position) }
                 if flown.count > 3000 { flown.removeFirst(flown.count - 3000) }
             }
-            if !s.tracking { flown.removeAll() }
+            if s.tracking { sourceCounts[s.source.isEstimate ? .deadReckoning : s.source, default: 0] += 1 }
+            if !s.tracking { flown.removeAll(); sourceCounts.removeAll() }
             autoRelayCheck(s)
         case .ack(let part, let ok, let msg):
             if let w = ackWaiter, w.part == part {

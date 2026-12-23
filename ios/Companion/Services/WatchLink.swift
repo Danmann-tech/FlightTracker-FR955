@@ -221,10 +221,12 @@ final class SimulatedWatch: WatchLink {
         var (p, trk) = along.pointAt(km)
         let toGo = along.totalKm - km
         let alt = min(37000.0, km * 400, toGo * 300)
+        // Best fix: the watch's own GPS is "usable" (about 80 m), so a phone fix wins.
         var src = 0
-        if !watchHasGPS {
-            if let (fp, t) = phoneFix, Date().timeIntervalSince(t) < 15 { p = fp; src = 1 } else { src = 3 }
-        }
+        let phoneRecent = phoneFix.map { Date().timeIntervalSince($0.1) < 15 } ?? false
+        if phoneRecent, let (fp, _) = phoneFix { p = fp; src = 1 } else if !watchHasGPS { src = 3 }
+        st.merge(["sm": 0, "we": watchHasGPS ? 80 : -1, "pe": phoneRecent ? 14 : -1, "gp": 0,
+                  "np": 1]) { $1 }
         st.merge(["pos": 1, "la": Int(p.lat * 100_000), "lo": Int(Geo.normLon(p.lon) * 100_000), "al": Int(alt / Geo.ftPerM),
                   "sp": km > 0 ? 2170 : 80, "hd": Int(trk * 10), "src": src, "ph": km <= 0 ? 0 : alt < 36000 ? (km < toGo ? 1 : 3) : 2,
                   "cab": Int(min(6400, alt * 0.18))]) { $1 }

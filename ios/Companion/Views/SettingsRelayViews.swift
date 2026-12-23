@@ -64,7 +64,7 @@ struct SettingsView: View {
                 Toggle("Auto relay", isOn: $model.autoRelay)
                 Stepper("Send every \(Int(sendEvery)) s", value: $sendEvery, in: 2...15)
                     .onChange(of: sendEvery) { model.relay.sendEvery = sendEvery }
-                Toggle("Pause when watch has GPS", isOn: $pauseWhenWatchGPS)
+                Toggle("Pause when the watch doesn't need it", isOn: $pauseWhenWatchGPS)
                     .onChange(of: pauseWhenWatchGPS) { model.relay.pauseWhenWatchHasGPS = pauseWhenWatchGPS }
                 Toggle("Lock Screen status", isOn: $liveActivity)
                     .onChange(of: liveActivity) { model.relay.liveActivityOn = liveActivity }
@@ -117,6 +117,9 @@ struct RelayView: View {
                             stat(l.course >= 0 ? String(format: "%03d°", Int(l.course)) : "–", "track")
                         }
                     }
+                }
+                if let s = model.status, s.sourceMode != nil, r.mode == .relaying || r.mode == .paused {
+                    SourceSection(status: s, phoneAccM: r.last.map { Int($0.horizontalAccuracy) }, counts: model.sourceCounts)
                 }
                 if r.mode == .searching {
                     Section {
@@ -178,7 +181,7 @@ struct RelayView: View {
         case .relaying:
             let ago = r.lastSent.map { Int(Date().timeIntervalSince($0)) } ?? 0
             return "Last sent \(ago) s ago · \(r.fixesSent) fixes"
-        case .paused: return "The watch has its own GPS. The relay restarts if it loses it."
+        case .paused: return "The watch has a good fix of its own and doesn't need the phone's. The relay restarts if that changes."
         }
     }
 
@@ -231,4 +234,85 @@ struct AccuracyRing: View {
         if mode == .paused { return .gray }
         return a < 50 ? .green : a < 500 ? .orange : .red
     }
+}
+
+
+/// Which position source the watch is using, both errors, and how this flight has been split.
+@MainActor
+struct SourceSection: View {
+    let status: WatchStatus
+    let phoneAccM: Int?
+    let counts: [PosSource: Int]
+
+    var body: some View {
+        Section {
+            LabeledContent {
+                Text(phoneText)
+            } label: {
+                Label("Phone", systemImage: "iphone").foregroundStyle(status.source == .phone ? .green : .primary)
+            }
+            LabeledContent {
+                Text(watchText)
+            } label: {
+                Label("Watch", systemImage: "applewatch").foregroundStyle(status.source == .watch ? .blue : .primary)
+            }
+            if total > 0 {
+                VStack(alignment: .leading, spacing: 4) {
+                    GeometryReader { g in
+                        HStack(spacing: 0) {
+                            ForEach(order, id: \.self) { k in
+                                Rectangle().fill(color(k)).frame(width: g.size.width * share(k))
+                            }
+                        }
+                    }
+                    .frame(height: 8).clipShape(Capsule())
+                    HStack {
+                        Text("Phone \(pct(.phone)) %"); Spacer(); Text("Watch \(pct(.watch)) %"); Spacer(); Text("Estimate \(pct(.deadReckoning)) %")
+                    }
+                    .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text(headline)
+        } footer: {
+            Text(footer)
+        }
+    }
+
+    private var headline: String {
+        switch status.source {
+        case .phone: return "Watch is using this phone"
+        case .watch: return "Watch is using its own GPS"
+        default: return "Watch is estimating its position"
+        }
+    }
+
+    private var footer: String {
+        let mode = status.sourceMode ?? .best
+        switch mode {
+        case .best: return status.watchGPSPaused
+            ? "Best fix. The watch has paused its own GPS while this phone is better, and checks again every 15 minutes."
+            : "Best fix: the watch uses whichever is more accurate, and switches only when the other is clearly better."
+        case .watchFirst: return "Watch first: this phone is used only when the watch has no fix."
+        case .phoneFirst: return "Phone first: this phone is used whenever it sends fixes."
+        }
+    }
+
+    private var phoneText: String {
+        if let e = status.phoneErrM { return "±\(e) m" + (status.source == .phone ? " · in use" : "") }
+        return phoneAccM.map { "±\($0) m · not used yet" } ?? "no fix"
+    }
+
+    private var watchText: String {
+        if status.watchGPSPaused { return "paused" }
+        guard let e = status.watchErrM else { return "no fix" }
+        let grade = e <= 25 ? "good" : e <= 100 ? "usable" : "poor"
+        return "about \(e) m · \(grade)" + (status.source == .watch ? " · in use" : "")
+    }
+
+    private let order: [PosSource] = [.phone, .watch, .deadReckoning]
+    private var total: Int { counts.values.reduce(0, +) }
+    private func share(_ k: PosSource) -> CGFloat { total == 0 ? 0 : CGFloat(counts[k] ?? 0) / CGFloat(total) }
+    private func pct(_ k: PosSource) -> Int { Int((share(k) * 100).rounded()) }
+    private func color(_ k: PosSource) -> Color { k == .phone ? .green : k == .watch ? .blue : .orange }
 }

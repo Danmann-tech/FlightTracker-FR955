@@ -7,7 +7,7 @@ SwiftUI app (iOS 17+) that goes with the watch app. Built from the mock-up in
 |---|---|
 | **Trips** | Upcoming flights: from, to, via, departure, seat and aircraft, corridor width. **Build pack** runs the repository's GitHub workflow, downloads the pack and its offline map, and sends it to the watch in parts. Seat screen: window side, what you'll see on each side and when, where the sun is. **Past**: flights the watch sent after Save & exit, with totals. |
 | **Live** | Offline map that follows the aircraft (track up or north up, pinch to zoom, drag to pan). Position from the phone's GPS while relaying, otherwise from the watch every 10 s. Zones in orange with the same calm wording as the watch; a shaded band when the position is only a route estimate. |
-| **Relay** | Sends the iPhone's GPS to the watch every 5 s when the watch can't see the sky. Searching, relaying and paused states, accuracy ring, battery used, Lock Screen Live Activity. **Auto relay** starts it by itself when the watch has had no fix for 2 minutes. |
+| **Relay** | Sends the iPhone's GPS to the watch every 5 s when the watch can't see the sky. Searching, relaying and paused states, accuracy ring, battery used, Lock Screen Live Activity. Shows which source the watch is using (its own GPS or this phone), both errors, and how the flight has been split. Each fix carries the time it was taken. **Auto relay** starts it by itself when the watch has had no fix for 2 minutes. |
 | **Settings** | Watch (Garmin Connect's device picker), GitHub repository, token (Keychain), pack URL, relay options, demo mode. |
 
 Past trip pages: map coloured by position source (Apple Maps), photos taken between takeoff and

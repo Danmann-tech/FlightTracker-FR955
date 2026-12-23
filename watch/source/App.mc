@@ -127,6 +127,9 @@ class FlightApp extends Application.AppBase {
         engine.exitOn = readBool("alertExit", true);
         engine.marginFt = readNumber("altMarginFt", 500);
         coordFormat = readNumber("coordFormat", 0);
+        var src = readNumber("posSource", MODE_BEST);
+        tracker.mode = src >= MODE_BEST && src <= MODE_PHONE_FIRST ? src : MODE_BEST;
+        tracker.pauseWatchGps = readBool("pauseWatchGps", false);
         var keys = ["pCities", "pLandmarks", "pPosition", "pTime", "pProgress", "pYou"];
         var changed = false;
         for (var i = 0; i < keys.size(); i++) {
@@ -141,7 +144,10 @@ class FlightApp extends Application.AppBase {
         _views = [new MainView(), new NextZoneView(), new TrackView()] as Array<WatchUi.View>;
         if (_pages[0]) { _views.add(new NearView(true)); }
         if (_pages[1]) { _views.add(new NearView(false)); }
-        if (_pages[2]) { _views.add(new PositionView()); }
+        if (_pages[2]) {
+            _views.add(new PositionView());
+            _views.add(new SourceView());
+        }
         if (_pages[3]) { _views.add(new LocalTimeView()); }
         if (_pages[4]) { _views.add(new ProgressView()); }
         if (_pages[5]) { _views.add(new YouView()); }

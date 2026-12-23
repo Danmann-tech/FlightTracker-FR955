@@ -67,8 +67,13 @@ change, then typical airliner speeds, and about 230 km before the destination wh
 descent. Everything is marked "ROUTE ESTIMATE", GPS altitude shows "---", and airspace notices don't
 vibrate. The first real GPS fix ends the estimate.
 
-**Phone GPS relay** (iPhone companion app): the phone sends its GPS every 5 s. The watch uses it only
-while it has no fix of its own (its own GPS always wins), shows "PHONE ±14 m" on the main page, and
+**Phone GPS relay** (iPhone companion app): the phone sends its GPS every 5 s, with the time each fix
+was taken, so the watch can move it forward by the Bluetooth delay. **Position source** (menu, or
+Garmin Connect settings) chooses between the two: **Best fix** (default) uses whichever is more
+accurate and switches only when the other is clearly better; **Watch first** and **Phone first** keep
+to one. **Pause watch GPS** (off by default) turns the watch's GPS off while the phone is clearly better.
+The rules are in [docs/phone-protocol.md](../docs/phone-protocol.md#choosing-a-source); the page after
+Position shows both sources and their errors. The main page shows "PHONE ±14 m" while the phone is in use, and
 records the source in the FIT field `position_source` (0 watch, 1 phone, 2 dead reckoning, 3 route
 estimate). If the phone's fixes stop for 30 s you get one "Phone GPS lost" notice. Hold **UP** ›
 **Phone GPS relay** asks the phone to start or stop it; **Pack from phone** asks for the trip's saved pack
@@ -81,12 +86,12 @@ estimate). If the phone's fixes stop for 30 s you get one "Phone GPS lost" notic
 | START (top right) | pause, then Resume / Save / Discard | dismiss (never pauses) |
 | BACK (bottom right) | lap marker; on the **track** page: whole route ↔ nearby zoom; on the **map** page: browse mode on/off (the watch's map controls then pan and zoom) | dismiss |
 | UP / DOWN (left) | previous / next page | dismiss, then change page |
-| hold UP | menu: pack from phone, phone GPS relay, download zones, zone list, alerts on/off, about, save & exit | – |
+| hold UP | menu: pack from phone, phone GPS relay, position source, download zones, zone list, alerts on/off, about, save & exit | – |
 
-Pages: Main → Next zone → Track → Cities → Landmarks → Position → Local time → Progress → You → (Map).
+Pages: Main → Next zone → Track → Cities → Landmarks → Position → Position source → Local time → Progress → You → (Map).
 
 ## Testing
-**Unit tests** (53, Monkey C `Test` module; the simulator must be running):
+**Unit tests** (62, Monkey C `Test` module; the simulator must be running):
 ```bash
 "$SDK/bin/connectiq" &
 "$SDK/bin/monkeyc" -d fr955 -f monkey.jungle -o bin/test.prg -y "$KEY" --unit-test

@@ -55,6 +55,8 @@ class PhoneLink {
         if (!(t instanceof String)) { return; }
         var wasLinked = linked();
         _lastRxMs = app.clockMs();
+        // Messages arrive at random points within the second, which sharpens the UTC clock.
+        app.tracker.utc.observe(app.epochS(), _lastRxMs);
         s.phoneLink = true;
         if (t.equals("hi")) {
             s.relayOn = d["relay"] == true;
@@ -81,6 +83,7 @@ class PhoneLink {
         var hd = d["hd"];
         var al = d["al"];
         var va = d["va"];
+        var tm = d["tm"];
         var s = getApp().state;
         s.relayOn = true;
         // Altitude only with a usable vertical accuracy, like a 3-D fix on the watch.
@@ -90,7 +93,8 @@ class PhoneLink {
             (la as Number).toDouble() / 100000.0d, (lo as Number).toDouble() / 100000.0d,
             sp instanceof Number ? (sp as Number) / 10.0 : null,
             hd instanceof Number && (hd as Number) >= 0 ? (hd as Number) / 10.0 : null,
-            altM, ac as Number);
+            altM, ac as Number,
+            tm instanceof Number && (tm as Number) >= 0 && (tm as Number) < DAY_MS ? tm as Number : -1);
         if (used) { fixes++; }
     }
 
@@ -183,6 +187,11 @@ class PhoneLink {
             "q" => s.fixQuality,
             "src" => positionSource(s) as Number,
             "own" => app.tracker.ownFixAgeS(),
+            "sm" => app.tracker.mode,
+            "we" => errOut(app.tracker.watchErrM(_lastStatusMs)),
+            "pe" => errOut(app.tracker.phoneErrM(_lastStatusMs)),
+            "gp" => app.tracker.gpsPaused ? 1 : 0,
+            "np" => app.tracker.needsPhone(_lastStatusMs) ? 1 : 0,
             "trk" => app.tracking ? 1 : 0,
             "ph" => s.phase as Number,
             "cab" => s.hasCabin ? s.cabinFt.toNumber() : null,
@@ -292,6 +301,11 @@ class PhoneListener extends Communications.ConnectionListener {
     function onComplete() as Void { _link.onSent(true); }
 
     function onError() as Void { _link.onSent(false); }
+}
+
+// Error estimate for the status message: whole metres, -1 = no fix from that source.
+function errOut(e as Double) as Number {
+    return e < 0 ? -1 : (e + 0.5d).toNumber();
 }
 
 function positionSource(s as FlightState) as PosSource {

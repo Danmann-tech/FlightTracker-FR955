@@ -1,3 +1,4 @@
+import Toybox.Application.Properties;
 import Toybox.Attention;
 import Toybox.Lang;
 import Toybox.System;
@@ -140,6 +141,7 @@ function pushMainMenu() as Void {
     m.addItem(new WatchUi.MenuItem(s.relayOn ? "Stop phone GPS" : "Phone GPS relay",
         !ph ? "Phone app not open" : s.relayOn ? "On" + (s.source == SRC_PHONE ? " · ±" + s.phoneAccM + " m" : "") : "Off",
         :relay, {}));
+    m.addItem(new WatchUi.MenuItem("Position source", sourceModeName(getApp().tracker.mode), :source, {}));
     m.addItem(new WatchUi.MenuItem("Download zones",
         s.hasPack ? "Last: " + s.packDate + " · " + s.zoneCount : "No pack yet", :download, {}));
     m.addItem(new WatchUi.MenuItem("Zone list", null, :zones, {}));
@@ -202,6 +204,8 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             app.phone.requestRelay(!app.state.relayOn);
         } else if (id == :zones) {
             pushZoneList();
+        } else if (id == :source) {
+            pushSourceMenu();
         } else if (id == :about) {
             pushAbout();
         } else if (id == :save) {
@@ -224,6 +228,42 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             app.state.nzMinutes = app.state.nzInside ? 14 : 22;
             app.state.nzKm = app.state.nzInside ? 112 : 176;
         }
+    }
+}
+
+function sourceModeName(mode as Number) as String {
+    return mode == MODE_WATCH_FIRST ? "Watch first" : mode == MODE_PHONE_FIRST ? "Phone first" : "Best fix";
+}
+
+// Position source: how the watch chooses between its own GPS and the phone's.
+function pushSourceMenu() as Void {
+    var t = getApp().tracker;
+    var m = new WatchUi.Menu2({:title => "Position source"});
+    m.addItem(new WatchUi.MenuItem("Best fix", (t.mode == MODE_BEST ? "In use · " : "") + "the more accurate", MODE_BEST, {}));
+    m.addItem(new WatchUi.MenuItem("Watch first", (t.mode == MODE_WATCH_FIRST ? "In use · " : "") + "phone if no fix", MODE_WATCH_FIRST, {}));
+    m.addItem(new WatchUi.MenuItem("Phone first", (t.mode == MODE_PHONE_FIRST ? "In use · " : "") + "when it sends", MODE_PHONE_FIRST, {}));
+    m.addItem(new WatchUi.ToggleMenuItem("Pause watch GPS", {:enabled => "While phone is better", :disabled => "Off"},
+        :pause, t.pauseWatchGps, {}));
+    WatchUi.pushView(m, new SourceMenuDelegate(), WatchUi.SLIDE_LEFT);
+}
+
+class SourceMenuDelegate extends WatchUi.Menu2InputDelegate {
+    function initialize() { Menu2InputDelegate.initialize(); }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var t = getApp().tracker;
+        var id = item.getId();
+        if (id == :pause) {
+            t.pauseWatchGps = (item as WatchUi.ToggleMenuItem).isEnabled();
+            Properties.setValue("pauseWatchGps", t.pauseWatchGps);
+            return;
+        }
+        if (id instanceof Number) {
+            t.mode = id as Number;
+            Properties.setValue("posSource", t.mode);
+            WatchUi.showToast(sourceModeName(t.mode), null);
+        }
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 }
 

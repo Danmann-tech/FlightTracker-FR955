@@ -97,6 +97,30 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(s.lat, -36); XCTAssertEqual(s.source, .phone); XCTAssertEqual(s.altM, 11270)
         XCTAssertEqual(s.gsMps, 224.3, accuracy: 0.01); XCTAssertFalse(s.watchHasOwnGPS); XCTAssertEqual(s.phase, .cruise)
         XCTAssertTrue(s.tracking)
+        // An older watch build sends no source fields: fall back to its own-fix age.
+        XCTAssertNil(s.sourceMode); XCTAssertNil(s.needsPhone); XCTAssertFalse(s.phoneMayPause)
+    }
+
+    func testFixCarriesTimeOfDay() {
+        // 2027-01-10 06:01:02.345 UTC
+        let t = Date(timeIntervalSince1970: 1_799_560_862.345)
+        let m = PhoneMessage.fix(lat: -60, lon: -150, altM: nil, vAccM: nil, speedMps: 250, courseDeg: 118, hAccM: 12, time: t)
+        XCTAssertEqual(m["tm"] as? Int, (6 * 3600 + 62) * 1000 + 345)
+        XCTAssertNil(PhoneMessage.fix(lat: 0, lon: 0, altM: nil, vAccM: nil, speedMps: nil, courseDeg: nil, hAccM: 5)["tm"])
+        XCTAssertEqual(PhoneMessage.msOfUTCDay(Date(timeIntervalSince1970: 86_400 * 3)), 0)
+    }
+
+    func testParsesSourceChoice() {
+        let d: [String: Any] = ["t": "st", "src": 1, "own": 3, "sm": 0, "we": 80, "pe": 12, "gp": 0, "np": 1]
+        guard case .status(let s)? = WatchMessage.parse(d) else { return XCTFail() }
+        XCTAssertEqual(s.sourceMode, .best); XCTAssertEqual(s.watchErrM, 80); XCTAssertEqual(s.phoneErrM, 12)
+        XCTAssertFalse(s.watchGPSPaused)
+        // The watch has its own fix but still wants the phone's: don't pause the relay.
+        XCTAssertTrue(s.watchHasOwnGPS); XCTAssertFalse(s.phoneMayPause)
+        guard case .status(let p)? = WatchMessage.parse(["t": "st", "own": -1, "we": -1, "pe": 9, "gp": 1, "np": 1]) else { return XCTFail() }
+        XCTAssertNil(p.watchErrM); XCTAssertTrue(p.watchGPSPaused)
+        guard case .status(let q)? = WatchMessage.parse(["t": "st", "own": 0, "np": 0]) else { return XCTFail() }
+        XCTAssertTrue(q.phoneMayPause)
     }
 
     func testParsesOtherMessages() {

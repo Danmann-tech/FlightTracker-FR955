@@ -11,6 +11,7 @@ module Ui {
     const K = 0x000000;
     const B = 0x00AAFF;  // phase, "left area"
     const O = 0xFFAA00;  // zones, estimated values
+    const GR = 0x55FF55; // phone GPS, source in use
 
     // Button hint angles, counter-clockwise from 3 o'clock (fr955 simulator layout).
     const BTN_START = 48;

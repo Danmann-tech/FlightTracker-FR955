@@ -63,4 +63,14 @@
     <setting propertyKey="@Properties.pYou" title="@Strings.SetPYou">
         <settingConfig type="boolean"/>
     </setting>
+    <setting propertyKey="@Properties.posSource" title="@Strings.SetPosSource">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.SrcBest</listEntry>
+            <listEntry value="1">@Strings.SrcWatch</listEntry>
+            <listEntry value="2">@Strings.SrcPhone</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.pauseWatchGps" title="@Strings.SetPauseGps">
+        <settingConfig type="boolean"/>
+    </setting>
 </settings>

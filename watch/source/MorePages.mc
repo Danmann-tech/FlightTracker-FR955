@@ -120,6 +120,58 @@ class PositionView extends WatchUi.View {
     }
 }
 
+// ---------------------------------------------------------------- position source
+// Both sources with their current error, which one is in use, and the setting.
+class SourceView extends WatchUi.View {
+    function initialize() { View.initialize(); }
+
+    function onUpdate(dc as Dc) as Void {
+        var app = getApp();
+        var s = app.state;
+        var t = app.tracker;
+        var now = app.clockMs();
+        Ui.clear(dc);
+        Ui.center(dc, 40, Graphics.FONT_XTINY, Ui.G, "POSITION SOURCE");
+        var pe = t.phoneErrM(now);
+        var we = t.watchErrM(now);
+        var usePhone = s.source == SRC_PHONE && !s.estimated && pe >= 0;
+        var useWatch = s.source == SRC_WATCH && !s.estimated && we >= 0;
+        sourceRow(dc, 56, true, usePhone, pe, !s.phoneLink ? "not connected" : !s.relayOn ? "relay off" : "no fix",
+                  t.inDoubt(false, now));
+        sourceRow(dc, 104, false, useWatch, we, t.gpsPaused ? "paused" : "no fix", t.inDoubt(true, now));
+        var why = s.estimated ? (s.routeEstimate ? "Route estimate" : "Estimate: no fix")
+                : t.mode == MODE_BEST ? "Using the more accurate fix"
+                : t.mode == MODE_WATCH_FIRST ? "Watch first" : "Phone first";
+        Ui.center(dc, 172, Graphics.FONT_XTINY, s.estimated ? Ui.O : Ui.G, why);
+        if (t.lastSwitchMs >= 0) {
+            var m = (now - t.lastSwitchMs) / 60000;
+            Ui.center(dc, 194, Graphics.FONT_XTINY, Ui.W, m < 1 ? "Switched just now" : "Switched " + m + " min ago");
+        }
+        var late = t.lastPhoneAgeMs;
+        Ui.center(dc, 222, Graphics.FONT_XTINY, Ui.G,
+                  "Watch GPS: " + (t.gpsPaused ? "paused" : "on") + (late >= 0 && pe >= 0 ? " · late " + (late / 100) / 10.0 + " s" : ""));
+    }
+}
+
+// One source in a rounded box: green outline when in use.
+function sourceRow(dc as Dc, y as Number, phone as Boolean, inUse as Boolean, err as Double,
+                   none as String, doubt as Boolean) as Void {
+    var col = inUse ? Ui.GR : Ui.D;
+    dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+    dc.setPenWidth(2);
+    dc.drawRoundedRectangle(40, y, 180, 40, 8);
+    dc.setPenWidth(1);
+    var x = 56;
+    if (phone) {
+        Ui.phone(dc, 54, y + 13, inUse ? Ui.GR : Ui.G);
+        x = 72;
+    }
+    Ui.text(dc, x, y + 27, Graphics.FONT_TINY, inUse ? Ui.W : Ui.G, phone ? "Phone" : "Watch", Graphics.TEXT_JUSTIFY_LEFT);
+    var v = err < 0 ? none : (phone ? "±" : "~") + (err + 0.5d).toNumber() + " m" + (doubt ? "?" : "");
+    Ui.text(dc, 208, y + 27, err < 0 ? Graphics.FONT_XTINY : Graphics.FONT_TINY,
+            inUse ? Ui.GR : Ui.G, v, Graphics.TEXT_JUSTIFY_RIGHT);
+}
+
 // ---------------------------------------------------------------- local time
 function localInfo(offMin as Number, extraS as Number) as Gregorian.Info {
     var m = new Time.Moment(getApp().epochS() + extraS + offMin * 60);

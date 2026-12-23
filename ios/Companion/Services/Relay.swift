@@ -125,7 +125,7 @@ final class Relay: NSObject, CLLocationManagerDelegate {
     func watchStatus(_ s: WatchStatus) {
         watchHasGPS = s.watchHasOwnGPS
         guard isOn else { return }
-        if pauseWhenWatchHasGPS && watchHasGPS {
+        if pauseWhenWatchHasGPS && s.phoneMayPause {
             if mode != .paused { mode = .paused; updateActivity(force: true) }
         } else if mode == .paused {
             mode = hasFix ? .relaying : .searching
@@ -159,7 +159,8 @@ final class Relay: NSObject, CLLocationManagerDelegate {
         lastSent = Date()
         let msg = PhoneMessage.fix(lat: loc.coordinate.latitude, lon: loc.coordinate.longitude,
                                    altM: loc.verticalAccuracy > 0 ? loc.altitude : nil, vAccM: loc.verticalAccuracy,
-                                   speedMps: loc.speed, courseDeg: loc.course, hAccM: loc.horizontalAccuracy)
+                                   speedMps: loc.speed, courseDeg: loc.course, hAccM: loc.horizontalAccuracy,
+                                   time: loc.timestamp)
         Task {
             if await send?(msg) == true { fixesSent += 1 }
         }
