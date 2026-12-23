@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flight Tracker: app icon options</title>
+<style>
+  :root { --bg:#1b1d21; --card:#25282d; --ink:#e8e8e8; --mute:#9aa0a6; --line:#3a3e45; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system, system-ui, sans-serif; }
+  header, main { max-width:1400px; margin:auto; padding:24px 32px 8px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:17px; margin:28px 0 12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  .sub { color:var(--mute); max-width:1000px; }
+  .opts { display:grid; grid-template-columns:repeat(4, 1fr); gap:20px; }
+  .opt { background:var(--card); border-radius:14px; padding:16px; }
+  .opt h3 { margin:12px 0 2px; font-size:15px; }
+  .opt p { margin:2px 0; font-size:13px; color:var(--mute); }
+  .big { width:100%; aspect-ratio:1; border-radius:22.5%; overflow:hidden; box-shadow:0 6px 20px rgba(0,0,0,.45); }
+  .big svg { width:100%; height:100%; display:block; }
+  .sizes { display:flex; gap:14px; align-items:flex-end; margin-top:14px; }
+  .sizes figure { margin:0; text-align:center; font-size:11px; color:var(--mute); }
+  .sizes .ios { border-radius:22.5%; overflow:hidden; display:block; margin:0 auto 4px; }
+  .sizes canvas { display:block; margin:0 auto 4px; image-rendering:pixelated; }
+  .home { margin-top:8px; border-radius:30px; padding:22px 18px 16px; background:linear-gradient(160deg,#3b5f86,#16263b 60%,#0b121c); display:grid; grid-template-columns:repeat(4, 1fr); gap:16px 10px; }
+  .home div { text-align:center; font-size:10.5px; color:#fff; }
+  .home .ic { width:56px; height:56px; border-radius:13px; margin:0 auto 4px; overflow:hidden; }
+  .home .ic svg { width:100%; height:100%; display:block; }
+  .home .fake { background:linear-gradient(135deg,#8e8e93,#48484a); }
+  .watchlist { margin-top:8px; display:flex; gap:20px; flex-wrap:wrap; }
+  .wl { width:260px; height:260px; border-radius:50%; background:#000; border:8px solid #2e3238; position:relative; overflow:hidden; font:700 19px "Roboto Condensed", system-ui; }
+  .wl .row { position:absolute; left:34px; right:20px; height:46px; display:flex; align-items:center; gap:12px; color:#fff; }
+  .wl .row.sel { background:#0055aa; left:0; right:0; padding-left:34px; }
+  .wl .row canvas { width:40px; height:40px; image-rendering:pixelated; flex:none; }
+  .wl .row i { width:40px; height:40px; border-radius:50%; background:#555; flex:none; }
+  table { border-collapse:collapse; font-size:14px; max-width:1000px; }
+  td, th { border-bottom:1px solid var(--line); padding:6px 12px 6px 0; text-align:left; vertical-align:top; }
+  th { color:var(--mute); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Flight Tracker: app icon options</h1>
+  <div class="sub">Four directions for one icon family, used for the iPhone app, the Connect IQ store and the watch's app list.
+  Each is shown large (with the iPhone's corner mask), at iPhone home-screen size, and as the watch's 40 × 40 launcher icon
+  reduced to the Forerunner's 64-colour palette, which is where detail gets lost first. Option A is today's store icon, tidied up.</div>
+</header>
+<main>
+<div class="opts" id="opts"></div>
+
+<h2>On an iPhone home screen</h2>
+<div class="home" id="home" style="max-width:420px"></div>
+
+<h2>In the watch's app list (40 × 40, 64 colours)</h2>
+<div class="watchlist" id="watch"></div>
+
+<h2>Notes</h2>
+<table>
+  <tr><th>Option</th><th>Strengths</th><th>Weaknesses</th></tr>
+  <tr><td>A. Route</td><td>Keeps today's look, which is already on the store listing. The orange zone says "airspace notices".</td><td>Plain; close to many generic flight apps.</td></tr>
+  <tr><td>B. Dawn globe</td><td>Matches the new 3D globe and the "passenger at the window" feel. Reads well small: one curve, one arc, one aircraft.</td><td>The dawn gradient bands into steps on the watch's 64 colours (fine at 40 px).</td></tr>
+  <tr><td>C. Window</td><td>Most distinctive: instantly "passenger", not "pilot". Nothing else in the store looks like it.</td><td>The view inside the window is small, so the route is hard to see at 40 px.</td></tr>
+  <tr><td>D. Progress ring</td><td>Looks like a watch face; the ring is the flight's progress, which the app shows everywhere.</td><td>Black background disappears on the watch's black app list; closer to a fitness-app look.</td></tr>
+</table>
+<p class="sub" style="margin-top:14px">Once one is chosen: the iPhone needs a single 1024 × 1024 PNG (iOS rounds the corners and makes the smaller sizes),
+the store needs the 500 × 500 version, and the watch the 40 × 40 one. All three would be made by <code>store/make_assets.py</code> from the same drawing.</p>
+</main>
+
+<script>
+const PLANE = "M50 5 C54 5 56 12 56 20 L56 40 L92 60 L92 68 L56 58 L56 80 L66 88 L66 94 L50 90 L34 94 L34 88 L44 80 L44 58 L8 68 L8 60 L44 40 L44 20 C44 12 46 5 50 5 Z";
+const plane = (x, y, rot, s, fill='#FFFFFF') => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s}) translate(-50 -50)"><path d="${PLANE}" fill="${fill}"/></g>`;
+const svg = (body, defs='') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>${defs}</defs>${body}</svg>`;
+
+const OPTS = [
+ { id:'A', name:'A. Route', desc:'Great-circle route, aircraft and an airspace zone on blue. Today\'s icon with a bigger aircraft and a hint of the Earth\'s curve.',
+   svg: svg(`
+    <rect width="1024" height="1024" fill="url(#a-bg)"/>
+    <path d="M -200 1180 Q 512 760 1224 1180 Z" fill="#0A2E6E" opacity=".55"/>
+    <path d="M 160 840 Q 300 330 790 250" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-dasharray="2 64" opacity=".95"/>
+    <path d="M 420 520 L 560 486 L 600 616 L 494 682 L 396 628 Z" fill="#FFAA00" fill-opacity=".18" stroke="#FFAA00" stroke-width="26" stroke-linejoin="round"/>
+    <circle cx="160" cy="840" r="38" fill="#FFFFFF"/>
+    ${plane(800, 245, 72, 4.2)}`,
+   `<linearGradient id="a-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2196F3"/><stop offset="1" stop-color="#0D3C91"/></linearGradient>`) },
+
+ { id:'B', name:'B. Dawn globe', desc:'The Earth\'s curve from cruising height at sunrise, the route arcing over it and the aircraft in the app\'s yellow. Ties in with the 3D globe.',
+   svg: svg(`
+    <rect width="1024" height="1024" fill="url(#b-sky)"/>
+    <circle cx="830" cy="640" r="420" fill="url(#b-sun)"/>
+    <circle cx="380" cy="1560" r="1080" fill="url(#b-earth)"/>
+    <circle cx="380" cy="1560" r="1080" fill="none" stroke="#7CC4FF" stroke-width="16" opacity=".9"/>
+    <circle cx="380" cy="1560" r="1100" fill="none" stroke="#7CC4FF" stroke-width="22" opacity=".25"/>
+    <path d="M 150 640 Q 420 300 820 330" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" stroke-dasharray="2 60" opacity=".95"/>
+    <circle cx="150" cy="640" r="34" fill="#FFFFFF"/>
+    ${plane(830, 330, 88, 3.9, '#FFD60A')}
+    <circle cx="260" cy="190" r="7" fill="#fff" opacity=".8"/><circle cx="520" cy="140" r="5" fill="#fff" opacity=".6"/><circle cx="110" cy="330" r="5" fill="#fff" opacity=".6"/>`,
+   `<linearGradient id="b-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050B1F"/><stop offset=".55" stop-color="#11285A"/><stop offset="1" stop-color="#2A4F8F"/></linearGradient>
+    <radialGradient id="b-sun"><stop offset="0" stop-color="#FFC56B" stop-opacity=".95"/><stop offset=".35" stop-color="#FF8A3D" stop-opacity=".45"/><stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b-earth" cx=".7" cy=".1" r=".9"><stop offset="0" stop-color="#2F7BD0"/><stop offset=".35" stop-color="#14458F"/><stop offset="1" stop-color="#071A3D"/></radialGradient>`) },
+
+ { id:'C', name:'C. Window', desc:'A cabin window with the curve of the Earth and the route outside. Says "for passengers" at a glance.',
+   svg: svg(`
+    <rect width="1024" height="1024" fill="url(#c-wall)"/>
+    <rect x="232" y="122" width="560" height="780" rx="280" fill="#F7F8FA"/>
+    <rect x="232" y="122" width="560" height="780" rx="280" fill="none" stroke="#9AA4B2" stroke-width="6"/>
+    <clipPath id="c-clip"><rect x="292" y="190" width="440" height="644" rx="220"/></clipPath>
+    <g clip-path="url(#c-clip)">
+      <rect x="292" y="190" width="440" height="644" fill="url(#c-sky)"/>
+      <circle cx="512" cy="1500" r="880" fill="url(#c-earth)"/>
+      <circle cx="512" cy="1500" r="880" fill="none" stroke="#9FD3FF" stroke-width="10" opacity=".9"/>
+      <path d="M 330 600 Q 470 400 700 360" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-dasharray="2 46"/>
+      ${plane(700, 360, 76, 2.5, '#FFD60A')}
+    </g>
+    <rect x="292" y="190" width="440" height="644" rx="220" fill="none" stroke="#C9D0D9" stroke-width="14"/>
+    <rect x="292" y="190" width="440" height="644" rx="220" fill="url(#c-glass)"/>`,
+   `<linearGradient id="c-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3E8EE"/><stop offset="1" stop-color="#AEB8C4"/></linearGradient>
+    <linearGradient id="c-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E2A5C"/><stop offset=".6" stop-color="#3F72B8"/><stop offset=".85" stop-color="#F4A259"/></linearGradient>
+    <radialGradient id="c-earth" cx=".5" cy=".05" r=".8"><stop offset="0" stop-color="#2D6FB8"/><stop offset="1" stop-color="#0A1F45"/></radialGradient>
+    <linearGradient id="c-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset=".4" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>`) },
+
+ { id:'D', name:'D. Progress ring', desc:'A watch-like ring showing the flight\'s progress, with the aircraft riding on it and a small day-and-night globe in the middle.',
+   svg: svg(`
+    <rect width="1024" height="1024" fill="url(#d-bg)"/>
+    <circle cx="512" cy="512" r="350" fill="none" stroke="#1E2A38" stroke-width="64"/>
+    <path d="M 512 162 A 350 350 0 1 1 209 687" fill="none" stroke="url(#d-ring)" stroke-width="64" stroke-linecap="round"/>
+    <clipPath id="d-g"><circle cx="512" cy="512" r="210"/></clipPath>
+    <g clip-path="url(#d-g)">
+      <circle cx="512" cy="512" r="210" fill="#0B2A5C"/>
+      <circle cx="512" cy="512" r="210" fill="url(#d-day)"/>
+      <path d="M 360 600 Q 500 420 660 420" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-dasharray="2 40"/>
+    </g>
+    <circle cx="512" cy="512" r="210" fill="none" stroke="#7CC4FF" stroke-width="8" opacity=".7"/>
+    ${plane(209, 687, 330, 2.9, '#FFFFFF')}`,
+   `<radialGradient id="d-bg" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#18212C"/><stop offset="1" stop-color="#05080C"/></radialGradient>
+    <linearGradient id="d-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#30D158"/><stop offset="1" stop-color="#0A84FF"/></linearGradient>
+    <linearGradient id="d-day" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2E86DE" stop-opacity="0"/><stop offset=".45" stop-color="#2E86DE" stop-opacity="0"/><stop offset=".6" stop-color="#3D9BF0" stop-opacity=".95"/><stop offset="1" stop-color="#5AB0FF"/></linearGradient>`) },
+];
+
+function toCanvas(svgText, px, quantize, round) {
+  const c = document.createElement('canvas'); c.width = c.height = px;
+  const img = new Image();
+  img.onload = () => {
+    const g = c.getContext('2d');
+    if (round) { g.beginPath(); g.arc(px/2, px/2, px/2, 0, 7); g.clip(); }
+    g.drawImage(img, 0, 0, px, px);
+    if (quantize) {
+      const d = g.getImageData(0, 0, px, px), a = d.data, q = v => [0,85,170,255].reduce((b,c)=>Math.abs(c-v)<Math.abs(b-v)?c:b);
+      for (let i = 0; i < a.length; i += 4) if (a[i+3]) { a[i]=q(a[i]); a[i+1]=q(a[i+1]); a[i+2]=q(a[i+2]); a[i+3]=255; }
+      g.putImageData(d, 0, 0);
+    }
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
+  return c;
+}
+
+const opts = document.getElementById('opts');
+for (const o of OPTS) {
+  const el = document.createElement('div'); el.className = 'opt';
+  el.innerHTML = `<div class="big">${o.svg}</div><h3>${o.name}</h3><p>${o.desc}</p><div class="sizes"></div>`;
+  const sizes = el.querySelector('.sizes');
+  for (const [px, label] of [[60,'iPhone 60 pt'],[29,'Settings 29 pt']]) {
+    const f = document.createElement('figure');
+    f.innerHTML = `<div class="ios" style="width:${px}px;height:${px}px">${o.svg}</div>${label}`;
+    sizes.appendChild(f);
+  }
+  const f = document.createElement('figure');
+  const cv = toCanvas(o.svg, 40, true, false); cv.style.width = cv.style.height = '80px';
+  f.appendChild(cv); f.append('Watch 40 px, ×2');
+  sizes.appendChild(f);
+  opts.appendChild(el);
+}
+
+const home = document.getElementById('home');
+const names = ['Maps','Flight Tracker','Weather','Photos','Connect','Calendar','Wallet','Settings'];
+const pick = ['B','A','C','D'];
+names.forEach((n, i) => {
+  const d = document.createElement('div');
+  const o = n === 'Flight Tracker' ? OPTS.find(x => x.id === 'B') : null;
+  d.innerHTML = o ? `<div class="ic">${o.svg}</div>${n}` : `<div class="ic fake"></div>${n}`;
+  home.appendChild(d);
+});
+// one home-screen row per option
+home.innerHTML = '';
+OPTS.forEach(o => { const d = document.createElement('div'); d.innerHTML = `<div class="ic">${o.svg}</div>${o.name.slice(0,1)}. Flight Tracker`; home.appendChild(d); });
+['Maps','Weather','Photos','Connect'].forEach(n => { const d = document.createElement('div'); d.innerHTML = `<div class="ic fake"></div>${n}`; home.appendChild(d); });
+
+const watch = document.getElementById('watch');
+for (const o of OPTS) {
+  const w = document.createElement('div'); w.className = 'wl';
+  w.innerHTML = `<div class="row" style="top:62px"><i></i>Run</div><div class="row sel" style="top:107px"></div><div class="row" style="top:152px"><i></i>Bike</div>`;
+  const sel = w.querySelector('.sel'); sel.appendChild(toCanvas(o.svg, 40, true, true)); sel.append('Flight Tracker');
+  watch.appendChild(w);
+}
+</script>
+</body>
+</html>
