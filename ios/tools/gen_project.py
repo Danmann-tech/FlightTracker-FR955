@@ -36,7 +36,7 @@ def main() -> None:
     with_ciq = not a.no_connectiq
 
     app_src = files("Companion", (".swift",)) + files("Shared", (".swift",))
-    app_res = files("Companion/Resources", (".json",))
+    app_res = files("Companion/Resources", (".json",)) + [Path("Companion/Assets.xcassets")]   # app icon
     wid_src = files("Widgets", (".swift",)) + files("Shared", (".swift",))
 
     objs: list[str] = []
@@ -50,7 +50,7 @@ def main() -> None:
         r = uid("ref", str(p))
         refs[p] = r
         ftype = {".swift": "sourcecode.swift", ".json": "text.json", ".plist": "text.plist.xml",
-                 ".entitlements": "text.plist.entitlements"}[p.suffix]
+                 ".entitlements": "text.plist.entitlements", ".xcassets": "folder.assetcatalog"}[p.suffix]
         add(f'{r} = {{isa = PBXFileReference; lastKnownFileType = {ftype}; path = "{p}"; sourceTree = SOURCE_ROOT; }};')
     app_product = uid("product", "app")
     wid_product = uid("product", "widgets")
@@ -139,6 +139,7 @@ def main() -> None:
     app_cfg = config_list("app", {**common, "PRODUCT_NAME": "FlightTracker", "PRODUCT_BUNDLE_IDENTIFIER": BUNDLE_ID,
                                   "INFOPLIST_FILE": "Companion/Info.plist", "GENERATE_INFOPLIST_FILE": "NO",
                                   "CODE_SIGN_ENTITLEMENTS": "Companion/Companion.entitlements",
+                                  "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
                                   "OTHER_LDFLAGS": '"-ObjC"', "LD_RUNPATH_SEARCH_PATHS": '"$(inherited) @executable_path/Frameworks"'})
     wid_cfg = config_list("wid", {**common, "PRODUCT_NAME": "FlightTrackerWidgets",
                                   "PRODUCT_BUNDLE_IDENTIFIER": BUNDLE_ID + ".widgets",

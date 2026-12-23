@@ -5,6 +5,8 @@ Input:  store/assets/src/*.svg   screens exported from mockup/index.html (260 x 
 Output: store/assets/
           icon-500.png             store app icon, 500 x 500 sRGB, no transparency, no text
           icon-128-mip.png         optional on-device store icon, 128 x 128, 64-colour MIP palette
+        watch/resources/drawables/launcher_icon.png   40 x 40, 64-colour MIP palette
+        ios/Companion/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png   iPhone app icon
           hero-1440x720.png        hero (cover) image, no text outside the watch screens
           screenshots/NN-*.png     260 x 260 (device pixels) and @2x 520 x 520
 
@@ -61,19 +63,37 @@ def inner(svg: str) -> str:
 
 
 # ---------------------------------------------------------------- icon
-def icon_svg(size: int = 500, flat: bool = False) -> str:
-    """flat: one palette colour instead of the gradient (for the 64-colour MIP version)."""
-    bg = "#0055AA" if flat else "url(#bg)"
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 500 500">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#1E88E5"/><stop offset="1" stop-color="#0D3C91"/></linearGradient></defs>
-  <rect width="500" height="500" fill="{bg}"/>
-  <path d="M 70 420 Q 150 150 395 120" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-dasharray="2 34" opacity="0.9"/>
-  <path d="M 190 250 L 262 232 L 282 300 L 228 334 L 178 306 Z" fill="none" stroke="#FFAA00" stroke-width="12" stroke-linejoin="round"/>
-  <circle cx="70" cy="420" r="16" fill="#FFFFFF"/>
-  <circle cx="330" cy="370" r="10" fill="#FFFFFF" opacity="0.85"/>
-  <circle cx="140" cy="170" r="10" fill="#FFFFFF" opacity="0.85"/>
-  <g transform="translate(395 120) rotate(68) scale(1.9) translate(-50 -50)"><path d="{PLANE}" fill="#FFFFFF"/></g>
+# Option B "Dawn globe" from mockup/icon.html: the Earth's curve at sunrise from cruising
+# height, the route arcing over it and the aircraft in the app's yellow.
+def icon_svg(size: int = 1024, flat: bool = False) -> str:
+    """flat: palette colours only and no glow (for the 64-colour MIP watch and store icons)."""
+    plane = f'<g transform="translate(830 330) rotate(88) scale(3.9) translate(-50 -50)"><path d="{PLANE}" fill="{"#FFFF55" if flat else "#FFD60A"}"/></g>'
+    route = ('<path d="M 150 640 Q 420 300 820 330" fill="none" stroke="#FFFFFF" stroke-width="28" '
+             'stroke-linecap="round" stroke-dasharray="2 60" opacity=".95"/><circle cx="150" cy="640" r="34" fill="#FFFFFF"/>')
+    if flat:
+        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#000055"/>
+  <circle cx="380" cy="1560" r="1080" fill="#0055AA"/>
+  <circle cx="380" cy="1560" r="1080" fill="none" stroke="#55AAFF" stroke-width="30"/>
+  <path d="M 1000 760 A 1080 1080 0 0 0 760 560" fill="none" stroke="#FFAA00" stroke-width="30"/>
+  <path d="M 150 640 Q 420 300 820 330" fill="none" stroke="#FFFFFF" stroke-width="40" stroke-linecap="round" stroke-dasharray="2 80"/>
+  <circle cx="150" cy="640" r="44" fill="#FFFFFF"/>
+  {plane.replace("translate(830 330)", "translate(790 340)").replace("scale(3.9)", "scale(4.2)")}
+</svg>"""
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050B1F"/><stop offset=".55" stop-color="#11285A"/><stop offset="1" stop-color="#2A4F8F"/></linearGradient>
+    <radialGradient id="sun"><stop offset="0" stop-color="#FFC56B" stop-opacity=".95"/><stop offset=".35" stop-color="#FF8A3D" stop-opacity=".45"/><stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/></radialGradient>
+    <radialGradient id="earth" cx=".7" cy=".1" r=".9"><stop offset="0" stop-color="#2F7BD0"/><stop offset=".35" stop-color="#14458F"/><stop offset="1" stop-color="#071A3D"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <circle cx="830" cy="640" r="420" fill="url(#sun)"/>
+  <circle cx="380" cy="1560" r="1080" fill="url(#earth)"/>
+  <circle cx="380" cy="1560" r="1080" fill="none" stroke="#7CC4FF" stroke-width="16" opacity=".9"/>
+  <circle cx="380" cy="1560" r="1100" fill="none" stroke="#7CC4FF" stroke-width="22" opacity=".25"/>
+  {route}
+  {plane}
+  <circle cx="260" cy="190" r="7" fill="#fff" opacity=".8"/><circle cx="520" cy="140" r="5" fill="#fff" opacity=".6"/><circle cx="110" cy="330" r="5" fill="#fff" opacity=".6"/>
 </svg>"""
 
 
@@ -127,6 +147,11 @@ def main() -> None:
     icon = render(icon_svg(), 500, 500).convert("RGB")      # no transparency
     icon.save(OUT / "icon-500.png")
     mip_quantize(render(icon_svg(flat=True), 128, 128)).save(OUT / "icon-128-mip.png")
+    # The same icon for the watch's app list and the iPhone app (iOS rounds the corners itself).
+    mip_quantize(render(icon_svg(flat=True), 40, 40)).save(ROOT / "watch" / "resources" / "drawables" / "launcher_icon.png")
+    ios_icon = ROOT / "ios" / "Companion" / "Assets.xcassets" / "AppIcon.appiconset"
+    ios_icon.mkdir(parents=True, exist_ok=True)
+    render(icon_svg(), 1024, 1024).convert("RGB").save(ios_icon / "AppIcon-1024.png")
     render(hero_svg(scr), 1440, 720).convert("RGB").save(OUT / "hero-1440x720.png")
     print(f"{len(scr)} screenshots, icon-500, icon-128-mip, hero-1440x720 -> {OUT}")
 
