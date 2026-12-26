@@ -123,7 +123,9 @@ struct TripDetailView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Downloading detailed map").font(.subheadline.weight(.semibold))
                     ProgressView(value: j.total > 0 ? Double(j.done) / Double(j.total) : 0)
-                    Text(j.total > 0 ? "\(j.done) of \(j.total) tiles" : "Starting").font(.caption).foregroundStyle(.secondary)
+                    Text("\(j.done) of \(j.total) tiles").font(.caption).foregroundStyle(.secondary)
+                    Text(model.detailMapWaiting ?? "Continues if you leave the app or lock the phone. Don't swipe the app away in the app switcher: that pauses it until you open the app again.")
+                        .font(.caption).foregroundStyle(model.detailMapWaiting == nil ? Color.secondary : Color.orange)
                 }
                 Button("Stop", role: .destructive) { model.cancelDetailMap(trip) }
             } else if counts.need > 0 && counts.have >= counts.need {
@@ -132,11 +134,11 @@ struct TripDetailView: View {
             } else {
                 LabeledContent("Route ±400 km, airports ±100 km", value: String(format: "about %.0f MB", max(1, model.detailMapEstimateMB(trip))))
                 Button(counts.have > 0 ? "Finish downloading (\(counts.need - counts.have) tiles)" : "Download detailed map") {
-                    Task { await model.downloadDetailMap(trip) }
+                    model.downloadDetailMap(trip)
                 }
             }
         } header: { Text("Detailed map") } footer: {
-            Text("NASA imagery for the phone's live map in flight mode: about 500 m per pixel along the route and 30 m around the airports. The pack works without it. \(model.mapsOnCellular ? "" : "Downloads on Wi-Fi only (Settings › Maps).")")
+            Text("NASA imagery for the phone's live map in flight mode: about 500 m per pixel along the route and 30 m around the airports. The pack works without it. \(model.mapsOnCellular ? "" : "Downloads on Wi-Fi only (Settings › Detailed maps).")")
         }
     }
 

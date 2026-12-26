@@ -30,10 +30,10 @@ final class TileStore: @unchecked Sendable {
             .appendingPathComponent("FlightTracker/tiles", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         cache.countLimit = 300
-        if let e = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil) {
-            for case let u as URL in e where u.pathExtension == "jpg" {
-                present.insert(String(u.path.dropFirst(dir.path.count + 1)))
-            }
+        // Paths relative to the folder. (Full URLs can come back as /private/var/... on a
+        // phone while `dir` is /var/..., so trimming the prefix off them isn't safe.)
+        if let e = FileManager.default.enumerator(atPath: dir.path) {
+            for case let p as String in e where p.hasSuffix(".jpg") { present.insert(p) }
         }
     }
 
@@ -48,11 +48,14 @@ final class TileStore: @unchecked Sendable {
         return i
     }
 
-    func save(_ data: Data, _ k: Key) throws {
-        let url = dir.appendingPathComponent(k.path)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data.write(to: url, options: .atomic)
-        lock.lock(); present.insert(k.path); lock.unlock()
+    /// Moves a downloaded file into place; `path` is a Key's path.
+    func adopt(_ file: URL, path: String) throws {
+        let url = dir.appendingPathComponent(path)
+        let fm = FileManager.default
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? fm.removeItem(at: url)
+        try fm.moveItem(at: file, to: url)
+        lock.lock(); present.insert(path); lock.unlock()
     }
 
     func delete(_ keys: [Key]) {
@@ -84,41 +87,4 @@ final class TileStore: @unchecked Sendable {
                        routeZooms: routeZooms, airportZooms: airportZooms, airportKm: airportKm)
             .map { Key(layer: $0.airport ? .airport : .route, z: $0.z, x: $0.x, y: $0.y) }
     }
-}
-
-/// Downloads a trip's tiles one at a time (politely, skipping ones already on the phone).
-@MainActor
-final class TileDownload {
-    var done = 0, total = 0
-    var failed = 0
-    private(set) var running = false
-    private var cancelled = false
-
-    func run(_ keys: [TileStore.Key], cellular: Bool, progress: @escaping @MainActor (Int, Int) -> Void) async -> Bool {
-        running = true; cancelled = false; done = 0; failed = 0
-        let todo = keys.filter { !TileStore.shared.has($0) }
-        total = todo.count
-        let cfg = URLSessionConfiguration.default
-        cfg.allowsExpensiveNetworkAccess = cellular
-        cfg.allowsCellularAccess = cellular
-        cfg.timeoutIntervalForRequest = 30
-        cfg.httpAdditionalHeaders = ["User-Agent": "FlightTracker-iOS"]
-        let session = URLSession(configuration: cfg)
-        for k in todo {
-            if cancelled { break }
-            do {
-                let (data, resp) = try await session.data(from: TileStore.url(k))
-                if (resp as? HTTPURLResponse)?.statusCode == 200, !data.isEmpty { try TileStore.shared.save(data, k) } else { failed += 1 }
-            } catch {
-                failed += 1
-                if (error as? URLError)?.code == .notConnectedToInternet || (error as? URLError)?.networkUnavailableReason != nil { break }
-            }
-            done += 1
-            progress(done, total)
-        }
-        running = false
-        return !cancelled && done == total && failed * 20 < max(1, total)
-    }
-
-    func cancel() { cancelled = true }
 }

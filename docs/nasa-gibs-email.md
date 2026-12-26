@@ -23,8 +23,8 @@ after the flight:
 - The app also includes a 4096 × 2048 version of BlueMarble_NextGeneration and VIIRS_Black_Marble
   (2016) as the texture of a 3D globe.
 
-Tiles are requested one at a time over Wi-Fi with a User-Agent of "FlightTracker-iOS", only once per
-trip, and tiles shared by trips are reused. The app shows the acknowledgement "We acknowledge the use
+Tiles are requested a few at a time by iOS's background download service, by default only over Wi-Fi,
+with a User-Agent of "FlightTracker-iOS", only once per trip, and tiles shared by trips are reused. The app shows the acknowledgement "We acknowledge the use
 of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's
 Earth Science Data and Information System (ESDIS)" in its data credits, and "Imagery: NASA GIBS" on
 the map.

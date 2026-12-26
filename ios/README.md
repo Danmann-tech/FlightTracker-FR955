@@ -51,7 +51,9 @@ many). The key stays in the Keychain and goes only to OpenAIP.
 
 **Detailed maps**: after a pack is sent, the app downloads NASA imagery for the trip from GIBS: Blue Marble
 along the route (±400 km, about 500 m per pixel) and Landsat around both airports (±100 km, about 30 m per
-pixel); about 30 MB for a long-haul trip, 20 MB for a short one. Wi-Fi only unless allowed in Settings; deleted a week after the
+pixel); about 30 MB for a long-haul trip, 20 MB for a short one. iOS downloads them in the background, so they
+continue with the app closed or the phone locked (swiping the app away pauses them until it's opened again).
+Wi-Fi only unless allowed in Settings; deleted a week after the
 flight. The live map draws it under the outlines.
 
 ## Optional: GitHub build (once)
@@ -74,7 +76,7 @@ checks the route and build time and waits. Packs stay on the phone, so you can s
 |---|---|
 | `FlightKit/` | Swift package with everything testable on a Mac: geometry, pack and map parsing, watch messages, trip records, seat maps, sun, view planner, zone look-ahead, GPX. `swift test --package-path ios/FlightKit` (16 tests). |
 | `Companion/Model/` | `AppModel` (watch messages, auto relay, pack build/send, trip import), `Store` (JSON files in Application Support), demo data. |
-| `Companion/Services/` | `WatchLink` (Connect IQ SDK and the simulated watch), `PackBuilder` (GitHub API and Pages), `TileStore` (detailed map imagery), `Relay` (Core Location, Live Activity), `Keychain`. |
+| `Companion/Services/` | `WatchLink` (Connect IQ SDK and the simulated watch), `PackBuilder` (GitHub API and Pages), `TileStore` and `TileDownloader` (detailed map imagery, background downloads), `Relay` (Core Location, Live Activity), `Keychain`. |
 | `Companion/Resources/World/` | Built-in world data (`ios/tools/make_world.py`). |
 | `Companion/Views/` | The screens. `MapCanvas` draws the offline map. |
 | `Widgets/` | Live Activity extension. |

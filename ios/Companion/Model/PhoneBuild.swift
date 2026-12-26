@@ -143,7 +143,7 @@ extension AppModel {
         await sendPack(trip)
         // Then the detailed map, so a slow download never holds up the watch.
         if autoDetailMaps, let t = store.trips.first(where: { $0.id == trip.id }), t.detailMapDone == nil {
-            await downloadDetailMap(t)
+            downloadDetailMap(t)
         }
     }
 }

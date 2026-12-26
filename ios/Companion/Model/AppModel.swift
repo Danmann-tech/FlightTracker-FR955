@@ -55,9 +55,19 @@ final class AppModel {
     @ObservationIgnored var worldCache: WorldData?
     /// Detailed map downloads in progress: trip -> (done, total).
     var mapJobs: [UUID: (done: Int, total: Int)] = [:]
-    @ObservationIgnored var tileDownloads: [UUID: TileDownload] = [:]
-    @ObservationIgnored var tileKeyCache: [UUID: [TileStore.Key]] = [:]
-    var mapsOnCellular: Bool { didSet { UserDefaults.standard.set(mapsOnCellular, forKey: "mapsOnCellular") } }
+    /// Trips whose detailed map should be on the phone but isn't complete (kept across launches).
+    @ObservationIgnored var mapsWanted: Set<UUID> = [] {
+        didSet { UserDefaults.standard.set(mapsWanted.map(\.uuidString), forKey: "mapsWanted") }
+    }
+    @ObservationIgnored var mapTries: [UUID: Int] = [:]
+    var mapNetwork = (connected: true, cheap: true)
+    @ObservationIgnored var tileKeyCache: [String: [TileStore.Key]] = [:]
+    var mapsOnCellular: Bool {
+        didSet {
+            UserDefaults.standard.set(mapsOnCellular, forKey: "mapsOnCellular")
+            if mapsOnCellular != oldValue { restartDetailMaps() }
+        }
+    }
     var autoDetailMaps: Bool { didSet { UserDefaults.standard.set(autoDetailMaps, forKey: "autoDetailMaps") } }
     var token: String {
         get { Keychain.get("token") ?? "" }
@@ -90,6 +100,7 @@ final class AppModel {
         openAIPChecked = d.object(forKey: "openaipChecked") as? Date
         d.register(defaults: ["autoDetailMaps": true])
         mapsOnCellular = d.bool(forKey: "mapsOnCellular")
+        mapsWanted = Set((d.stringArray(forKey: "mapsWanted") ?? []).compactMap(UUID.init(uuidString:)))
         autoDetailMaps = d.bool(forKey: "autoDetailMaps")
         autoRelay = d.bool(forKey: "autoRelay")
         #if canImport(ConnectIQ) && !targetEnvironment(simulator)
@@ -132,6 +143,7 @@ final class AppModel {
             Task { @MainActor [weak self] in self?.tick() }
         }
         if demoMode && store.trips.isEmpty { addDemoTrip() }
+        resumeDetailMaps()
         updateArming()
         Task { await hello() }
     }
