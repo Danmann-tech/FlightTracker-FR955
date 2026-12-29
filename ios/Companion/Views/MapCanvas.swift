@@ -78,7 +78,9 @@ struct MapCanvas: View {
                     ctx.stroke(path(line, pr), with: .color(.white.opacity(0.25)), style: StrokeStyle(lineWidth: 0.8, dash: [4, 3]))
                 }
             }
-            for z in scene.zones {
+            // Leave out zones on the far side of the world: their outline would wrap across the view.
+            let zones = scene.zones.filter { z in z.ring.allSatisfy { abs(Geo.nearLon($0.lon, center.lon) - center.lon) < 150 } }
+            for z in zones {
                 let p = path(z.ring, pr, closed: true)
                 let hot = z.id == scene.highlightZone
                 ctx.fill(p, with: .color(.orange.opacity(hot ? 0.28 : 0.16)))
@@ -96,7 +98,7 @@ struct MapCanvas: View {
             ctx.stroke(path(scene.flown, pr), with: .color(Color(red: 0.0, green: 0.67, blue: 1.0)),
                        style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             drawPlaces(&ctx, pr, size)
-            for z in scene.zones where z.id == scene.highlightZone || scene.zones.count < 12 {
+            for z in zones where z.isAdvisory || z.id == scene.highlightZone || zones.count < 12 {
                 guard let first = z.ring.first else { continue }
                 let c = LatLon(z.ring.map(\.lat).reduce(0, +) / Double(z.ring.count),
                                z.ring.map { Geo.nearLon($0.lon, first.lon) }.reduce(0, +) / Double(z.ring.count))

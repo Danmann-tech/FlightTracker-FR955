@@ -311,6 +311,10 @@ final class PackMakerTests: XCTestCase {
         // The antimeridian zone sits in the route's frame (west longitudes as > 180).
         let z = try XCTUnwrap(pack.zones.first { $0.id == "ON-ROUTE" })
         XCTAssertGreaterThan(z.ring.map(\.lon).min() ?? 0, 170)
+        // The phone's map also shows the listed zones the pack left out, each once.
+        XCTAssertEqual(list.zones.count, 3)
+        XCTAssertEqual(ZoneList.toShow(pack: pack.zones, list: list).map(\.id).sorted(), ["FAR", "NEAR-SYD", "ON-ROUTE"])
+        XCTAssertEqual(ZoneList.toShow(pack: pack.zones, list: nil).count, pack.zones.count)
     }
 }
 

@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var tokenText = ""
+    @State private var advisoryCheck: String?
     @State private var openAIPText = ""
     @AppStorage("sendEvery") private var sendEvery = 5.0
     @AppStorage("pauseWhenWatchGPS") private var pauseWhenWatchGPS = true
@@ -58,7 +59,10 @@ struct SettingsView: View {
                 LabeledContent("Last checked", value: model.zonesChecked?.formatted(date: .abbreviated, time: .shortened) ?? "never")
                 TextField("Advisories list URL", text: $model.zonesURL)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-                Button("Check for new advisories") { Task { await model.checkAdvisories() } }
+                Button("Check for new advisories") {
+                    Task { advisoryCheck = await model.checkAdvisories().fresh ? "List downloaded" : "Couldn't download the list. Check the connection and the URL above, and that Publish advisories has run on GitHub." }
+                }
+                if let c = advisoryCheck { Text(c).font(.caption).foregroundStyle(.secondary) }
                 SecureField(model.openAIPKey.isEmpty ? "OpenAIP API key (optional)" : "OpenAIP key saved in Keychain", text: $openAIPText)
                     .onSubmit { if !openAIPText.isEmpty { model.openAIPKey = openAIPText; openAIPText = "" } }
                 if !openAIPText.isEmpty {

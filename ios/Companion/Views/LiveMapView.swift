@@ -26,8 +26,8 @@ struct LiveMapView: View {
             let rot = northUp || live == nil ? 0 : -(live?.trackDeg ?? 0)
             ZStack(alignment: .top) {
                 if globe {
-                    GlobeView(lines: globeLines(pack), dots: pack.map { [$0.route.first!, $0.route.last!] } ?? [],
-                              labels: globeLabels(pack),
+                    GlobeView(lines: globeLines(pack) + GlobeView.zoneLines(zones(pack)), dots: pack.map { [$0.route.first!, $0.route.last!] } ?? [],
+                              labels: globeLabels(pack) + GlobeView.zoneLabels(zones(pack)),
                               plane: live.map { ($0.point, $0.trackDeg) }, center: live?.point ?? routeMid(pack),
                               time: Date(), distance: 3.0, onZoomedIn: { globe = false })
                         .ignoresSafeArea(edges: .top)
@@ -44,7 +44,15 @@ struct LiveMapView: View {
                 .frame(width: 170)
                 .padding(.top, 8)
                 HStack(alignment: .top) {
-                    SourceChip(live: live)
+                    VStack(alignment: .leading, spacing: 6) {
+                        SourceChip(live: live)
+                        if model.zoneList == nil && (pack == nil || pack?.date == "none") && !model.demoMode {
+                            Label("No advisory data", systemImage: "exclamationmark.triangle.fill")
+                                .font(.caption.weight(.semibold)).foregroundStyle(.orange)
+                                .padding(.horizontal, 10).padding(.vertical, 7)
+                                .background(.ultraThinMaterial, in: Capsule())
+                        }
+                    }
                     Spacer()
                     VStack(spacing: 6) {
                         mapButton(following ? "location.north.line.fill" : "location.north.line") {
@@ -63,11 +71,14 @@ struct LiveMapView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .task { if model.savedZoneList() == nil { await model.checkAdvisories() } }
         .task(id: trip?.id) {
             if let d = pack?.mapData, let m = try? BaseMap(data: d) { base = (trip?.id, m) } else { base = nil }
             if let p = pack { kmPerPoint = max(0.6, min(8, Geo.lengthKm(p.route) / 600)) }
         }
     }
+
+    private func zones(_ p: Pack?) -> [Zone] { ZoneList.toShow(pack: p?.zones ?? [], list: model.zoneList) }
 
     /// Planned route dashed, the track flown so far solid.
     private func globeLines(_ p: Pack?) -> [GlobeView.Line] {
@@ -100,16 +111,16 @@ struct LiveMapView: View {
         s.base = base?.1
         if let p = pack {
             s.route = p.route
-            s.zones = p.zones
             s.places = p.places
         }
+        s.zones = zones(pack)
         s.flown = model.flown
         if let l = live {
             s.aircraft = l.point
             s.trackDeg = l.trackDeg
             s.aircraftColor = l.source.isEstimate ? .orange : .white
             if l.source == .route { s.uncertaintyKm = 150 } else if l.source == .deadReckoning { s.uncertaintyKm = 30 }
-            if let p = pack { s.highlightZone = ZoneAhead.find(zones: p.zones, from: l.point, trackDeg: l.trackDeg, gsMps: l.gsMps)?.zone.id }
+            s.highlightZone = ZoneAhead.find(zones: s.zones, from: l.point, trackDeg: l.trackDeg, gsMps: l.gsMps)?.zone.id
         }
         return s
     }
@@ -188,8 +199,8 @@ struct InfoSheet: View {
     }
 
     private var zoneAhead: ZoneAhead? {
-        guard let p = pack, let l = live else { return nil }
-        return ZoneAhead.find(zones: p.zones, from: l.point, trackDeg: l.trackDeg, gsMps: l.gsMps)
+        guard let l = live else { return nil }
+        return ZoneAhead.find(zones: ZoneList.toShow(pack: pack?.zones ?? [], list: model.zoneList), from: l.point, trackDeg: l.trackDeg, gsMps: l.gsMps)
     }
 
     @ViewBuilder private var details: some View {
@@ -237,8 +248,14 @@ struct InfoSheet: View {
             Text(z.zone.title).font(.subheadline)
             Text("\(z.zone.isAdvisory ? z.zone.name + " · " : "")\(z.zone.band)" + (z.minutesInside.map { " · inside for about \($0) min" } ?? ""))
                 .font(.caption).foregroundStyle(.secondary)
-            Text("Advisory data \(pack?.date ?? "") · information only").font(.caption2).foregroundStyle(.secondary)
+            Text("Advisory data \(advisoryDate(z.zone)) · information only").font(.caption2).foregroundStyle(.secondary)
         }
+    }
+
+    /// The review date of the data this zone came from: the pack, or the saved list.
+    private func advisoryDate(_ z: Zone) -> String {
+        if let p = pack, p.zones.contains(where: { $0.id == z.id }) { return p.date }
+        return model.zoneList?.date ?? ""
     }
 
     private var kmToGo: Int? {

@@ -144,6 +144,7 @@ final class AppModel {
         }
         if demoMode && store.trips.isEmpty { addDemoTrip() }
         resumeDetailMaps()
+        savedZoneList()   // so the maps can show the zones
         updateArming()
         Task { await hello() }
     }

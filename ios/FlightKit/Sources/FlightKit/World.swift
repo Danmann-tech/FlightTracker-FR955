@@ -99,10 +99,20 @@ public struct ZoneList: Sendable {
     /// Zone entries exactly as in a pack ("p" in 1/1000 degree, longitudes within ±180).
     public var entries: [[String: Any]] { (try? JSONSerialization.jsonObject(with: raw)) .flatMap { ($0 as? [String: Any])?["zones"] as? [[String: Any]] } ?? [] }
     public let raw: Data
+    /// The same entries, ready to draw.
+    public let zones: [Zone]
+
+    /// Zones to show for a trip: the pack's, plus every listed zone the pack left out
+    /// (packs only carry zones near the route).
+    public static func toShow(pack: [Zone], list: ZoneList?) -> [Zone] {
+        let have = Set(pack.map(\.id))
+        return pack + (list?.zones ?? []).filter { !have.contains($0.id) }
+    }
 
     public init(data: Data) throws {
         guard let d = try JSONSerialization.jsonObject(with: data) as? [String: Any], d["v"] as? Int == 1,
-              let date = d["date"] as? String, d["zones"] is [Any] else { throw PackError.invalid("zones.json") }
+              let date = d["date"] as? String, let zs = d["zones"] as? [Any] else { throw PackError.invalid("zones.json") }
+        zones = zs.compactMap { ($0 as? [String: Any]).flatMap(Zone.init(entry:)) }
         self.date = date
         built = d["built"] as? String ?? ""
         sources = d["src"] as? [String] ?? []

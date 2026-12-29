@@ -42,6 +42,21 @@ public struct Zone: Codable, Hashable, Sendable {
 
     public var isAdvisory: Bool { type == "C" }
 
+    public init(id: String, type: String, name: String, source: String, floorFt: Int, floorRef: Int, ceilFt: Int, ceilRef: Int, ring: [LatLon]) {
+        self.id = id; self.type = type; self.name = name; self.source = source
+        self.floorFt = floorFt; self.floorRef = floorRef; self.ceilFt = ceilFt; self.ceilRef = ceilRef
+        self.ring = ring
+    }
+
+    /// A zone entry as written in packs and in zones.json; nil if it isn't valid.
+    public init?(entry z: [String: Any]) {
+        guard let id = z["id"] as? String, let pts = z["p"] as? [Int], pts.count >= 6 else { return nil }
+        self.init(id: id, type: z["t"] as? String ?? "C", name: z["n"] as? String ?? "", source: z["s"] as? String ?? "",
+                  floorFt: z["f"] as? Int ?? 0, floorRef: z["fr"] as? Int ?? 0,
+                  ceilFt: z["c"] as? Int ?? 99999, ceilRef: z["cr"] as? Int ?? 2,
+                  ring: stride(from: 0, to: pts.count - 1, by: 2).map { LatLon(Double(pts[$0]) / 1000, Double(pts[$0 + 1]) / 1000) })
+    }
+
     public var band: String {
         if floorFt == 0 && floorRef == 0 && ceilFt >= 99999 { return "all levels" }
         return Zone.level(floorFt, floorRef) + "–" + Zone.level(ceilFt, ceilRef)
@@ -143,11 +158,8 @@ public struct Pack: Sendable {
             guard let part = try JSONSerialization.jsonObject(with: pd) as? [String: Any] else { throw PackError.invalid("part \(i + 1)") }
             guard part["part"] as? Int == i + 1 else { throw PackError.invalid("wrong part \(i + 1)") }
             for z in part["zones"] as? [[String: Any]] ?? [] {
-                guard let id = z["id"] as? String, let pts = z["p"] as? [Int], pts.count >= 6 else { throw PackError.invalid("zone in part \(i + 1)") }
-                zs.append(Zone(id: id, type: z["t"] as? String ?? "C", name: z["n"] as? String ?? "", source: z["s"] as? String ?? "",
-                               floorFt: z["f"] as? Int ?? 0, floorRef: z["fr"] as? Int ?? 0,
-                               ceilFt: z["c"] as? Int ?? 99999, ceilRef: z["cr"] as? Int ?? 2,
-                               ring: stride(from: 0, to: pts.count - 1, by: 2).map { LatLon(Double(pts[$0]) / 1000, Double(pts[$0 + 1]) / 1000) }))
+                guard let zone = Zone(entry: z) else { throw PackError.invalid("zone in part \(i + 1)") }
+                zs.append(zone)
             }
             for row in part["places"] as? [[Any]] ?? [] {
                 guard row.count == 5, let n = row[0] as? String, let k = row[1] as? String,

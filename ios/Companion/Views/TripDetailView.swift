@@ -22,12 +22,13 @@ struct TripDetailView: View {
         let job = model.jobs[trip.id]
         let busy = job != nil && job?.error == nil && job?.step != .done && !(job?.step == .send && job?.status == "Saved on the phone")
         let route = model.store.pack(for: trip.id)?.route ?? ((try? model.routePoints(trip)).map { Geo.routeLine($0, stepKm: 100) } ?? [])
+        let zones = ZoneList.toShow(pack: model.store.pack(for: trip.id)?.zones ?? [], list: model.zoneList)
         return List {
             if route.count >= 2 {
                 Section {
-                    GlobeView(lines: [.init(points: route, color: .systemBlue)], dots: [route.first!, route.last!],
+                    GlobeView(lines: [.init(points: route, color: .systemBlue)] + GlobeView.zoneLines(zones), dots: [route.first!, route.last!],
                               labels: [.init(point: route.first!, text: model.airports?.find(trip.origin)?.shortName ?? trip.origin, major: true),
-                                       .init(point: route.last!, text: model.airports?.find(trip.dest)?.shortName ?? trip.dest, major: true)],
+                                       .init(point: route.last!, text: model.airports?.find(trip.dest)?.shortName ?? trip.dest, major: true)] + GlobeView.zoneLabels(zones),
                               center: RouteAlong(route).pointAt(RouteAlong(route).totalKm / 2).0, time: trip.departure,
                               distance: max(2.4, min(4.2, 2.2 + Geo.lengthKm(route) / 6000)))
                         .frame(height: 230)
@@ -42,8 +43,12 @@ struct TripDetailView: View {
                         progress: job.flatMap { $0.totalBytes > 0 && $0.step == .send ? Double($0.sentBytes) / Double($0.totalBytes) : nil })
                 StepRow(n: 4, title: "Watch confirms", detail: trip.packState == .onWatch ? "Checked and saved · \(trip.sentToWatch?.formatted(date: .omitted, time: .shortened) ?? "")" : "Checks the pack and saves it",
                         state: state(.confirm, trip, job))
-                if trip.pack?.advisoriesStale == true && job == nil {
+                if trip.pack?.advisoriesStale == true && trip.pack?.dataDate != "none" && job == nil {
                     Label("The advisories may be out of date. Rebuild when you're online to refresh them.", systemImage: "clock.badge.exclamationmark")
+                        .foregroundStyle(.orange).font(.subheadline)
+                }
+                if trip.pack?.dataDate == "none" && job == nil {
+                    Label("This pack has no advisory zones: the advisory list couldn't be downloaded. Check Settings › Packs, then rebuild.", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange).font(.subheadline)
                 }
                 if let e = job?.error {

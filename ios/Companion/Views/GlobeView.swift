@@ -36,6 +36,19 @@ struct GlobeView: UIViewRepresentable {
     var distance: Double = 3.6
     var onZoomedIn: (() -> Void)?
 
+    /// Advisory zone outlines and names. (Small restricted areas would only clutter the globe.)
+    static func zoneLines(_ zones: [Zone]) -> [Line] {
+        zones.filter { $0.isAdvisory && $0.ring.count >= 3 }.map { Line(points: $0.ring + [$0.ring[0]], color: .systemOrange) }
+    }
+
+    static func zoneLabels(_ zones: [Zone]) -> [Label] {
+        var seen = Set<String>()
+        return zones.filter { $0.isAdvisory && !$0.ring.isEmpty && seen.insert($0.id).inserted }.map { z in
+            let n = Double(z.ring.count), lon0 = z.ring[0].lon
+            return Label(point: LatLon(z.ring.map(\.lat).reduce(0, +) / n, Geo.normLon(z.ring.map { Geo.nearLon($0.lon, lon0) }.reduce(0, +) / n)), text: z.id)
+        }
+    }
+
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> SCNView {

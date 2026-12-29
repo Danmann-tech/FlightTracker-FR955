@@ -16,6 +16,7 @@ extension AppModel {
     private var zonesFile: URL { store.rootURL.appendingPathComponent("zones.json") }
 
     /// The zone list saved on the phone (loaded on first use).
+    @discardableResult
     func savedZoneList() -> ZoneList? {
         if zoneList == nil, let d = try? Data(contentsOf: zonesFile) { zoneList = try? ZoneList(data: d) }
         return zoneList
