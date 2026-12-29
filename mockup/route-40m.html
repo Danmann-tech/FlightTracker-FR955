@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flight Tracker: sharper route map, mock-up v1</title>
+<style>
+  @font-face { font-family: RCB; src: url(fonts/RobotoCondensed-Bold.ttf); }
+  @font-face { font-family: RBK; src: url(fonts/Roboto-Black.ttf); }
+  :root { --bg:#1b1d21; --card:#25282d; --ink:#e8e8e8; --mute:#9aa0a6; --line:#3a3e45; --s:1.5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system, system-ui, sans-serif; }
+  header { padding:24px 32px 8px; max-width:1400px; margin:auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:17px; margin:32px 0 12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  main { padding:0 32px 48px; max-width:1400px; margin:auto; }
+  .sub { color:var(--mute); }
+  .grid { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+  .cap { width:300px; }
+  .cap h3 { font-size:14px; margin:10px 0 2px; }
+  .cap p { margin:2px 0; font-size:13px; color:var(--mute); }
+  table { border-collapse:collapse; font-size:14px; }
+  td, th { border-bottom:1px solid var(--line); padding:6px 12px 6px 0; text-align:left; vertical-align:top; }
+  th { color:var(--mute); font-weight:600; }
+  code { background:#111; padding:1px 4px; border-radius:3px; }
+  ul { margin:6px 0; padding-left:20px; }
+
+  /* ---------- iPhone frame (390 × 844 points, drawn at 300 × 650) ---------- */
+  .phone { width:300px; height:650px; border-radius:46px; background:#000; border:9px solid #3b3d42; position:relative; overflow:hidden;
+           font:13px/1.35 -apple-system, "SF Pro Text", system-ui, sans-serif; color:#fff; }
+  .phone .island { position:absolute; top:9px; left:50%; transform:translateX(-50%); width:86px; height:24px; background:#000; border-radius:14px; z-index:3; }
+  .phone .status { height:40px; display:flex; justify-content:space-between; align-items:center; padding:6px 24px 0; font-size:12.5px; font-weight:600; }
+  .phone .status .sr { display:flex; gap:5px; align-items:center; font-size:11px; }
+  .phone .body { padding:4px 14px 14px; height:calc(100% - 40px); overflow:hidden; position:relative; }
+  .phone .nav { display:flex; justify-content:space-between; align-items:center; color:#0a84ff; font-size:14px; margin:4px 0 2px; min-height:20px; }
+  .phone .nav b { color:#fff; font-size:14px; }
+  .phone .title { font-size:26px; font-weight:700; margin:4px 0 10px; letter-spacing:-.3px; }
+  .phone .group { background:#1c1c1e; border-radius:11px; margin-bottom:12px; overflow:hidden; }
+  .phone .row { display:flex; justify-content:space-between; align-items:center; padding:9px 12px; border-bottom:.5px solid #38383a; gap:8px; }
+  .phone .row:last-child { border-bottom:none; }
+  .phone .row .k { color:#fff; }
+  .phone .row .v { color:#8e8e93; text-align:right; }
+  .phone .label { color:#8e8e93; font-size:11px; text-transform:uppercase; letter-spacing:.3px; margin:0 12px 5px; }
+  .phone .foot { color:#8e8e93; font-size:11px; margin:-6px 12px 12px; }
+  .phone .btn { background:#0a84ff; color:#fff; text-align:center; border-radius:12px; padding:11px; font-weight:600; font-size:15px; margin:6px 0 10px; }
+  .phone .btn.grey { background:#2c2c2e; color:#0a84ff; }
+  .phone .btn.red { background:#2c2c2e; color:#ff453a; }
+  .phone .chip { display:inline-flex; align-items:center; gap:6px; background:#1c1c1e; border-radius:20px; padding:5px 10px; font-size:11.5px; color:#d1d1d6; margin-bottom:10px; }
+  .dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex:none; }
+  .g { background:#30d158; } .o { background:#ff9f0a; } .r { background:#ff453a; } .b { background:#0a84ff; }
+  .phone .trip { padding:12px; }
+  .phone .trip .route { font-size:22px; font-weight:700; letter-spacing:.5px; }
+  .phone .trip .when { color:#8e8e93; font-size:12px; margin-bottom:8px; }
+  .phone .pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:10px; font-weight:600; }
+  .pill.g { background:#0f3d1c; color:#30d158; } .pill.o { background:#3d2a08; color:#ff9f0a; } .pill.b { background:#0a2a4d; color:#64b5ff; }
+  .phone .tog { width:44px; height:26px; border-radius:13px; background:#30d158; position:relative; flex:none; }
+  .phone .tog::after { content:''; position:absolute; right:2px; top:2px; width:22px; height:22px; border-radius:50%; background:#fff; }
+  .phone .tog.off { background:#39393d; } .phone .tog.off::after { right:auto; left:2px; }
+  .phone .step { display:flex; gap:10px; padding:10px 12px; border-bottom:.5px solid #38383a; align-items:flex-start; }
+  .phone .step:last-child { border-bottom:none; }
+  .phone .step .ic { width:20px; height:20px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; margin-top:1px; }
+  .ic.done { background:#30d158; color:#000; } .ic.now { border:2px solid #0a84ff; color:#0a84ff; } .ic.todo { border:2px solid #48484a; }
+  .phone .step .t { font-weight:600; } .phone .step .d { color:#8e8e93; font-size:11.5px; }
+  .phone .bar { height:5px; background:#38383a; border-radius:3px; margin-top:6px; overflow:hidden; }
+  .phone .bar i { display:block; height:100%; background:#0a84ff; }
+  .phone .big { text-align:center; padding:14px 8px 10px; }
+  .phone .big .ring { width:120px; height:120px; border-radius:50%; margin:4px auto 10px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .phone .big .ring b { font-size:30px; letter-spacing:-.5px; }
+  .phone .big .ring span { font-size:11px; color:#8e8e93; }
+  .phone .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px; background:#38383a; border-radius:11px; overflow:hidden; margin-bottom:12px; }
+  .phone .stats div { background:#1c1c1e; padding:8px 4px; text-align:center; }
+  .phone .stats b { display:block; font-size:16px; } .phone .stats span { font-size:10.5px; color:#8e8e93; }
+  .phone .tip { background:#0a2a4d; color:#cfe6ff; border-radius:11px; padding:10px 12px; font-size:12px; margin-bottom:12px; }
+  .phone .tip.warn { background:#3d2a08; color:#ffe1b0; }
+  .phone .tabbar { position:absolute; left:0; right:0; bottom:0; height:62px; background:#121212; border-top:.5px solid #38383a; display:flex; justify-content:space-around; padding-top:8px; font-size:10px; color:#8e8e93; }
+  .phone .tabbar div { text-align:center; } .phone .tabbar .on { color:#0a84ff; }
+  .phone .tabbar i { display:block; font-style:normal; font-size:18px; line-height:20px; }
+  .phone .field { display:flex; justify-content:space-between; padding:9px 12px; border-bottom:.5px solid #38383a; }
+  .phone .field:last-child { border-bottom:none; }
+  .phone .field .v { color:#fff; } .phone .field .ph { color:#5a5a5e; }
+  /* lock screen */
+  .phone.lock { background:linear-gradient(160deg,#1f3b5c 0%,#0d1a2b 55%,#05070b 100%); }
+  .lock .time { text-align:center; font-size:66px; font-weight:600; letter-spacing:-1px; margin-top:24px; line-height:1; }
+  .lock .date { text-align:center; font-size:15px; font-weight:500; margin-top:6px; color:#dfe8f3; }
+  .lock .la { margin:150px 10px 0; background:rgba(28,28,30,.92); border-radius:20px; padding:12px 14px; }
+  .lock .la .h { display:flex; justify-content:space-between; font-size:12px; color:#8e8e93; margin-bottom:4px; }
+  .lock .la .m { display:flex; justify-content:space-between; align-items:baseline; }
+  .lock .la .m b { font-size:20px; }
+  .lock .la .p { height:5px; background:#38383a; border-radius:3px; margin-top:8px; overflow:hidden; }
+  .lock .la .p i { display:block; height:100%; width:42%; background:#30d158; }
+
+  .phone .seg { display:flex; background:#1c1c1e; border-radius:9px; padding:2px; margin-bottom:12px; font-size:12.5px; font-weight:600; }
+  .phone .seg span { flex:1; text-align:center; padding:5px; border-radius:7px; color:#d1d1d6; }
+  .phone .seg span.on { background:#636366; color:#fff; }
+  .phone .ms { color:#8e8e93; font-size:11.5px; font-weight:400; }
+  .phone .src { display:flex; width:44px; height:6px; border-radius:3px; overflow:hidden; background:#38383a; flex:none; }
+  .phone .src i { display:block; height:100%; width:100%; }
+  .sw { background:#0a84ff; } .sp { background:#30d158; } .se { background:#ff9f0a; }
+  .phone .stats div:nth-child(n+4) { border-top:0; }
+  .phone .map { height:170px; border-radius:11px; overflow:hidden; background:#16222e; }
+  .phone .chart { height:96px; padding:4px 8px; }
+  .phone .live { position:absolute; left:0; right:0; top:40px; bottom:62px; overflow:hidden; background:#16222e; }
+  .phone .ov-top { position:absolute; top:50px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:flex-start; }
+  .phone .ov-top .chip { background:rgba(28,28,30,.9); }
+  .phone .mbtns { display:flex; flex-direction:column; gap:6px; }
+  .phone .mbtns span { width:34px; height:34px; border-radius:9px; background:rgba(28,28,30,.9); color:#0a84ff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+  .phone .sheet { position:absolute; left:6px; right:6px; bottom:68px; background:rgba(28,28,30,.96); border-radius:16px; padding:6px 12px 10px; }
+  .phone .sheet .handle { width:36px; height:4px; border-radius:2px; background:#48484a; margin:0 auto 8px; }
+  .phone .sheet .stats { background:#38383a; } .phone .sheet .stats div { background:#2c2c2e; }
+  .phone .seatrow { display:flex; justify-content:center; gap:5px; margin:4px 0 10px; }
+  .phone .seatrow .st { width:30px; height:34px; border-radius:7px 7px 4px 4px; background:#2c2c2e; color:#8e8e93; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .phone .seatrow .st.win { box-shadow: inset 0 0 0 1.5px #48484a; }
+  .phone .seatrow .st.me { background:#0a84ff; color:#fff; box-shadow:none; }
+  .phone .seatrow .aisle { width:18px; }
+  .lock .notif { margin:120px 10px 0; background:rgba(44,44,46,.92); border-radius:18px; padding:10px 14px; font-size:13px; }
+  .lock .notif .h { display:flex; justify-content:space-between; font-size:11px; color:#aeaeb2; margin-bottom:3px; }
+  .lock .appic { display:inline-flex; width:16px; height:16px; border-radius:4px; background:#0a84ff; color:#fff; font-size:10px; align-items:center; justify-content:center; margin-right:4px; }
+  .phone .pgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:8px 0 10px; }
+  .phone .pgrid div { position:relative; aspect-ratio:1; border-radius:6px; overflow:hidden; }
+  .phone .pgrid div.sel { outline:2.5px solid #0a84ff; outline-offset:-2.5px; }
+  .phone .pgrid svg { width:100%; height:100%; display:block; }
+  .phone .pgrid span { position:absolute; left:3px; top:3px; background:rgba(0,0,0,.6); color:#fff; font-size:9.5px; font-weight:700; border-radius:8px; padding:0 4px; }
+  /* ---------- watch ---------- */
+  .wcard { background:var(--card); border-radius:10px; padding:14px; width:calc(var(--s) * 260px + 28px); }
+  .wcard svg { width:calc(var(--s) * 260px); height:calc(var(--s) * 260px); display:block; }
+  .wcard h3 { font-size:14px; margin:10px 0 2px; }
+  .wcard p { margin:2px 0; font-size:13px; color:var(--mute); }
+  .fit { font-size:12px; margin-top:6px; } .fit.ok { color:#55FF55; } .fit.bad { color:#FF5555; }
+  text.over { outline:1px solid red; }
+
+  /* ---------- flow diagram ---------- */
+  .flow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0 4px; }
+  .flow .n { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-width:150px; }
+  .flow .n b { display:block; } .flow .n span { color:var(--mute); font-size:12.5px; }
+  .flow .a { color:var(--mute); font-size:12.5px; text-align:center; min-width:90px; }
+  .flow .a::after { content:'⟶'; display:block; font-size:20px; color:#00AAFF; }
+</style>
+<meta name="viewport" content="width=device-width">
+</head>
+<style>
+  .phone canvas.globe { display:block; }
+  .phone .gwrap { position:absolute; left:0; right:0; top:40px; bottom:62px; background:#000; overflow:hidden; }
+  .phone .tmap { position:absolute; left:0; right:0; top:40px; bottom:62px; overflow:hidden; background:#0b1a2a; }
+  .phone .tmap img { position:absolute; image-rendering:auto; }
+  .phone .tmap svg { position:absolute; left:0; top:0; }
+  .phone .credit { position:absolute; left:8px; font-size:9px; color:rgba(255,255,255,.75); text-shadow:0 0 3px #000; }
+  .phone .seg.float { position:absolute; top:48px; left:50%; transform:translateX(-50%); width:150px; background:rgba(28,28,30,.9); z-index:2; }
+  .phone .scale { position:absolute; right:10px; font-size:9.5px; color:#fff; text-shadow:0 0 3px #000; text-align:right; }
+  .phone .scale i { display:block; height:3px; border:1.5px solid #fff; border-top:none; margin-top:1px; }
+  .lvl { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 4px; }
+  .lvl div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; width:300px; font-size:13px; }
+  .lvl b { display:block; font-size:14px; margin-bottom:2px; } .lvl span { color:var(--mute); }
+</style>
+<style>
+  .mv { position:relative; overflow:hidden; background:#0b1a2a; touch-action:none; cursor:grab; user-select:none; }
+  .mv .lay { position:absolute; inset:0; overflow:hidden; }
+  .mv .lay img { position:absolute; max-width:none; pointer-events:none; }
+  .mv svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .mv .lb { position:absolute; color:#fff; font:600 12px -apple-system,system-ui; text-shadow:0 0 4px #000,0 0 2px #000; pointer-events:none; white-space:nowrap; transform:translate(7px,-8px); }
+  .mv .lb::before { content:''; position:absolute; left:-10px; top:5px; width:5px; height:5px; border-radius:50%; background:#fff; box-shadow:0 0 3px #000; }
+  .mv .cr { position:absolute; left:8px; bottom:6px; font-size:9.5px; color:rgba(255,255,255,.8); text-shadow:0 0 3px #000; pointer-events:none; }
+  .mv .sc { position:absolute; right:10px; bottom:6px; font-size:10px; color:#fff; text-shadow:0 0 3px #000; text-align:right; pointer-events:none; }
+  .mv .sc i { display:block; height:4px; border:1.5px solid #fff; border-top:none; margin-top:1px; margin-left:auto; }
+  #cmp { width:100%; max-width:900px; height:440px; border-radius:12px; }
+  #div { position:absolute; top:0; bottom:0; width:32px; margin-left:-16px; cursor:ew-resize; z-index:3; touch-action:none; }
+  #div::before { content:''; position:absolute; left:15px; top:0; bottom:0; width:2px; background:#fff; }
+  #div::after { content:'‹ ›'; position:absolute; left:0; top:50%; margin-top:-16px; width:32px; height:32px; border-radius:50%; background:#fff; color:#111; font:700 14px/31px system-ui; text-align:center; }
+  .tag { position:absolute; top:10px; background:rgba(20,20,22,.85); border-radius:8px; padding:4px 10px; font-size:12.5px; font-weight:600; z-index:2; pointer-events:none; }
+  .ctl { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 10px; }
+  .ctl button { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:7px 12px; font:600 13px system-ui; cursor:pointer; }
+  .ctl button[aria-pressed=true] { background:#0a84ff; border-color:#0a84ff; color:#fff; }
+  .phone .tmap .mv { position:absolute; inset:0; }
+  .phone .opt { display:flex; gap:10px; padding:10px 12px; border-bottom:.5px solid #38383a; align-items:flex-start; }
+  .phone .opt:last-child { border:0; } .phone .opt .ck { width:16px; color:#0a84ff; font-weight:700; }
+  .phone .opt .t { font-weight:600; } .phone .opt .d { color:#8e8e93; font-size:11.5px; } .phone .opt .v { margin-left:auto; color:#8e8e93; white-space:nowrap; }
+  .wrap { overflow-x:auto; } p.t { max-width:900px; }
+</style>
+<body>
+<header>
+  <h1>Sharper map along the route, 40 m: mock-up v1</h1>
+  <div class="sub" style="max-width:900px">Today the phone's map is sharp only within 100 km of each airport. This adds the same Landsat imagery, about 40 m per pixel, for <b>100 km either side of the whole route</b>.
+  The pictures are the real NASA images the app would download, at four places on the direct line from Sydney to Singapore. The aircraft, route line and trip details are examples.</div>
+</header>
+<main>
+
+<h2>Before and after</h2>
+<div class="ctl" id="places"></div>
+<div class="ctl"><label for="zoom" class="sub">Zoom</label><input id="zoom" type="range" min="0.6" max="2" step="0.01" value="0.75" style="width:220px"><span class="sub">Drag the white line to compare, drag the map to move it.</span></div>
+<div class="mv" id="cmp"><div class="tag" style="left:10px">Now: 600 m</div><div class="tag" style="right:10px">New: 40 m</div><div id="div"></div></div>
+<p class="sub t" id="note"></p>
+
+<h2>iPhone: Live map in cruise</h2>
+<div class="grid">
+  <div><div class="phone"><div class="island"></div>
+    <div class="status"><span>14:20</span><span class="sr">✈ 74%</span></div>
+    <div class="tmap"><div class="mv" id="pa"></div></div>
+    <div class="sheet"><div class="handle"></div><div class="stats" style="margin:0"><div><b>38,000</b><span>ft</span></div><div><b>478</b><span>kt</span></div><div><b class="km"></b><span>km flown</span></div></div></div>
+    <div class="tabbar"><div><i>▤</i>Trips</div><div class="on"><i>◉</i>Live</div><div><i>↺</i>Past</div><div><i>⚙</i>Settings</div></div>
+  </div><div class="cap"><h3>Now</h3><p>Zoomed in, the ground is a blur. You can't match it to what's outside the window.</p></div></div>
+  <div><div class="phone"><div class="island"></div>
+    <div class="status"><span>14:20</span><span class="sr">✈ 74%</span></div>
+    <div class="tmap"><div class="mv" id="pb"></div></div>
+    <div class="sheet"><div class="handle"></div><div class="stats" style="margin:0"><div><b>38,000</b><span>ft</span></div><div><b>478</b><span>kt</span></div><div><b class="km"></b><span>km flown</span></div></div></div>
+    <div class="tabbar"><div><i>▤</i>Trips</div><div class="on"><i>◉</i>Live</div><div><i>↺</i>Past</div><div><i>⚙</i>Settings</div></div>
+  </div><div class="cap"><h3>With 40 m</h3><p>Same view, same screen. River channels, fields, craters and towns are recognisable. Nothing else on the Live tab changes. These two phones follow the place and zoom chosen above.</p></div></div>
+</div>
+
+<h2>iPhone: choosing it for a trip</h2>
+<div class="grid">
+  <div><div class="phone"><div class="island"></div>
+    <div class="status"><span>18:45</span><span class="sr">Wi-Fi 81%</span></div>
+    <div class="body"><div class="nav"><span>‹ Trips</span><b>YSSY → WSSS</b><span></span></div>
+      <div class="label" style="margin-top:14px">Detailed map</div>
+      <div class="group">
+        <div class="opt"><span class="ck"></span><div><div class="t">Standard</div><div class="d">600 m along the route<br>40 m around the airports</div></div></div>
+        <div class="opt"><span class="ck">✓</span><div><div class="t">Sharp</div><div class="d">40 m, 100 km either<br>side of the route</div></div><span class="v">+ 108 MB</span></div>
+      </div>
+      <div class="btn">Download detailed map</div>
+      <div class="foot" style="margin-top:0">Sharp adds roughly 6 minutes on good Wi-Fi. Open sea stays at 600 m. The phone has 41 GB free.</div>
+    </div></div><div class="cap"><h3>1. Choose</h3><p>Standard stays the default. Sharp shows the extra size for this route before you download anything. Your last choice is remembered for the next trip.</p></div></div>
+  <div><div class="phone"><div class="island"></div>
+    <div class="status"><span>18:48</span><span class="sr">Wi-Fi 80%</span></div>
+    <div class="body"><div class="nav"><span>‹ Trips</span><b>YSSY → WSSS</b><span></span></div>
+      <div class="label" style="margin-top:14px">Detailed map</div>
+      <div class="group"><div class="step"><div class="ic done">✓</div><div><div class="t">Standard map</div><div class="d">On the phone, ready to use</div></div></div>
+        <div class="step"><div class="ic now">2</div><div style="flex:1"><div class="t">Sharp map</div><div class="d">51 of 108 MB · sharp for the first 2,900 km</div><div class="bar"><i style="width:47%"></i></div></div></div>
+        <div class="row"><span style="color:#ff453a">Stop</span></div></div>
+      <div class="foot">Continues if you leave the app or lock the phone. Don't swipe the app away in the app switcher.</div>
+    </div></div><div class="cap"><h3>2. Download</h3><p>Standard comes first, then Sharp in order from departure to arrival. If you run out of time, the part you have still works and the rest falls back to 600 m.</p></div></div>
+  <div><div class="phone"><div class="island"></div>
+    <div class="status"><span>18:56</span><span class="sr">Wi-Fi 79%</span></div>
+    <div class="body"><div class="nav"><span>‹ Trips</span><b>YSSY → WSSS</b><span></span></div>
+      <div class="label" style="margin-top:14px">Detailed map</div>
+      <div class="group"><div class="row"><span class="k">Sharp, whole route</span><span class="v">On the phone ✓</span></div>
+        <div class="row"><span style="color:#0a84ff">Keep Standard only</span></div>
+        <div class="row"><span style="color:#ff453a">Delete detailed map</span></div></div>
+      <div class="foot">Deleted automatically a week after departure. A return flight reuses the same images.</div>
+    </div></div><div class="cap"><h3>3. Ready</h3><p>Clean-up works as it does now. "Keep Standard only" frees the space without losing the basic map.</p></div></div>
+</div>
+
+<h2>Extra download per route</h2>
+<div class="wrap"><table>
+  <tr><th>Route (direct line)</th><th>Distance</th><th>Extra download</th><th>Time measured</th><th>Files</th></tr>
+  <tr><td>Sydney–Melbourne</td><td>705 km</td><td>about 40 MB</td><td>1–2 min</td><td>201</td></tr>
+  <tr><td>Sydney–Singapore</td><td>6,295 km</td><td>about 110 MB</td><td>6 min</td><td>825</td></tr>
+  <tr><td>Sydney–Santiago (mostly sea)</td><td>11,340 km</td><td>about 30 MB</td><td>1 min</td><td>147</td></tr>
+  <tr><td>London–Hong Kong (mostly land)</td><td>9,630 km</td><td>about 600 MB</td><td>24 min</td><td>3,378</td></tr>
+</table></div>
+<p class="sub t">Sizes come from downloading 36 sample blocks per route; times are scaled from the same samples on this Mac's connection. iOS may run background downloads more slowly. The map needs roughly a third more space on the phone than it downloads, for the zoomed-out versions.</p>
+
+<h2>How it would work</h2>
+<ul style="max-width:900px">
+  <li><b>Bigger blocks.</b> Today's method would mean over 50,000 small files for London–Hong Kong, too many for iOS to handle in the background. NASA also serves 1024-pixel blocks: 3,378 files, and about 7 times faster in my test.</li>
+  <li><b>Zoomed-out versions are made on the phone</b> from the sharp blocks, so they aren't downloaded.</li>
+  <li><b>Open sea is skipped.</b> The Landsat layer is black away from the coast, so the map keeps the 600 m ocean there.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul style="max-width:900px">
+  <li><b>The images are from around 2000.</b> New suburbs, reservoirs and airports are missing.</li>
+  <li><b>Colours change</b> where 40 m meets 600 m, and faint seams show between satellite passes.</li>
+  <li><b>Off the planned route</b> by more than 100 km, the map falls back to 600 m.</li>
+  <li><b>NASA's answer on offline use</b> is still open, and this downloads much more. The drafted email should be updated and sent before the app is shared widely.</li>
+  <li><b>The watch doesn't change.</b></li>
+</ul>
+</main>
+<script>
+const P={
+ orange:{n:'Bathurst, New South Wales',km:175,lat:-33.3,b:-60,l:[['Bathurst',379,418]],t:'Farmland and forest west of the Blue Mountains. The dark patches are plantations.'},
+ desert:{n:'Salt lakes, Northern Territory',km:2260,lat:-22.72,b:-51,l:[],t:'Salt lakes and sand ridges in the desert north-west of Alice Springs.'},
+ fitzroy:{n:'Fitzroy River, Western Australia',km:3085,lat:-18.1,b:-50,l:[['Fitzroy Crossing',-102,297]],t:'The river splits into channels here. At 600 m only a faint line shows.'},
+ java:{n:'Volcanoes, East Java',km:4760,lat:-8.1,b:-47,l:[['Raung',-227,74],['Ijen',355,-124]],t:'The crater of Raung and the pale lake of Ijen.'}};
+const S={p:'fitzroy',z:.75,x:0,y:0,d:.5},N=1536,$=i=>document.getElementById(i);
+const V=[['cmp',1,'both'],['pa',.8,'600'],['pb',.8,'40']];
+for(const [id,,k] of V){const e=$(id);
+  const mk=r=>{const l=document.createElement('div');l.className='lay';l.dataset.r=r;const i=new Image();i.alt=r+' m imagery';l.append(i);e.prepend(l);return l};
+  if(k=='both'){mk('40');mk('600').style.zIndex=1;e.querySelector('[data-r="40"]').style.zIndex=0}else mk(k);
+  e.insertAdjacentHTML('beforeend','<svg style="z-index:2"><line stroke="#fff" stroke-opacity=".75" stroke-width="1.5" stroke-dasharray="6 5"/><line stroke="#00aaff" stroke-width="3"/><path d="M0-13 9 10 0 5-9 10Z" fill="#fff" stroke="#000" stroke-width=".7"/></svg><div class="lbs" style="position:absolute;inset:0;z-index:2;pointer-events:none"></div><div class="cr" style="z-index:2">Imagery: NASA GIBS</div><div class="sc" style="z-index:2"><span></span><i></i></div>');
+  if(id!='cmp'){e.querySelector('.cr').style.bottom='128px';e.querySelector('.sc').style.bottom='128px'}
+  let q=null;e.addEventListener('pointerdown',v=>{if(v.target.id=='div')return;q=[v.clientX,v.clientY];e.setPointerCapture(v.pointerId)});
+  e.addEventListener('pointermove',v=>{if(!q)return;const s=S.z*V.find(a=>a[0]==id)[1];S.x-=(v.clientX-q[0])/s;S.y-=(v.clientY-q[1])/s;q=[v.clientX,v.clientY];draw()});
+  e.addEventListener('pointerup',()=>q=null);e.addEventListener('pointercancel',()=>q=null)}
+let dd=false;$('div').addEventListener('pointerdown',e=>{dd=true;$('div').setPointerCapture(e.pointerId)});
+$('div').addEventListener('pointermove',e=>{if(!dd)return;const r=$('cmp').getBoundingClientRect();S.d=Math.min(.98,Math.max(.02,(e.clientX-r.left)/r.width));draw()});
+$('div').addEventListener('pointerup',()=>dd=false);
+for(const k in P){const b=document.createElement('button');b.textContent=P[k].n;b.onclick=()=>{S.p=k;S.x=S.y=0;pick()};b.dataset.k=k;$('places').append(b)}
+$('zoom').oninput=e=>{S.z=+e.target.value;draw()};
+function pick(){for(const b of $('places').children)b.setAttribute('aria-pressed',b.dataset.k==S.p);
+  for(const [id] of V)for(const l of $(id).querySelectorAll('.lay'))l.firstChild.src=`img/route40/${S.p}-${l.dataset.r}.jpg`;
+  $('note').textContent=P[S.p].t;document.querySelectorAll('.km').forEach(e=>e.textContent=P[S.p].km.toLocaleString('en'));draw()}
+function draw(){const p=P[S.p];
+  let mx=N,my=N;for(const [id,f] of V){const e=$(id),s=S.z*f;mx=Math.min(mx,N/2-e.clientWidth/2/s);my=Math.min(my,N/2-e.clientHeight/2/s)}
+  mx=Math.max(0,mx);my=Math.max(0,my);S.x=Math.max(-mx,Math.min(mx,S.x));S.y=Math.max(-my,Math.min(my,S.y));
+  for(const [id,f] of V){const e=$(id),w=e.clientWidth,h=e.clientHeight,s=S.z*f,X=u=>w/2+(u-S.x)*s,Y=u=>h/2+(u-S.y)*s;
+    for(const i of e.querySelectorAll('.lay img'))i.style.cssText=`width:${N*s}px;height:${N*s}px;left:${X(-N/2)}px;top:${Y(-N/2)}px`;
+    if(id=='cmp'){e.querySelector('[data-r="600"]').style.clipPath=`inset(0 ${(1-S.d)*100}% 0 0)`;$('div').style.left=S.d*100+'%'}
+    const a=p.b*Math.PI/180,dx=Math.sin(a)*2000,dy=-Math.cos(a)*2000,L=e.querySelectorAll('svg line'),set=(l,x2,y2)=>{l.setAttribute('x1',X(0));l.setAttribute('y1',Y(0));l.setAttribute('x2',X(x2));l.setAttribute('y2',Y(y2))};
+    set(L[0],dx,dy);set(L[1],-dx,-dy);e.querySelector('svg path').setAttribute('transform',`translate(${X(0)} ${Y(0)}) rotate(${p.b})`);
+    e.querySelector('.lbs').innerHTML=p.l.map(q=>`<div class="lb" style="left:${X(q[1])}px;top:${Y(q[2])}px">${q[0]}</div>`).join('');
+    const kmpx=40075*Math.cos(p.lat*Math.PI/180)/(256*4096)/s,km=[1,2,5,10,20].find(k=>k/kmpx>45)||20;
+    e.querySelector('.sc span').textContent=km+' km';e.querySelector('.sc i').style.width=km/kmpx+'px'}}
+addEventListener('resize',draw);pick();
+</script>
+</body></html>
