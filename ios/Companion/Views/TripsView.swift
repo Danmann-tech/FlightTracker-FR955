@@ -204,6 +204,7 @@ struct NewTripView: View {
     private var valid: Bool { trip.origin.count >= 3 && trip.dest.count >= 3 && trip.origin != trip.dest }
 
     private func save(build: Bool) {
+        if !editing { trip.sharpMap = model.sharpMaps }
         trip.via = via.split(separator: " ").map { String($0).uppercased() }
         model.store.upsert(trip)
         dismiss()

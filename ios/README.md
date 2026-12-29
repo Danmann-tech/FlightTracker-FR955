@@ -49,10 +49,15 @@ those near the route. Like the Python builder it keeps the zones within 30 KB fo
 the outlines and, if still too big, leaves out the areas furthest from the route (the trip screen says how
 many). The key stays in the Keychain and goes only to OpenAIP.
 
-**Detailed maps**: after a pack is sent, the app downloads NASA imagery for the trip from GIBS: Blue Marble
-along the route (±400 km, about 500 m per pixel) and Landsat around both airports (±100 km, about 30 m per
-pixel); about 30 MB for a long-haul trip, 20 MB for a short one. iOS downloads them in the background, so they
-continue with the app closed or the phone locked (swiping the app away pauses them until it's opened again).
+**Detailed maps**: after a pack is sent, the app downloads NASA imagery for the trip from GIBS. **Standard**:
+Blue Marble along the route (±400 km, about 600 m per pixel) and Landsat around both airports (±100 km, about
+40 m per pixel); about 30 MB for a long-haul trip, 20 MB for a short one. **Sharp** adds the 40 m Landsat for
+100 km either side of the whole route: about 30 MB more for Sydney–Melbourne, 130 MB for Sydney–Singapore, 580 MB
+for London–Hong Kong. Choose it on the trip screen; new trips start with your last choice. Sharp imagery comes as
+1024 px blocks from the GIBS map service (WMS), in flying order, so a part-finished download is sharp from the
+departure airport onwards. It dates from about 2000 and skips open sea (`Resources/World/land.bin`).
+iOS downloads everything in the background, so it
+continues with the app closed or the phone locked (swiping the app away pauses it until it's opened again).
 Wi-Fi only unless allowed in Settings; deleted a week after the
 flight. The live map draws it under the outlines.
 

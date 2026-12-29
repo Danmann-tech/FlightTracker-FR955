@@ -65,7 +65,9 @@ struct MapCanvas: View {
     static let land = Color(red: 0.16, green: 0.2, blue: 0.22)
 
     var body: some View {
+        let tick = BlockTick.shared.count   // draws again when sharp imagery has been read
         Canvas { ctx, size in
+            _ = tick
             let pr = MapProjection(center: center, kmPerPoint: kmPerPoint, rotationDeg: rotationDeg, size: size)
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Self.sea))
             let photo = scene.imagery && drawTiles(ctx, pr, size)
@@ -187,17 +189,36 @@ extension MapCanvas {
         let kmPerPx = { (z: Int) in 40075 * cos(pr.center.lat * .pi / 180) / (256 * Double(1 << z)) }
         var z = 4
         while z < 12 && kmPerPx(z + 1) >= pr.kmPerPoint * 0.7 { z += 1 }
+        // Sharp blocks start at zoom 10: use them, drawn at half size, instead of zoom 9.
+        if z == 9, corners.contains(where: { c in
+            let (x, y) = TileStore.tileXY(c, 10); return store.hasBlock(z: 10, x: Int(x), y: Int(y))
+        }) || z == 9 && { let (x, y) = TileStore.tileXY(pr.center, 10); return store.hasBlock(z: 10, x: Int(x), y: Int(y)) }() { z = 10 }
         let layerFor = { (z: Int) in z >= TileStore.airportZooms.lowerBound ? TileStore.Layer.airport : TileStore.Layer.route }
         let n = 1 << z
         let xs = corners.map { (Geo.nearLon($0.lon, pr.center.lon) + 180) / 360 * Double(n) }
         let ys = corners.map { TileStore.tileXY($0, z).1 }
         let x0 = Int(floor(xs.min()!)), x1 = Int(floor(xs.max()!))
         let y0 = max(0, Int(floor(ys.min()!))), y1 = min(n - 1, Int(floor(ys.max()!)))
-        guard (x1 - x0 + 1) * (y1 - y0 + 1) <= 120 else { return false }
+        guard (x1 - x0 + 1) * (y1 - y0 + 1) <= 240 else { return false }
         var drew = false
         for y in y0...y1 {
             for xu in x0...x1 {
                 let x = ((xu % n) + n) % n
+                // Corners of this tile on screen (in the route's longitude frame).
+                func corner(_ cx: Int, _ cy: Int) -> CGPoint {
+                    let p = TileStore.latLon(x: Double(xu + cx), y: Double(y + cy), z: z)
+                    return pr.point(LatLon(p.lat, Double(xu + cx) / Double(n) * 360 - 180))
+                }
+                let tl = corner(0, 0), tr = corner(1, 0), bl = corner(0, 1)
+                // Overlap the next tile by about a pixel, or hairlines show when the map is turned.
+                let lap = 0.7 / max(1, hypot(tr.x - tl.x, tr.y - tl.y))
+                func draw(_ piece: CGImage) {
+                    var c = ctx
+                    c.concatenate(CGAffineTransform(a: tr.x - tl.x, b: tr.y - tl.y, c: bl.x - tl.x, d: bl.y - tl.y, tx: tl.x, ty: tl.y))
+                    c.draw(Image(decorative: piece, scale: 1), in: CGRect(x: 0, y: 0, width: 1 + lap, height: 1 + lap))
+                    drew = true
+                }
+                if let piece = store.blockPiece(z: z, x: x, y: y) { draw(piece); continue }
                 // This tile, or the nearest coarser one that is on the phone.
                 var zz = z, tx = x, ty = y
                 var img: UIImage?
@@ -211,16 +232,7 @@ extension MapCanvas {
                 let d = Double(1 << (z - zz))
                 let sub = CGRect(x: Double(x - tx * Int(d)) / d * 256, y: Double(y - ty * Int(d)) / d * 256, width: 256 / d, height: 256 / d)
                 guard let piece = cg.cropping(to: sub.integral) else { continue }
-                // Corners of this tile on screen (in the route's longitude frame).
-                func corner(_ cx: Int, _ cy: Int) -> CGPoint {
-                    let p = TileStore.latLon(x: Double(xu + cx), y: Double(y + cy), z: z)
-                    return pr.point(LatLon(p.lat, Double(xu + cx) / Double(n) * 360 - 180))
-                }
-                let tl = corner(0, 0), tr = corner(1, 0), bl = corner(0, 1)
-                var c = ctx
-                c.concatenate(CGAffineTransform(a: tr.x - tl.x, b: tr.y - tl.y, c: bl.x - tl.x, d: bl.y - tl.y, tx: tl.x, ty: tl.y))
-                c.draw(Image(decorative: piece, scale: 1), in: CGRect(x: 0, y: 0, width: 1, height: 1))
-                drew = true
+                draw(piece)
             }
         }
         if drew {

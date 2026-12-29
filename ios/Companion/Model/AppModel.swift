@@ -62,6 +62,13 @@ final class AppModel {
     @ObservationIgnored var mapTries: [UUID: Int] = [:]
     var mapNetwork = (connected: true, cheap: true)
     @ObservationIgnored var tileKeyCache: [String: [TileStore.Key]] = [:]
+    /// Sharp blocks by route, worked out off the main thread (sharpBlocks(_:)).
+    var blockCache: [String: [TileMath.Block]] = [:]
+    @ObservationIgnored var blockJobs: [String: Task<[TileMath.Block], Never>] = [:]
+    /// Counts deletions of map imagery, so screens showing sizes update.
+    var tilesChanged = 0
+    /// The map detail last chosen, used for new trips.
+    var sharpMaps: Bool { didSet { UserDefaults.standard.set(sharpMaps, forKey: "sharpMaps") } }
     var mapsOnCellular: Bool {
         didSet {
             UserDefaults.standard.set(mapsOnCellular, forKey: "mapsOnCellular")
@@ -102,6 +109,7 @@ final class AppModel {
         mapsOnCellular = d.bool(forKey: "mapsOnCellular")
         mapsWanted = Set((d.stringArray(forKey: "mapsWanted") ?? []).compactMap(UUID.init(uuidString:)))
         autoDetailMaps = d.bool(forKey: "autoDetailMaps")
+        sharpMaps = d.bool(forKey: "sharpMaps")
         autoRelay = d.bool(forKey: "autoRelay")
         #if canImport(ConnectIQ) && !targetEnvironment(simulator)
         let demo = d.bool(forKey: "demoMode")

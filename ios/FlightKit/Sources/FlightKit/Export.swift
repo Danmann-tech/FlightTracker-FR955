@@ -74,5 +74,7 @@ public enum Fmt {
         let m = max(0, seconds) / 60
         return m >= 60 ? "\(m / 60) h " + String(format: "%02d", m % 60) + " min" : "\(m) min"
     }
+    /// "8.4 MB" or "108 MB"
+    public static func megabytes(_ mb: Double) -> String { String(format: mb < 10 ? "%.1f MB" : "%.0f MB", mb) }
     public static func thousands(_ n: Int) -> String { n.formatted(.number.grouping(.automatic)) }
 }

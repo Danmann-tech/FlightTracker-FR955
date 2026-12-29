@@ -351,6 +351,41 @@ final class TileMathTests: XCTestCase {
         let z8 = t.filter { !$0.airport && $0.z == 8 }.map(\.x)
         XCTAssertTrue(z8.contains { $0 < 5 } && z8.contains { $0 > 250 })
     }
+
+    func testSharpBlocks() throws {
+        let world = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Companion/Resources/World")
+        let land = try XCTUnwrap(LandMask(data: Data(contentsOf: world.appendingPathComponent("land.bin"))))
+        let syd = LatLon(-33.95, 151.18), scl = LatLon(-33.39, -70.79)
+        // Expected counts from an independent Python count (shapely land outlines), before leaving
+        // out the blocks the airport tiles cover.
+        for (name, a, b, expected) in [("SYD-MEL", syd, LatLon(-37.67, 144.84), 201), ("SYD-SIN", syd, LatLon(1.36, 103.99), 825),
+                                       ("LHR-HKG", LatLon(51.47, -0.45), LatLon(22.31, 113.91), 3378), ("SYD-SCL", syd, scl, 147)] {
+            let t0 = Date()
+            let all = TileMath.sharpBlocks(route: [a, b], km: 100, land: land, airportTiles: [])
+            let secs = Date().timeIntervalSince(t0)
+            let air = TileMath.tiles(route: [a, b], corridorKm: 400, airports: [a, b],
+                                     routeZooms: 4...4, airportZooms: 12...12, airportKm: 100).filter(\.airport)
+            let some = TileMath.sharpBlocks(route: [a, b], km: 100, land: land, airportTiles: air)
+            print("\(name): \(all.count) blocks (expected about \(expected)), \(some.count) without the airports', \(String(format: "%.2f", secs)) s")
+            XCTAssertEqual(Double(all.count), Double(expected), accuracy: Double(expected) * 0.2, name)
+            XCTAssertLessThan(some.count, all.count)
+            XCTAssertEqual(Set(all.map { [$0.x, $0.y] }).count, all.count)
+            XCTAssertTrue(zip(all, all.dropFirst()).allSatisfy { $0.alongKm <= $1.alongKm })
+            // No gaps: every point on the route over land is in a block.
+            let have = Set(all.map { [$0.x, $0.y] })
+            for p in Geo.routeLine([a, b], stepKm: 10) {
+                let (x, y) = TileMath.tileXY(p, 10)
+                let t = TileMath.Tile(airport: false, z: 10, x: Int(x), y: Int(y))
+                if land.nearLand(t) { XCTAssertTrue(have.contains([t.x, t.y]), "\(name) \(p)") }
+            }
+        }
+        let mid = TileMath.tileXY(LatLon(-55, -170), 10)
+        XCTAssertFalse(land.nearLand(.init(airport: false, z: 10, x: Int(mid.0), y: Int(mid.1))))
+        // Same area as zoom-10 tile 940/614 (Sydney), in Web Mercator metres.
+        let u = TileMath.blockURL(x: 942, y: 614).absoluteString
+        XCTAssertTrue(u.contains("WIDTH=1024") && u.contains("BBOX=16828376"), u)
+    }
 }
 
 final class OpenAIPTests: XCTestCase {

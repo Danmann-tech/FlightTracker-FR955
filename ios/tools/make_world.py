@@ -12,6 +12,8 @@ Output: ios/Companion/Resources/World/
                  "c": [[value, count, ...] per row], "z": [...]}   (value = index, 0 = none)
   map.json       world base map, simplified to about 2 km, same layers and format as a
                  pack's map file but not clipped: {"v": 1, "land", "lakes", "rivers", "states"}
+  land.bin       1 bit per 0.25° cell (rows from the north, most significant bit first):
+                 set if land or a coast is within about 10 km, so open sea can be skipped
   day.jpg        NASA Blue Marble, 4096 x 2048, equirectangular (globe texture)
   night.jpg      NASA Black Marble city lights, 4096 x 2048
 
@@ -139,6 +141,28 @@ def make_map() -> dict:
     return {k: len(v) for k, v in m.items() if k != "v"}
 
 
+def make_land() -> float:
+    from shapely.geometry import box, shape
+    from shapely.strtree import STRtree
+    parts = []
+    for f in json.loads(ne(pl.NE_FILES["countries"]))["features"]:
+        g = shape(f["geometry"])
+        parts += [p.buffer(0.1) for p in getattr(g, "geoms", [g])]
+    tree = STRtree(parts)
+    n_lat, n_lon = int(180 / STEP), int(360 / STEP)
+    bits = bytearray(n_lat * n_lon // 8)
+    n = 0
+    for r in range(n_lat):
+        for c in range(n_lon):
+            lat, lon = 90 - r * STEP, -180 + c * STEP
+            if len(tree.query(box(lon, lat - STEP, lon + STEP, lat), predicate="intersects")):
+                i = r * n_lon + c
+                bits[i // 8] |= 0x80 >> (i % 8)
+                n += 1
+    (OUT / "land.bin").write_bytes(bytes(bits))
+    return n / (n_lat * n_lon)
+
+
 def make_textures() -> None:
     from PIL import Image
     level, cols, rows, tile = 3, 10, 5, 512
@@ -157,11 +181,13 @@ def make_textures() -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    only = set(sys.argv[1:]) or {"places", "grid", "map", "textures"}
+    only = set(sys.argv[1:]) or {"places", "grid", "map", "land", "textures"}
     if "places" in only:
         print(f"places: {make_places()} rows")
     if "map" in only:
         print(f"map: {make_map()}")
+    if "land" in only:
+        print(f"land: {make_land():.0%} of cells")
     if "textures" in only:
         make_textures()
     if "grid" in only:

@@ -122,29 +122,90 @@ struct TripDetailView: View {
 
     @ViewBuilder
     private func detailMapSection(_ trip: PlannedTrip) -> some View {
-        let counts = model.detailMapCounts(trip)
+        let _ = model.tilesChanged
+        let std = model.standardKeys(trip), stdN = model.count(std)
+        let blocks = model.sharpBlocksIfKnown(trip)
+        let sharp = blocks.map(AppModel.keys) ?? [], sharpN = model.count(sharp)
+        let wantsSharp = trip.sharpMap == true
+        let stdDone = stdN.need > 0 && stdN.have >= stdN.need
+        let sharpDone = blocks != nil && sharpN.have >= sharpN.need
+        let mb = { (k: [TileStore.Key]) in Fmt.megabytes(Double(TileStore.shared.bytes(k)) / 1_048_576) }
+        let sharpMB = Double(sharpN.need) * TileStore.sharpMB
         Section {
-            if let j = model.mapJobs[trip.id] {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Downloading detailed map").font(.subheadline.weight(.semibold))
-                    ProgressView(value: j.total > 0 ? Double(j.done) / Double(j.total) : 0)
-                    Text("\(j.done) of \(j.total) tiles").font(.caption).foregroundStyle(.secondary)
-                    Text(model.detailMapWaiting ?? "Continues if you leave the app or lock the phone. Don't swipe the app away in the app switcher: that pauses it until you open the app again.")
-                        .font(.caption).foregroundStyle(model.detailMapWaiting == nil ? Color.secondary : Color.orange)
+            if model.mapJobs[trip.id] != nil {
+                progressRow("Standard map", have: stdN.have, need: stdN.need,
+                            detail: stdDone ? "On the phone, ready to use" : "\(stdN.have) of \(stdN.need) tiles")
+                if wantsSharp {
+                    progressRow("Sharp map", have: sharpN.have, need: sharpN.need,
+                                detail: blocks == nil ? "Working out what to download" : sharpProgress(trip, blocks!, sharpN))
                 }
+                Text(model.detailMapWaiting ?? "Continues if you leave the app or lock the phone. Don't swipe the app away in the app switcher: that pauses it until you open the app again.")
+                    .font(.caption).foregroundStyle(model.detailMapWaiting == nil ? Color.secondary : Color.orange)
                 Button("Stop", role: .destructive) { model.cancelDetailMap(trip) }
-            } else if counts.need > 0 && counts.have >= counts.need {
-                LabeledContent("Detailed map", value: String(format: "On the phone · %.1f MB", Double(TileStore.shared.bytes(model.tileKeys(trip))) / 1_048_576))
+            } else if wantsSharp && stdDone && sharpDone {
+                LabeledContent("Sharp, whole route", value: "On the phone · \(mb(std + sharp))")
+                Button("Keep Standard only (frees \(mb(sharp)))") { model.deleteDetailMap(trip, sharpOnly: true) }
                 Button("Delete detailed map", role: .destructive) { model.deleteDetailMap(trip) }
             } else {
-                LabeledContent("Route ±400 km, airports ±100 km", value: String(format: "about %.0f MB", max(1, model.detailMapEstimateMB(trip))))
-                Button(counts.have > 0 ? "Finish downloading (\(counts.need - counts.have) tiles)" : "Download detailed map") {
-                    model.downloadDetailMap(trip)
+                option("Standard", "600 m along the route,\n40 m around the airports", chosen: !wantsSharp,
+                       value: stdDone ? "\(mb(std)) ✓" : Fmt.megabytes(max(1, model.standardMapEstimateMB(trip)))) { model.setSharpMap(false, for: trip) }
+                option("Sharp", "40 m, 100 km either side\nof the whole route", chosen: wantsSharp,
+                       value: blocks == nil ? "…" : "+ " + Fmt.megabytes(max(1, sharpMB))) { model.setSharpMap(true, for: trip) }
+                if !stdDone || (wantsSharp && !sharpDone) {
+                    Button(stdN.have + (wantsSharp ? sharpN.have : 0) > 0 ? "Finish downloading" : "Download detailed map") {
+                        model.downloadDetailMap(trip)
+                    }
+                    .disabled(wantsSharp && blocks == nil)
                 }
+                if stdN.have > 0 { Button("Delete detailed map", role: .destructive) { model.deleteDetailMap(trip) } }
             }
         } header: { Text("Detailed map") } footer: {
-            Text("NASA imagery for the phone's live map in flight mode: about 500 m per pixel along the route and 30 m around the airports. The pack works without it. \(model.mapsOnCellular ? "" : "Downloads on Wi-Fi only (Settings › Detailed maps).")")
+            Text(mapFooter(wantsSharp && !sharpDone && model.mapJobs[trip.id] == nil ? sharpN.need - sharpN.have : 0))
         }
+        .task(id: trip.route + trip.via.joined()) { await model.sharpBlocks(trip) }
+    }
+
+    private func progressRow(_ title: String, have: Int, need: Int, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.subheadline.weight(.semibold))
+            if need > 0 && have < need { ProgressView(value: Double(have) / Double(need)) }
+            Text(detail).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// "51 of 108 MB · sharp for the first 2,900 km": blocks arrive roughly in flying order.
+    private func sharpProgress(_ trip: PlannedTrip, _ blocks: [TileMath.Block], _ n: (have: Int, need: Int)) -> String {
+        if n.have >= n.need { return "On the phone" }
+        let mb = "about \(Int((Double(n.have) * TileStore.sharpMB).rounded())) of \(Fmt.megabytes(Double(n.need) * TileStore.sharpMB))"
+        let first = zip(blocks, AppModel.keys(blocks)).first { !TileStore.shared.has($0.1) }?.0.alongKm ?? 0
+        return first >= 100 ? mb + " · sharp for the first \(Fmt.thousands(Int(first / 100) * 100)) km" : mb
+    }
+
+    private func option(_ title: String, _ detail: String, chosen: Bool, value: String, _ choose: @escaping () -> Void) -> some View {
+        Button(action: choose) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint).opacity(chosen ? 1 : 0)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).foregroundStyle(Color.primary)
+                    Text(detail).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                }
+                Spacer()
+                Text(value).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+
+    private func mapFooter(_ blocksToGo: Int) -> String {
+        var s = "NASA imagery for the phone's live map in flight mode. The pack works without it."
+        if blocksToGo > 0 {
+            let min = Int((Double(blocksToGo) * TileStore.sharpSeconds / 60).rounded(.up))
+            s += " Sharp takes roughly \(min) minute\(min == 1 ? "" : "s") on good Wi-Fi. Its images are from around 2000, and open sea stays at 600 m."
+            if let free = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage {
+                s += " Free on this phone: \(ByteCountFormatter.string(fromByteCount: free, countStyle: .file))."
+            }
+        }
+        return s + (model.mapsOnCellular ? "" : " Downloads on Wi-Fi only (Settings › Detailed maps).")
     }
 
     private func restrictedText(_ p: PackSummary) -> String {
